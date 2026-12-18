@@ -71,6 +71,12 @@ pub fn list(s: &Settings, home: &Path, in_use: impl Fn(&str) -> bool, busy: bool
                 add(f, "Unfinished renders", &format!("{name}, {file}"), Some(&e));
             }
         }
+        for f in children(&dir.join("versions")) {
+            let file = f.file_name().unwrap_or_default().to_string_lossy().into_owned();
+            if f.is_file() && file.starts_with("talking-head ") {
+                add(f, "Older versions of cut videos", &format!("{name}, {file}"), Some(&e));
+            }
+        }
     }
     if let (Ok(own), false) = (s.own(), busy) {
         add(own.join("test"), "Test video and voice samples", "10-second test video", None);
@@ -109,7 +115,7 @@ mod tests {
 
     fn project(root: &Path, name: &str) -> Entry {
         let e = projects::create(root, NewProject { name: name.into(), mode: "script".into(), formats: vec!["16:9".into()], look: "amber-night".into(), voice: "am_michael".into(), minutes: None }).unwrap();
-        for f in ["renders/video.mp4", "renders/video.partial.mp4", "sources/footage.mp4", ".build/public/media/copy.mp4"] {
+        for f in ["renders/video.mp4", "renders/video.partial.mp4", "sources/footage.mp4", "versions/talking-head 1.mp4", "versions/approved.mp4", ".build/public/media/copy.mp4"] {
             let p = Path::new(&e.path).join(f);
             fs::create_dir_all(p.parent().unwrap()).unwrap();
             fs::write(p, "12345").unwrap();
@@ -136,7 +142,7 @@ mod tests {
         let mut paths: Vec<&str> = all.iter().map(|i| i.path.as_str()).collect();
         paths.sort();
         let r = |p: &str| Path::new(&real.path).join(p).to_string_lossy().into_owned();
-        let mut want = [r(".build"), r("renders").to_string() + "\\video.partial.mp4", test.path.clone(), root.path().join("_VEditor").join("test").to_string_lossy().into_owned()];
+        let mut want = [r(".build"), r("versions").to_string() + "\\talking-head 1.mp4", r("renders").to_string() + "\\video.partial.mp4", test.path.clone(), root.path().join("_VEditor").join("test").to_string_lossy().into_owned()];
         want.sort();
         assert_eq!(paths, want);
 

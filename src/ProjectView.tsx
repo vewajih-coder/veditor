@@ -1,6 +1,7 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {call, fileUrl, formats, lookAbout, lookName, lookOf, looks, modeOf, stageOf, tracks, voices, toggled, type Entry, type Project} from './api';
 import {useApp} from './App';
+import {Head} from './Head';
 import {Button, Field, Note, Panel, Pills, Row, Switch} from './ui';
 
 /** `ask` is the text of the empty choice, such as "Ask me each time". */
@@ -113,7 +114,9 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
       ) : (
         <>
           <p className="about">{s.about}</p>
-          {stage === 'export' && entry.video ? (
+          {stage === 'cleanup' ? (
+            <Head key={entry.path} project={entry.path} started={() => p.stage === 'brief' && set({stage: 'cleanup'})} />
+          ) : stage === 'export' && entry.video ? (
             <>
               <video className="player" controls src={fileUrl(entry.video, done)} />
               <div className="actions left"><Button onClick={() => void attempt(() => call.reveal(entry.video!))}>Show the file</Button></div>

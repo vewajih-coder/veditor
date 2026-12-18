@@ -188,6 +188,13 @@ def cmd_voice_sample(a):
     sample.voice(a.voice, Path(a.out))
 
 
+def cmd_head(a):
+    from . import head
+    project = Path(a.project)
+    {"add": lambda: head.add(project, Path(a.file)), "prepare": lambda: head.prepare(project), "transcript": lambda: head.transcript(project),
+     "takes": lambda: head.takes(project), "render": lambda: head.render(project)}[a.step]()
+
+
 def cmd_fetch_model(a):
     from . import models
 
@@ -288,6 +295,11 @@ def main():
     vp.add_argument("--out", required=True)
     vp.set_defaults(fn=cmd_voice_sample)
 
+    hd = sub.add_parser("head", help="one step of the app's Talking head page")
+    hd.add_argument("step", choices=["add", "prepare", "transcript", "takes", "render"])
+    hd.add_argument("project")
+    hd.add_argument("file", nargs="?")
+    hd.set_defaults(fn=cmd_head)
     fm = sub.add_parser("fetch-model", help="download a speech or voice model")
     fm.add_argument("name", choices=["whisper", "kokoro", "qwen3"])
     fm.set_defaults(fn=cmd_fetch_model)

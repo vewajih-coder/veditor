@@ -2,6 +2,7 @@ import {convertFileSrc, invoke} from '@tauri-apps/api/core';
 import {useCallback, useEffect, useState} from 'react';
 import modesFile from '../shared/modes.json';
 import {useApp} from './App';
+import type {HeadData} from './Head';
 import {themes, type Theme} from '../engine/src/theme';
 
 export type Settings = {
@@ -73,6 +74,8 @@ export type Job = {
   finished: number | null;
 };
 
+export type HeadStep = 'add' | 'prepare' | 'transcript' | 'takes' | 'render';
+
 /** Something Clean up may remove. */
 export type Junk = {path: string; group: string; name: string; bytes: number; project: string | null};
 
@@ -125,6 +128,9 @@ export const call = {
   sample: () => invoke<Job>('make_sample_project'),
   junk: () => invoke<Junk[]>('list_junk'),
   clean: (paths: string[]) => invoke<{bytes: number; count: number; failed: string[]}>('clean_junk', {paths}),
+  head: (path: string) => invoke<HeadData>('read_head', {path}),
+  saveHead: (path: string, cut: unknown) => invoke<void>('save_head', {path, cut}),
+  runHead: (path: string, step: HeadStep, file?: string) => invoke<Job>('run_head', {path, step, file}),
   jobs: () => invoke<Job[]>('list_jobs'),
   cancel: (id: number) => invoke<void>('cancel_job', {id}),
   clear: () => invoke<Job[]>('clear_jobs'),

@@ -1,5 +1,6 @@
 // Drives the real app window from outside, with its own settings and projects folder in a temp directory.
-//   node scripts/test-app.mjs            everything, about 4 minutes
+//   node scripts/test-app.mjs            everything, about 5 minutes
+//   node scripts/test-app.mjs --claude   also lets Claude look for mistakes in the test recording, on your own login
 // Screenshots and the temp folder are kept; their path is printed at the end.
 import assert from 'node:assert/strict';
 import {execFileSync, spawn} from 'node:child_process';
@@ -7,7 +8,8 @@ import {existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFile
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 
-const EXE = path.resolve(import.meta.dirname, '../src-tauri/target/release/veditor.exe');
+// A copy with its own identity (npm run test:build), so the VEditor he has open is never touched.
+const EXE = path.resolve(import.meta.dirname, '../src-tauri/target/test/release/veditor.exe');
 const PORT = 9377;
 const dir = mkdtempSync(path.join(tmpdir(), 'veditor-test-'));
 const home = path.join(dir, 'home');
@@ -158,6 +160,80 @@ try {
   }, 20);
   assert.ok(!existsSync(path.join(sample.project, 'renders', 'video.mp4')));
   passed('one GPU task at a time; cancel stops the whole render');
+
+  // Talking head: a recording with pauses, a restart and a remark.
+  const take = path.join(dir, 'my recording & notes.mp4');
+  const engine = path.resolve(import.meta.dirname, '../engine');
+  const spoken = JSON.parse(execFileSync((await a.invoke('get_settings')).python, ['../scripts/make-footage.py', take], {cwd: engine, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: {...process.env, PYTHONDONTWRITEBYTECODE: '1'}}).trim().split('\n').pop());
+  const own = readFileSync(take);
+  const film = path.join(projects, 'Why 9 16 wins');
+  const step = async (name, file) => {
+    const j = await a.invoke('run_head', {path: film, step: name, file});
+    const end = await until(name, async () => { const x = await job(a, j.id); return x.finished && x; }, 300);
+    assert.equal(end.status, 'done', `${name}: ${end.error}`);
+    return end;
+  };
+  const head = () => JSON.parse(readFileSync(path.join(film, 'tracks', 'head.json'), 'utf8'));
+  await a.click('Projects');
+  await a.js(`(async () => { for (let i = 0; i < 50; i++) { const e = [...document.querySelectorAll('.item')].find((i) => i.innerText.startsWith('Why 9:16')); if (e) return e.click(); await new Promise((r) => setTimeout(r, 100)); } })()`);
+  await a.click('Open project');
+  await a.click('Talking head');
+  await until('the empty page', async () => /Add your recording/.test(await a.text()));
+  await a.shot('5a-head-empty');
+  await assert.rejects(a.invoke('run_head', {path: film, step: 'add', file: 'notes.mp4'}), /Choose a video/);
+  await step('add', take);
+  assert.ok(own.equals(readFileSync(take)) && own.equals(readFileSync(path.join(film, 'sources', 'my recording & notes.mp4'))), 'the copy differs');
+  const pieces = await until('the cuts to be saved', () => { const c = head().pieces; return c.length && c; });
+  const lost = spoken.filter((s) => !pieces.some(([x, y]) => x / 30 <= s && y / 30 >= s + 0.01));
+  assert.ok(spoken.length > 800 && !lost.length, `speech was cut at ${lost.slice(0, 20)} s`);
+  assert.ok(pieces.length >= 6 && pieces.reduce((n, [x, y]) => n + y - x, 0) / 30 < probe(take) - 5, 'pauses were left in');
+  await until('the preview to play', () => a.js(`document.querySelector('.head-top video')?.readyState > 1`));
+  await step('transcript');
+  await until('the lines', async () => (await a.js(`document.querySelectorAll('.lines li').length`)) >= 5);
+  if (process.argv.includes('--claude')) {
+    await step('takes');
+    await until('what Claude marked', async () => (await a.js(`document.querySelectorAll('.lines .why').length`)) >= 2);
+    const off = await a.js(`[...document.querySelectorAll('.lines li.off p')].map((p) => p.innerText).join(' | ')`);
+    console.log('    Claude cut:', off);
+    assert.match(off, /try that again/);
+    assert.ok(!/right under the water|steam|welcome/i.test(off), 'a good line was cut');
+  } else {
+    await a.js(`[...document.querySelectorAll('.lines li')].filter((l) => /try that again/i.test(l.innerText)).forEach((l) => l.querySelector('.btn').click())`);
+  }
+  const fewer = await until('the line to go', () => { const c = head(); return c.removed.length && c.pieces.length < pieces.length && c; });
+  // Cut a part by hand with the mouse, then take it back.
+  const was = JSON.stringify(head().pieces);
+  await a.js(`(() => { const w = document.querySelector('.wave'); const b = w.getBoundingClientRect(); w.setPointerCapture = () => {};
+    const go = (type, x) => w.dispatchEvent(new PointerEvent(type, {bubbles: true, pointerId: 1, clientX: b.left + b.width * x, clientY: b.top + 60})); go('pointerdown', 0.06); go('pointermove', 0.12); go('pointerup', 0.12); })()`);
+  await a.shot('5b-head');
+  await a.click('Cut this part');
+  await until('the part to go', () => JSON.stringify(head().pieces) !== was);
+  await a.click('Undo');
+  await until('the part to come back', () => JSON.stringify(head().pieces) === was);
+  // Playing jumps over what is cut.
+  const gap = head().pieces[0][1] / 30;
+  await a.js(`(() => { const v = document.querySelector('.head-top video'); v.muted = true; v.currentTime = ${gap - 0.4}; return v.play(); })()`);
+  const next = head().pieces[1][0] / 30;
+  await until('it to jump over the pause', async () => { const t = await a.js(`document.querySelector('.head-top video').currentTime`); return t >= next - 0.05; }, (next - gap) / 2 + 1.5);
+  await a.js(`document.querySelector('.head-top video').pause()`);
+  await a.click('Cut the video');
+  const cut = path.join(film, 'renders', 'talking-head.mp4');
+  await until('the cut video on the page', () => a.js(`document.querySelector('.result video')?.duration > 1`), 180);
+  const frames = head().pieces.reduce((n, [x, y]) => n + y - x, 0);
+  assert.ok(Math.abs(probe(cut) - frames / 30) < 0.06, `${probe(cut)} s for ${frames} frames`);
+  for (const ext of ['xml', 'srt']) assert.ok(existsSync(cut.replace('mp4', ext)), `no ${ext}`);
+  assert.ok(!/try that again/i.test(readFileSync(cut.replace('mp4', 'srt'), 'utf8').replace(/\s+/g, ' ')));
+  await until('it up to date', async () => /Up to date with your cuts/.test(await a.text()));
+  await a.js(`document.querySelector('.words').scrollIntoView()`);
+  await a.shot('5c-head-lines');
+  await a.js(`document.querySelector('.result').scrollIntoView()`);
+  await a.shot('5d-head-result');
+  // Leaving and coming back finds everything as it was.
+  await a.click('Home');
+  await a.js('location.reload()').catch(() => {});
+  await until('home again', async () => (await a.text()).includes('Pick up where'));
+  assert.equal(JSON.stringify(head().pieces), JSON.stringify(fewer.pieces));
+  passed(`talking head: ${probe(take).toFixed(1)} s in, ${probe(cut).toFixed(1)} s out, ${head().pieces.length - 1} cuts, no speech lost`);
 
   // The 30-second sample, with the window closed while it works.
   const again = await a.invoke('make_sample_project');

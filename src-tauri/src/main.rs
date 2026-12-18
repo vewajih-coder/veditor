@@ -221,6 +221,11 @@ fn pipeline(s: &Settings, kind: &str, title: &str, lane: Lane, project: Option<S
         .map(|(k, v)| (k.into(), v.into()))
         .into();
     env.push(("STUDIO_NODE".into(), node.to_string_lossy().into_owned()));
+    // Claude is only ever reached through Claude Code, on his own login.
+    env.push(("STUDIO_LLM".into(), "cli".into()));
+    if let Some(claude) = s.claude() {
+        env.push(("STUDIO_CLAUDE".into(), claude.to_string_lossy().into_owned()));
+    }
     // Temporary render files are gigabytes on a long video, so they stay in the projects folder too.
     let temp = s.own()?.join("temp");
     std::fs::create_dir_all(&temp).map_err(|e| format!("Could not create {}: {e}", temp.display()))?;
@@ -277,6 +282,44 @@ fn make_sample_project(st: State<App>) -> Res<Job> {
     let e = projects::save(Path::new(&e.path), e.project)?;
     let args = ["sample", "samples/sample-30s.json", "--out", &e.path, "--theme", &look, "--kokoro-voice", &voice];
     Ok(st.queue.add(pipeline(&s, "sample", "30-second sample project", Lane::Gpu, Some(e.path.clone()), &args)?))
+}
+
+#[tauri::command(async)]
+fn read_head(path: String) -> Res<serde_json::Value> {
+    projects::head(Path::new(&path))
+}
+
+#[tauri::command(async)]
+fn save_head(path: String, cut: serde_json::Value) -> Res<()> {
+    projects::save_head(Path::new(&path), &cut)
+}
+
+/// One step of the Talking head page. `file` is only for adding a recording.
+#[tauri::command(async)]
+fn run_head(st: State<App>, path: String, step: String, file: Option<String>) -> Res<Job> {
+    let (title, lane) = match step.as_str() {
+        "add" => ("Add footage", Lane::Gpu),
+        "prepare" => ("Make the preview", Lane::Gpu),
+        "transcript" => ("Transcript", Lane::Gpu),
+        "takes" => ("Find mistakes", Lane::Light),
+        "render" => ("Cut the video", Lane::Gpu),
+        _ => return Err("There is no such step.".into()),
+    };
+    let name = projects::read(Path::new(&path))?.project.name;
+    // Two steps at once could change the same files.
+    if st.queue.uses(&path) {
+        return Err("This project already has a task running. Wait for it, or cancel it.".into());
+    }
+    let s = st.settings();
+    let mut args = vec!["head", step.as_str(), path.as_str()];
+    let file = file.unwrap_or_default();
+    if step == "add" {
+        if !Path::new(&file).is_absolute() {
+            return Err("Choose a video file.".into());
+        }
+        args.push(&file);
+    }
+    Ok(st.queue.add(pipeline(&s, &format!("head-{step}"), &format!("{title}, {name}"), lane, Some(path.clone()), &args)?))
 }
 
 fn junk(st: &App) -> Vec<storage::Item> {
@@ -535,7 +578,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, make_voice_sample, list_junk, clean_junk, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, make_voice_sample, list_junk, clean_junk, read_head, save_head, run_head, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

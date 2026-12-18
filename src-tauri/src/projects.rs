@@ -155,7 +155,35 @@ pub fn read(dir: &Path) -> Result<Entry, String> {
         return Err(format!("{} is not a VEditor project.", dir.display()));
     }
     let have = |rel: &str| Some(dir.join(rel)).filter(|p| p.is_file()).map(|p| p.to_string_lossy().into_owned());
-    Ok(Entry { path: dir.to_string_lossy().into_owned(), project, thumb: have("thumb.jpg"), video: have("renders/video.mp4") })
+    Ok(Entry { path: dir.to_string_lossy().into_owned(), project, thumb: have("thumb.jpg"), video: have("renders/video.mp4").or_else(|| have("renders/talking-head.mp4")) })
+}
+
+/// Everything the Talking head page shows. Files that are not there yet, or can not be read, are null.
+pub fn head(dir: &Path) -> Result<Value, String> {
+    read(dir)?;
+    let json = |rel: &str| fs::read_to_string(dir.join(rel)).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok());
+    let have = |rel: &str| Some(dir.join(rel)).filter(|p| p.is_file()).map(|p| p.to_string_lossy().into_owned());
+    let preview = have(".cache/head/preview.mp4");
+    Ok(serde_json::json!({
+        "footage": json("sources/footage.json"),
+        "levels": preview.as_ref().and_then(|_| json(".cache/head/levels.json")),
+        "preview": preview,
+        "sentences": json("script/transcript.json"),
+        "takes": json("script/takes.json"),
+        "cut": json("tracks/head.json"),
+        "video": have("renders/talking-head.mp4"),
+        "premiere": have("renders/talking-head.xml"),
+        "rendered": json("renders/talking-head.json"),
+    }))
+}
+
+/// His cuts. Written whole, so a crash never leaves half a file.
+pub fn save_head(dir: &Path, cut: &Value) -> Result<(), String> {
+    read(dir)?;
+    if !cut["pieces"].is_array() || !cut["settings"].is_object() {
+        return Err("The cuts could not be saved: they are not complete.".into());
+    }
+    write_atomic(&dir.join("tracks/head.json"), &serde_json::to_string(cut).map_err(|e| e.to_string())?)
 }
 
 pub fn save(dir: &Path, mut p: Project) -> Result<Entry, String> {

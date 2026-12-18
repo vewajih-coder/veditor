@@ -3,7 +3,7 @@
     {"id": "brief", "label": "Brief", "phase": 1, "about": "What the video is, its format, its look and its voice."},
     {"id": "research", "label": "Research", "phase": 3, "gate": true, "about": "Claude researches the topic and hands you facts with their sources. You choose which ones the script may use."},
     {"id": "script", "label": "Script", "phase": 3, "about": "The script, written only from the facts you approved. Edit any line, rewrite a section, or lock it."},
-    {"id": "cleanup", "label": "Talking head", "phase": 2, "about": "Takes the silences out of your footage. Hard cuts on the picture, Constant Power crossfades on the audio."},
+    {"id": "cleanup", "label": "Talking head", "phase": 2, "about": "Takes the silences and mistakes out of your recording. Hard cuts on the picture, seamless sound."},
     {"id": "storyboard", "label": "Storyboard", "phase": 3, "gate": true, "about": "One card per scene, with a still in your look and the line spoken over it. Nothing is animated until you approve it."},
     {"id": "animate", "label": "Animate and preview", "phase": 4, "gate": true, "about": "Watch every track before anything renders. Pin a note to a moment and only that scene changes."},
     {"id": "export", "label": "Export", "phase": 6, "about": "The full video, any single track, captions, or a Premiere pack."}

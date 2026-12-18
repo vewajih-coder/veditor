@@ -58,7 +58,7 @@ def _ask_cli(system: str, user: str, *, effort: str, max_tokens: int, web: bool)
 def _run_cli(system: str, user: str, model: str, *, effort: str, max_tokens: int, web: bool) -> str:
     """Run one headless Claude Code turn with your own login. No tools except web search when asked,
     no MCP servers, no hooks or plugins, in an empty folder so no project files are read."""
-    exe = shutil.which("claude")
+    exe = os.environ.get("STUDIO_CLAUDE") or shutil.which("claude")
     if not exe:
         raise RuntimeError("Claude Code (`claude`) is not on PATH. Install it and sign in, or set ANTHROPIC_API_KEY.")
     with tempfile.TemporaryDirectory(prefix="studio-llm-") as tmp:
@@ -72,7 +72,8 @@ def _run_cli(system: str, user: str, model: str, *, effort: str, max_tokens: int
         if web:
             cmd += ["--allowedTools", "WebSearch,WebFetch"]
         env = {**os.environ, "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(max_tokens)}
-        env.pop("ANTHROPIC_API_KEY", None)  # make sure it uses the signed-in plan
+        for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN"):
+            env.pop(k, None)  # make sure it uses the signed-in plan
         r = subprocess.run(cmd, input=user, capture_output=True, text=True, encoding="utf-8",
                            cwd=tmp, env=env, timeout=3600)
     try:
