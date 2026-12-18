@@ -1,0 +1,161 @@
+"""Engines he can add in Settings > Optional engines. Each one lives alone in STUDIO_ENGINES/<id> with its own Python
+environment, packages and model, so it can not change the ones that already work. Deleting the folder removes it."""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+
+from .progress import step
+
+WORKERS = Path(__file__).parent / "workers"
+SPACY = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+VOICES = ["am_michael", "am_fenrir", "af_heart", "af_bella", "bm_george", "bf_emma"]
+GET = "from huggingface_hub import snapshot_download; snapshot_download({repo!r}, allow_patterns={files!r})"
+ENGINES = {
+    "kokoro-cpu": {
+        "worker": "kokoro_cpu.py",
+        "steps": [
+            ("Downloading PyTorch", ["pip", "torch", "--index-url", "https://download.pytorch.org/whl/cpu"]),
+            ("Downloading Kokoro and its word list", ["pip", "kokoro==0.9.4", "soundfile", SPACY]),
+            ("Downloading the voices", ["-c", GET.format(repo="hexgrad/Kokoro-82M", files=["config.json", "kokoro-v1_0.pth", *[f"voices/{v}.pt" for v in VOICES]])]),
+        ],
+    },
+    "whisper-small": {
+        "worker": "whisper_small.py",
+        "steps": [
+            ("Downloading faster-whisper", ["pip", "faster-whisper==1.2.1"]),
+            ("Downloading the model", ["-c", GET.format(repo="Systran/faster-whisper-small.en", files=["*"])]),
+        ],
+    },
+}
+
+
+def home(name: str) -> Path | None:
+    root = os.environ.get("STUDIO_ENGINES")
+    return Path(root) / name if root and name in ENGINES else None
+
+
+def python(name: str) -> Path | None:
+    """Its Python, once everything is there."""
+    d = home(name)
+    return d / "venv" / "Scripts" / "python.exe" if d and (d / "ready.json").is_file() else None
+
+
+def no_card() -> bool:
+    """True when the graphics card can not be used: there is none, or it is switched off in Settings."""
+    try:
+        import torch
+
+        return not torch.cuda.is_available()
+    except ImportError:
+        return True
+
+
+def environment(d: Path, online: bool = False) -> dict:
+    env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("PYTHON", "PIP_", "HF_", "HUGGINGFACE", "VIRTUAL_ENV"))}
+    return {**env, "HF_HOME": str(d / "hf"), "PIP_CACHE_DIR": str(d / "cache"), "PIP_NO_INPUT": "1", "PIP_CONFIG_FILE": "nul", "CUDA_VISIBLE_DEVICES": "-1",
+            "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "PYTHONNOUSERSITE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "0" if online else "1"}
+
+
+def size_of(d: Path) -> int:
+    total = 0
+    for base, _, files in os.walk(d):
+        for f in files:
+            try:
+                total += os.lstat(os.path.join(base, f)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def install(name: str, size_gb: float) -> None:
+    """Only ever started by his click on Install. A failed one is cleaned up: only finished downloads stay, so a retry is quick."""
+    d = home(name)
+    if not d:
+        raise SystemExit(f"There is no optional engine called {name}.")
+    if not (3, 10) <= sys.version_info[:2] <= (3, 12):
+        raise SystemExit(f"This engine needs Python 3.10 to 3.12. Yours is {sys.version_info[0]}.{sys.version_info[1]}.")
+    (d / "ready.json").unlink(missing_ok=True)
+    d.mkdir(parents=True, exist_ok=True)
+    steps, label, stop = ENGINES[name]["steps"], ["Making its own Python environment"], threading.Event()
+
+    def watch():
+        while not stop.wait(2):
+            step(min(0.95, size_of(d) / (size_gb * 1.15e9)), label[0])  # the packages are there twice until the cache goes
+
+    threading.Thread(target=watch, daemon=True).start()
+    done = False
+    try:
+        step(0.01, label[0])
+        py, env = d / "venv" / "Scripts" / "python.exe", environment(d, online=True)
+        # Made again every time: it takes seconds, and one that was stopped halfway can be broken.
+        if subprocess.run([sys.executable, "-m", "venv", "--clear", str(d / "venv")], env=env).returncode:
+            raise SystemExit("Could not make the Python environment.")
+        for text, args in steps:
+            label[0] = text
+            if args[0] == "pip":
+                args = ["-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off", "--timeout", "30", "--retries", "8", *args[1:]]
+            if subprocess.run([str(py), *args], env=env).returncode:
+                raise SystemExit(f"Stopped at: {text.lower()}. Check the internet connection and press Retry.")
+        label[0] = "Trying it out"
+        check(name, py, d)
+        done = True
+    finally:
+        stop.set()
+        if not done:
+            shutil.rmtree(d / "venv", ignore_errors=True)
+    shutil.rmtree(d / "cache", ignore_errors=True)
+    (d / "ready.json").write_text(json.dumps({"id": name, "made": int(time.time() * 1000), "bytes": size_of(d)}), encoding="utf-8")
+    step(1, "Ready")
+
+
+def check(name: str, py: Path, d: Path) -> None:
+    """It counts as installed only after it has done its work once."""
+    with tempfile.TemporaryDirectory() as t:
+        out = Path(t) / "out"
+        if name == "kokoro-cpu":
+            Worker(name, py, d).ask(text="Ready.", voice=VOICES[0], out=f"{out}.wav")
+        else:
+            import numpy as np
+            import soundfile as sf
+
+            sf.write(f"{out}.wav", np.zeros(16000, np.float32), 16000)
+            Worker(name, py, d).ask(media=f"{out}.wav", out=f"{out}.json")
+
+
+class Worker:
+    """One engine, running in its own environment until the last request."""
+
+    def __init__(self, name: str, py: Path | None = None, d: Path | None = None):
+        py, d = py or python(name), d or home(name)
+        if not py or not d:
+            raise SystemExit("This engine is not installed. Open Settings, Optional engines.")
+        self.p = subprocess.Popen([str(py), str(WORKERS / ENGINES[name]["worker"])], env=environment(d), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+
+    def ask(self, **request) -> None:
+        try:
+            self.p.stdin.write(json.dumps(request) + "\n")
+            self.p.stdin.flush()
+        except OSError:
+            pass  # it has stopped; the empty answer below says so
+        line = self.p.stdout.readline()
+        answer = json.loads(line) if line.strip() else {"error": "it stopped. The lines above say why."}
+        if "error" in answer:
+            raise SystemExit(f"The engine could not finish: {answer['error']}")
+
+    def __del__(self):
+        p = getattr(self, "p", None)
+        if p:
+            p.stdin.close()
+            try:
+                p.wait(10)
+            except subprocess.TimeoutExpired:
+                p.kill()
+            p.stdout.close()

@@ -127,7 +127,7 @@ const ZoomFill: React.FC<{zoom: number; dur: number; fx: number; fy: number; chi
 /** Talking-head mode: raw face footage in; layouts, panels, titles and transitions on top. */
 export const TalkingHead: React.FC<TalkingHeadProject> = (p) => {
   const theme = resolveTheme(p.theme ?? 'studio-gold');
-  ensureFonts(Object.values(theme.fonts));
+  void ensureFonts(Object.values(theme.fonts), theme.fontFiles);
   return (
     <ThemeProvider theme={theme}>
       <AbsoluteFill style={{background: theme.colors.background, fontFamily: theme.fonts.body}}>

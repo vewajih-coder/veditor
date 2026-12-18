@@ -216,7 +216,7 @@ def main():
     f.add_argument("--minutes", type=float, default=8)
     f.add_argument("--voice", choices=["kokoro", "chatterbox", "qwen3"], default="kokoro")
     f.add_argument("--kokoro-voice", default="am_michael")
-    f.add_argument("--ref", help="voice profile name from voices/ (e.g. my-voice), or a reference clip (chatterbox/qwen3)")
+    f.add_argument("--ref", help="voice profile name from voices/ (e.g. me), or a reference clip (chatterbox/qwen3)")
     f.add_argument("--ref-text", help="transcript of the reference clip (qwen3)")
     f.set_defaults(fn=cmd_faceless)
 
@@ -277,6 +277,15 @@ def main():
     va.add_argument("--line", help="test sentence to say in the new voice")
     va.set_defaults(fn=cmd_voice_add)
 
+    vc = sub.add_parser("clone", help="make a cloned voice for the app from a request file")
+    vc.add_argument("request", help="json: {id, name, parts: [{file, text?}]}")
+    vc.set_defaults(fn=lambda a: __import__("studio.voices", fromlist=["clone"]).clone(Path(a.request)))
+
+    ei = sub.add_parser("engine-install", help="download an optional engine into its own folder")
+    ei.add_argument("name")
+    ei.add_argument("size", type=float, help="gigabytes, for the progress bar")
+    ei.set_defaults(fn=lambda a: __import__("studio.optional", fromlist=["install"]).install(a.name, a.size))
+
     vs = sub.add_parser("voice-say", help="say a line in a saved voice")
     vs.add_argument("name")
     vs.add_argument("line")
@@ -305,7 +314,16 @@ def main():
     fm.set_defaults(fn=cmd_fetch_model)
 
     a = ap.parse_args()
-    a.fn(a)
+    try:
+        a.fn(a)
+    except Exception as e:
+        # A library that wanted to go online anyway. The details stay in the log, the app shows plain words.
+        if type(e).__name__ not in ("OfflineModeIsEnabled", "LocalEntryNotFoundError"):
+            raise
+        import traceback
+
+        traceback.print_exc()
+        raise SystemExit("A file of a model is missing on this PC. Switch Offline mode off in Settings, Models, then try again.")
 
 
 if __name__ == "__main__":

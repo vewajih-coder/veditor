@@ -3,7 +3,7 @@ import {getCurrentWindow} from '@tauri-apps/api/window';
 import React, {createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState} from 'react';
 import mark from './assets/veditor/logo.svg';
 import wordmark from './assets/veditor/wordmark.svg';
-import {call, modeOf, stageOf, type Entry, type Found, type Job, type Settings} from './api';
+import {call, loadLibrary, modeOf, stageOf, type Entry, type Found, type Job, type Settings} from './api';
 import {Welcome} from './Folders';
 import {Home} from './Home';
 import {Bar, Button, Confirm, Icon, type IconName} from './ui';
@@ -45,6 +45,8 @@ type Ctx = {
   attempt: <T>(work: () => Promise<T>) => Promise<T | undefined>;
   say: (text: string) => void;
   reloadJobs: () => Promise<void>;
+  /** Read his looks, voices and engines again after one changed. */
+  reloadLibrary: () => Promise<void>;
 };
 const AppCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(AppCtx);
@@ -105,13 +107,21 @@ export const App: React.FC = () => {
     const merge = (j: Job) => setJobs((all) => (all.some((x) => x.id === j.id) ? all.map((x) => (x.id === j.id ? j : x)) : [...all, j]));
     const stops = [listen<Job>('job', (e) => merge(e.payload)), listen('ask-quit', () => setOpen('quit'))];
     void attempt(async () => {
-      const f = await call.settings();
+      const first = await call.settings();
+      const f = first.settings.projectsDir ? await loadLibrary() : first;
       setFound(f);
       setJobs(await call.jobs());
       if (!f.settings.checkedOnce) setPage('check');
     });
     return () => stops.forEach((s) => void s.then((off) => off()));
   }, [attempt]);
+
+  // Setting what was found draws every screen again, with the new library behind it.
+  const reloadLibrary = useCallback(async () => void (await attempt(async () => setFound(await loadLibrary()))), [attempt]);
+  const added = jobs.filter((j) => /^(clone-|engine-|fetch-model)/.test(j.kind) && j.finished).length;
+  useEffect(() => void (added && reloadLibrary()), [added, reloadLibrary]);
+  const folder = found?.settings.projectsDir;
+  useEffect(() => void (folder && reloadLibrary()), [folder, reloadLibrary]);
 
   const reloadJobs = async () => void (await attempt(async () => setJobs(await call.jobs())));
   const go = async (p: Page, item?: string) => {
@@ -139,7 +149,7 @@ export const App: React.FC = () => {
 
   if (!found.settings.projectsDir) {
     return (
-      <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), newVideo: () => {}, showTasks: () => {}, openProject, attempt, say, reloadJobs}}>
+      <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), newVideo: () => {}, showTasks: () => {}, openProject, attempt, say, reloadJobs, reloadLibrary}}>
         <TitleBar page="Welcome" />
         <Welcome problem={toast?.bad ? toast.text : undefined} />
       </AppCtx.Provider>
@@ -162,7 +172,7 @@ export const App: React.FC = () => {
     );
   };
   return (
-    <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), pick, newVideo: () => setOpen('new'), showTasks: () => setOpen('tasks'), openProject, attempt, say, reloadJobs}}>
+    <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), pick, newVideo: () => setOpen('new'), showTasks: () => setOpen('tasks'), openProject, attempt, say, reloadJobs, reloadLibrary}}>
       <TitleBar page={entry ? entry.project.name : PAGES[page][0]} />
       <div className={`shell ${small ? 'small' : ''}`}>
         <aside>

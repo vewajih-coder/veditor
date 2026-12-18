@@ -36,6 +36,8 @@ export type Theme = {
     captionMaxChars?: number; // words are grouped up to this many characters (SOP: 7)
     emphasisColor?: string; // colour of emphasised caption words ('primary' or a hex)
   };
+  /** Fonts he chose as files. `file` is a path or URL by the time it is drawn. */
+  fontFiles?: {family: string; file: string}[];
   titleStyle: TitleStyle;
   motion: {
     enterFrames: number; // default entry duration

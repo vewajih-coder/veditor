@@ -78,7 +78,7 @@ const isBehind = (o: Overlay) => Boolean((o.props as {behind?: boolean} | undefi
 
 export const Reel: React.FC<ReelProject> = (p) => {
   const theme = resolveTheme(p.theme);
-  ensureFonts(Object.values(theme.fonts));
+  void ensureFonts(Object.values(theme.fonts), theme.fontFiles);
   const {fps, durationInFrames} = useVideoConfig();
   const keys = p.punch ?? [];
   const base = p.video ? <OffthreadVideo src={asset(p.video)} style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : <Clips clips={p.clips ?? []} />;

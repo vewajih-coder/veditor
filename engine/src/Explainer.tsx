@@ -22,7 +22,7 @@ const BgClip: React.FC<{clip: Clip; dur: number}> = ({clip, dur}) => {
 /** Faceless mode: narrated footage montage with the data-overlay kit on top. */
 export const Explainer: React.FC<ExplainerProject> = (p) => {
   const theme = resolveTheme(p.theme);
-  ensureFonts(Object.values(theme.fonts));
+  void ensureFonts(Object.values(theme.fonts), theme.fontFiles);
   const {fps} = useVideoConfig();
   return (
     <ThemeProvider theme={theme}>

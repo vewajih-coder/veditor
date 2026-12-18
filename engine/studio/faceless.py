@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import catalog, llm
+from . import catalog, llm, looks
 
 RESEARCH_SYSTEM = """You are the researcher for a daily explainer channel. Search the web and collect
 facts for the topic. Every number needs a named source and date. Prefer primary sources.
@@ -59,7 +59,7 @@ def script_lines(s: dict) -> list[str]:
 def plan(timings: list[dict], research: dict, theme: str, out: Path, voice_file: str) -> dict:
     user = "NARRATION:\n" + "\n".join(f"[{t['start']:.2f}-{t['end']:.2f}] {t['text']}" for t in timings)
     user += "\n\nFACTS:\n" + json.dumps(research.get("facts", []))
-    res = llm.ask_json(PLAN_SYSTEM.replace("{catalog}", catalog.describe()), user, max_tokens=64000)
+    res = llm.ask_json(PLAN_SYSTEM.replace("{catalog}", catalog.describe()) + looks.motion_rules(), user, max_tokens=64000)
     project = {"mode": "faceless", "theme": theme, "fps": 30, "voice": voice_file, "duration": timings[-1]["end"] + 1.5,
                "clips": res["clips"], "overlays": validate(res["overlays"])}
     (out / "project.json").write_text(json.dumps(project, indent=1))

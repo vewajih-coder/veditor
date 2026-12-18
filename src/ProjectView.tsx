@@ -1,50 +1,38 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {call, fileUrl, formats, lookAbout, lookName, lookOf, looks, modeOf, stageOf, tracks, voices, toggled, type Entry, type Project} from './api';
+import {call, fileUrl, formats, lookAbout, lookName, modeOf, stageOf, toggled, tracks, type Entry, type Project} from './api';
 import {useApp} from './App';
 import {Head} from './Head';
+import {Lengths} from './Lengths';
+import {LookCards} from './Looks';
 import {Button, Field, Icon, Note, Panel, Pills, Row, Switch} from './ui';
-
-/** `ask` is the text of the empty choice, such as "Ask me each time". */
-type Choice = {value: string; set: (v: string) => void; ask?: string};
-export const LookSelect: React.FC<Choice> = ({value, set, ask}) => {
-  const c = lookOf(value).colors;
-  return (
-    <div className="look-select">
-      <select value={value} title={lookAbout(value)} onChange={(e) => set(e.target.value)}>
-        {ask && <option value="">{ask}</option>}
-        {looks.map((l) => <option key={l.name} value={l.name} title={l.about}>{lookName(l.name)}</option>)}
-      </select>
-      {value && <span className="swatches" aria-hidden>
-        {[c.background, c.primary, c.info, c.alt, c.text].map((x, i) => <i key={i} style={{background: x}} />)}
-      </span>}
-    </div>
-  );
-};
-
-export const VoiceSelect: React.FC<Choice> = ({value, set, ask}) => (
-  <select value={value} onChange={(e) => set(e.target.value)}>
-    {(ask || !value) && <option value="">{ask ?? 'Choose a voice'}</option>}
-    {value && !voices.some((v) => v.id === value) && <option value={value}>{value}</option>}
-    {voices.map((v) => <option key={v.id} value={v.id}>{v.label}, {v.accent}</option>)}
-  </select>
-);
+import {VoiceList} from './Voice';
 
 const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void}> = ({p, set}) => (
-  <div className="form">
-    <Field label="Name"><input value={p.name} maxLength={120} onChange={(e) => set({name: e.target.value})} /></Field>
-    <Field label="Direction" hint="Tone, audience, anything Claude should know.">
-      <textarea rows={4} value={p.direction} onChange={(e) => set({direction: e.target.value})} />
-    </Field>
-    <Pills label="Format" options={formats} on={p.formats} toggle={(id) => set({formats: toggled(p.formats, id)})} />
-    {p.mode === 'topic' && (
-      <Field label="Length in minutes">
-        <input type="number" min={0.5} max={120} step={0.5} value={p.minutes ?? ''} onChange={(e) => set({minutes: e.target.value ? Number(e.target.value) : null})} />
+  <div className="brief">
+    <div className="form">
+      <Field label="Name"><input value={p.name} maxLength={120} onChange={(e) => set({name: e.target.value})} /></Field>
+      <Field label="Direction" hint="Tone, audience, anything Claude should know.">
+        <textarea rows={4} value={p.direction} onChange={(e) => set({direction: e.target.value})} />
       </Field>
+      <Pills label="Format" options={formats} on={p.formats} toggle={(id) => set({formats: toggled(p.formats, id)})} />
+      {p.mode === 'topic' && <Lengths p={p} set={set} />}
+    </div>
+    <section className="brief-part">
+      <h2>Look</h2>
+      <p className="soft">{p.look ? lookAbout(p.look) || lookName(p.look) : 'Choose how this video looks. Point at one to see it move.'}</p>
+      <LookCards value={p.look} set={(look) => set({look})} />
+    </section>
+    {p.mode !== 'footage' && (
+      <section className="brief-part">
+        <h2>Voice</h2>
+        <p className="soft">{p.voice ? 'Reads the script of this video.' : 'Choose who reads the script. Press play to hear each one.'}</p>
+        <VoiceList value={p.voice} set={(voice) => set({voice})} />
+      </section>
     )}
-    <Field label="Look" hint={lookAbout(p.look)}><LookSelect value={p.look} set={(look) => set({look})} /></Field>
-    {p.mode !== 'footage' && <Field label="Voice"><VoiceSelect value={p.voice} set={(voice) => set({voice})} /></Field>}
-    <Pills label="Tracks" options={tracks.filter((t) => modeOf(p.mode).tracks.includes(t.id))} on={p.tracks} toggle={(id) => set({tracks: toggled(p.tracks, id)})} />
-    <Panel><Row label={<span className="subtitle-label"><Icon name="captions" size={16} />Subtitles</span>} help="Their font, colours, style and position come with the look editor in phase 3."><Switch label="Subtitles" on={p.captions} set={(captions) => set({captions})} /></Row></Panel>
+    <div className="form">
+      <Pills label="Tracks" options={tracks.filter((t) => modeOf(p.mode).tracks.includes(t.id))} on={p.tracks} toggle={(id) => set({tracks: toggled(p.tracks, id)})} />
+      <Panel><Row label={<span className="subtitle-label"><Icon name="captions" size={16} />Subtitles</span>} help="Their font, colours, style and position come in phase 3."><Switch label="Subtitles" on={p.captions} set={(captions) => set({captions})} /></Row></Panel>
+    </div>
   </div>
 );
 
@@ -122,7 +110,15 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
               <div className="actions left"><Button onClick={() => void attempt(() => call.reveal(entry.video!))}>Show the file</Button></div>
             </>
           ) : (
-            <section className="notes"><Note>This step is built in phase {s.phase}.</Note></section>
+            <section className="notes">
+              <Note>This step is built in phase {s.phase}.</Note>
+              {stage === 'animate' && (
+                <>
+                  <Note icon="warn">Fast flashing can cause seizures in people with photosensitive epilepsy. Claude is told to stay under three flashes a second. Watch the whole video once for flashing before you publish it.</Note>
+                  <Note icon="warn">Check every number, quote, name and logo against its source. A claim on screen is yours once the video is out.</Note>
+                </>
+              )}
+            </section>
           )}
         </>
       )}

@@ -40,6 +40,8 @@ models/
 *.wav
 *.mp3
 *.m4a
+# except the short samples of the built-in voices
+!src/assets/voices/*.mp3
 
 # stills of the looks: only the built-in ones
 src/assets/looks/*

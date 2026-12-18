@@ -49,6 +49,8 @@ pub struct Settings {
     pub default_look: String,
     pub default_voice: String,
     pub use_gpu: bool,
+    /// Models load only from this PC and none is downloaded on the way. Empty: on as soon as they are all here.
+    pub offline: Option<bool>,
     /// Projects opened from outside `projects_dir`.
     pub other_projects: Vec<String>,
     pub last_project: String,
@@ -73,6 +75,7 @@ impl Default for Settings {
             default_look: String::new(),
             default_voice: String::new(),
             use_gpu: true,
+            offline: None,
             other_projects: vec![],
             last_project: String::new(),
             checked_once: false,
@@ -148,6 +151,10 @@ impl Settings {
     /// The app's own corner of the projects folder: test video, voices, looks, temporary render files.
     pub fn own(&self) -> Result<PathBuf, String> {
         Ok(self.projects()?.join(OWN))
+    }
+
+    pub fn looks(&self) -> Result<PathBuf, String> {
+        Ok(self.own()?.join("looks"))
     }
 
     pub fn voices(&self) -> Result<PathBuf, String> {

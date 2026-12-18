@@ -3,6 +3,7 @@ import React, {memo, useCallback, useEffect, useMemo, useRef, useState} from 're
 import {autoThreshold, defaults, gaps, HOP, pieces as findPieces, total, type CutSettings, type Edit, type Range, type Sentence} from '../engine/src/cuts';
 import {call, fileUrl, type HeadStep} from './api';
 import {useApp} from './App';
+import {EngineOffer, JobProblem} from './Engines';
 import {Bar, Button, Confirm, Note, Panel} from './ui';
 
 type Footage = {file: string; fps: [number, number]; frames: number; width: number; height: number; notes: string[]};
@@ -338,7 +339,7 @@ export const Head: React.FC<{project: string; started: () => void}> = ({project,
       <Bar value={live.progress} label={live.title} />
       <Button look="quiet" onClick={() => void attempt(() => call.cancel(live.id))}>Cancel</Button>
     </section>
-  ) : last?.status === 'failed' ? <p className="problem" role="alert">{last.error}</p> : null;
+  ) : last?.status === 'failed' ? <JobProblem job={last} /> : null;
 
   if (!f) return (
     <>
@@ -405,6 +406,8 @@ export const Head: React.FC<{project: string; started: () => void}> = ({project,
             {!sentences && <Button look="main" disabled={busy} onClick={() => void run('transcript')}>Make the transcript</Button>}
           </div>
         </header>
+        {/* Only worth offering when the main one can not use a graphics card here. */}
+        {!sentences && <EngineOffer id="whisper-small" show={({pc}) => !pc.gpu || !pc.useGpu} />}
         {sentences && <p className="hint">{data.takes ? (data.takes.marks.length ? `Claude marked ${data.takes.marks.length} line${data.takes.marks.length === 1 ? '' : 's'} as a retake or a mistake and cut them. Put back any you want.` : 'Claude found no retakes or mistakes.') : 'Claude reads only the text, on your own login. The video and sound stay on this PC.'}</p>}
         {sentences && (
           <ol className="lines">

@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import models, render, tts
+from . import models, render, tts, voices
 from .progress import result, step
 
 
@@ -24,7 +24,6 @@ def overlays_on_lines(items: list[dict], timings: list[dict], end: float) -> lis
 
 def kokoro(name: str) -> tts.Engine:
     step(0.02, "Loading the voice")
-    models.go_offline_if_cached(models.REPOS["kokoro"], ["config.json", "kokoro-v1_0.pth", f"voices/{name}.pt"])
     return tts.load("kokoro", voice=name, lang=name[0])  # a = American, b = British
 
 
@@ -39,7 +38,7 @@ def make(script: Path, out: Path, theme: str | None, voice: str, scale: float) -
     s = json.loads(script.read_text(encoding="utf-8"))
     for d in ("audio", "renders", ".build"):
         (out / d).mkdir(parents=True, exist_ok=True)
-    engine = kokoro(voice)
+    engine = voices.engine_for(voice)
     step(0.2, "Recording the voice")
     wav = out / "audio" / "voice.wav"
     timings = tts.narrate(engine, s["lines"], wav)

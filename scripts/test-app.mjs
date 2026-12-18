@@ -1,5 +1,5 @@
 // Drives the real app window from outside, with its own settings and projects folder in a temp directory.
-//   node scripts/test-app.mjs            everything, about 5 minutes
+//   node scripts/test-app.mjs            everything, about 7 minutes
 //   node scripts/test-app.mjs --claude   also lets Claude look for mistakes in the test recording, on your own login
 // Screenshots and the temp folder are kept; their path is printed at the end.
 import assert from 'node:assert/strict';
@@ -9,6 +9,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 
 // A copy with its own identity (npm run test:build), so the VEditor he has open is never touched.
+const engine = path.resolve(import.meta.dirname, '../engine');
 const EXE = path.resolve(import.meta.dirname, '../src-tauri/target/test/release/veditor.exe');
 const PORT = 9377;
 const dir = mkdtempSync(path.join(tmpdir(), 'veditor-test-'));
@@ -18,6 +19,7 @@ const projects = path.join(dir, 'projects');
 const shots = path.join(dir, 'shots');
 for (const d of [home, shots]) mkdirSync(d);
 
+const mic = path.join(dir, 'mic.wav');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, get, seconds = 30) {
   const end = Date.now() + seconds * 1000;
@@ -31,7 +33,8 @@ async function until(what, get, seconds = 30) {
 
 async function launch() {
   const app = spawn(EXE, [], {
-    env: {...process.env, VEDITOR_HOME: home, WEBVIEW2_USER_DATA_FOLDER: path.join(dir, 'webview'), WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}`},
+    env: {...process.env, VEDITOR_HOME: home, WEBVIEW2_USER_DATA_FOLDER: path.join(dir, 'webview'), // The microphone is a sound file, so cloning a voice is tested with the real recorder.
+      WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT} --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-audio-capture="${mic}"`},
   });
   const target = await until('the window', async () => (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((t) => t.type === 'page' && t.url.includes('tauri')));
   const ws = new WebSocket(target.webSocketDebuggerUrl);
@@ -75,6 +78,8 @@ async function launch() {
     await sleep(450);
     writeFileSync(path.join(shots, `${name}.png`), Buffer.from((await send('Page.captureScreenshot')).data, 'base64'));
   };
+  /** A click on anything, also things that are not found by their text. */
+  const press = (selector) => until(selector, () => js(`(() => { const all = document.querySelectorAll('dialog[open]'); const b = (all[all.length - 1] ?? document).querySelector(${JSON.stringify(selector)}); if (!b || b.disabled) return false; b.click(); return true; })()`));
   const invoke = (cmd, args = {}) => js(`window.__TAURI_INTERNALS__.invoke(${JSON.stringify(cmd)}, ${JSON.stringify(args)})`);
   const close = async () => {
     const gone = new Promise((r) => app.once('exit', r));
@@ -82,13 +87,17 @@ async function launch() {
     await Promise.race([gone, sleep(15000).then(() => Promise.reject(new Error('The app did not close')))]);
     ws.close();
   };
-  return {app, js, text, click, type, pick, shot, invoke, close, send, problems};
+  return {app, js, text, click, press, type, pick, shot, invoke, close, send, problems};
 }
 
 const probe = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], {encoding: 'utf8'}));
 const job = async (a, id) => (await a.invoke('list_jobs')).find((j) => j.id === id);
 const visible = (a) => a.invoke('plugin:window|is_visible', {label: 'main'});
 const passed = (t) => console.log(`ok  ${t}`);
+
+// The same Python the app finds by itself.
+const PYTHON = process.env.STUDIO_PYTHON ?? path.resolve(engine, '../../explainer-studio/pipeline/.venv/Scripts/python.exe');
+const said = JSON.parse(execFileSync(PYTHON, ['../scripts/make-phrases.py', mic], {cwd: engine, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: {...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1'}}).trim().split('\n').pop());
 
 let a = await launch();
 try {
@@ -101,6 +110,7 @@ try {
   await a.js('location.reload()').catch(() => {});
   await until('all checks', async () => /Everything is ready|to look at/.test(await a.text()), 120);
   console.log((await a.js(`[...document.querySelectorAll('.checks li')].map((l) => l.innerText.replaceAll('\\n', ' | ')).join('\\n')`)));
+  assert.equal(await a.js(`document.querySelectorAll('.checks .fit').length`), 4, 'an engine does not say whether it works on this PC');
   await a.shot('1-system-check');
   passed('system check opens on first start');
 
@@ -118,13 +128,20 @@ try {
   await a.click('New video');
   await a.type('dialog input', 'Why 9:16 wins?');
   await a.click('My footage');
-  assert.ok(await a.js(`[...document.querySelectorAll('dialog button')].find((b) => b.innerText === 'Create project').disabled`), 'it did not ask for a look');
-  await a.pick('dialog select', 'studio-gold');
+  assert.ok(!/Look|Voice/.test(await a.js(`document.querySelector('dialog').innerText`)), 'New video still asks for a look or a voice');
   await a.click('9:16 vertical');
   await a.shot('4-new-video');
   await a.click('Create project');
-  await until('the brief', async () => (await a.text()).includes('Direction'));
+  await until('the brief', () => a.js(`!document.querySelector('dialog') && !!document.querySelector('.brief textarea')`));
   await a.type('textarea', 'Calm, for beginners');
+  // The look is a card that moves; its picture stands still until it is chosen.
+  await until('the cards', () => a.js(`document.querySelectorAll('.look-card img').length >= 6`));
+  await a.press('.look-card:not(.add) > button[aria-pressed="false"]');
+  await until('a moving card', () => a.js(`document.querySelectorAll('.look-card.on .__remotion-player').length === 1`));
+  await a.click('Studio gold');
+  await sleep(1500);
+  await a.js(`document.querySelector('.brief-part').scrollIntoView()`);
+  await a.shot('4a-brief-looks');
   await a.click('Home');
   const file = path.join(before, 'Why 9 16 wins', 'project.json');
   const saved = await until('the save', () => { const p = JSON.parse(readFileSync(file, 'utf8')); return p.direction && p; });
@@ -132,6 +149,37 @@ try {
   assert.deepEqual([saved.mode, saved.formats, saved.name, saved.look], ['footage', ['16:9', '9:16'], 'Why 9:16 wins?', 'studio-gold']);
   assert.deepEqual(readdirSync(path.dirname(file)).sort(), ['assets', 'audio', 'notes', 'project.json', 'renders', 'research', 'script', 'sources', 'storyboard', 'tracks', 'versions']);
   passed('project made, edited and saved');
+
+  // A topic has lengths: landscape up to 20 minutes, vertical for a platform.
+  await a.click('New video');
+  await a.type('dialog input', 'Lengths');
+  await a.click('9:16 vertical');
+  await a.type('dialog input[type=number]', '25');
+  await until('the limit', async () => /Between 0.25 and 20 minutes/.test(await a.text()));
+  await a.type('dialog input[type=number]', '12');
+  await a.click('YouTube Shorts');
+  await a.click('3 min');
+  await a.js(`[...document.querySelectorAll('dialog input[type=number]')].pop().id = 'own-length'`);
+  await a.type('#own-length', '4');
+  await until('the warning', async () => /not as a Short/.test(await a.text()));
+  await a.shot('4b-new-video-lengths');
+  await a.click('3 min');
+  await a.click('Create project');
+  await until('the brief of a topic', () => a.js(`!document.querySelector('dialog') && document.querySelector('.brief')?.innerText.includes('Vertical video for')`));
+  const timed = JSON.parse(readFileSync(path.join(before, 'Lengths', 'project.json'), 'utf8'));
+  assert.deepEqual([timed.minutes, timed.vertical, timed.look, timed.voice], [12, {platform: 'shorts', minutes: 3}, '', '']);
+  // Every voice can be heard, and one is chosen.
+  await a.press('[aria-label="Play George"]');
+  await until('it to play', () => a.js(`!!document.querySelector('[aria-label="Stop George"]')`));
+  await a.click('George');
+  await until('the voice to be saved', () => JSON.parse(readFileSync(path.join(before, 'Lengths', 'project.json'), 'utf8')).voice === 'bm_george');
+  await a.js(`document.querySelectorAll('.brief-part')[1].scrollIntoView()`);
+  await a.shot('4c-brief-voices');
+  await assert.rejects(a.invoke('create_project', {input: {name: 'Long', mode: 'topic', formats: ['16:9'], look: '', voice: '', minutes: 21}}), /20 minutes/);
+  await a.invoke('recycle_project', {path: path.join(before, 'Lengths')});
+  await a.click('Home');
+  await until('home', async () => (await a.text()).includes('This PC'));
+  passed('lengths, platforms and voices');
 
   // Another projects folder, taking the project along.
   await assert.rejects(a.invoke('set_projects_dir', {path: path.dirname(file), moveExisting: true}), /belongs to a project/);
@@ -163,7 +211,6 @@ try {
 
   // Talking head: a recording with pauses, a restart and a remark.
   const take = path.join(dir, 'my recording & notes.mp4');
-  const engine = path.resolve(import.meta.dirname, '../engine');
   const spoken = JSON.parse(execFileSync((await a.invoke('get_settings')).python, ['../scripts/make-footage.py', take], {cwd: engine, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: {...process.env, PYTHONDONTWRITEBYTECODE: '1'}}).trim().split('\n').pop());
   const own = readFileSync(take);
   const film = path.join(projects, 'Why 9 16 wins');
@@ -261,12 +308,72 @@ try {
   await a.click('Looks');
   await until('the looks', () => a.js(`(() => { const i = [...document.querySelectorAll('.item')].find((i) => i.innerText.startsWith('Paper red')); i?.click(); return !!i; })()`));
   await a.shot('6c-looks');
+  // Change a built-in look, take it back, then keep a changed one as his own.
+  const saves = path.join(projects, '_VEditor', 'looks');
+  const look = (id) => JSON.parse(readFileSync(path.join(saves, id, 'look.json'), 'utf8'));
+  await a.click('Edit');
+  await a.type('[aria-label="Primary hex code"]', '#12AB34');
+  await a.press('[aria-label="Restore Primary"]');
+  await a.type('[aria-label="Primary hex code"]', '#12AB34');
+  await a.click('Save changes');
+  await until('the change', () => look('paper-red').theme.colors.primary === '#12AB34');
+  await until('it on the page', async () => (await a.text()).includes('#12AB34') && /changed by you/.test(await a.text()));
+  await a.click('Edit');
+  await a.click('Restore the original');
+  await a.click('Restore');
+  await until('the original', async () => !(await a.text()).includes('#12AB34') && !existsSync(path.join(saves, 'paper-red')));
+  await a.click('Add your own look');
+  await a.type('dialog input', 'Test look');
+  await a.type('[aria-label="Paste several hex codes"]', '#ff7a00 22c55e, #38BDF8');
+  await a.click('2');
+  await until('the preview', () => a.js(`!!document.querySelector('.look-live .__remotion-player')`));
+  await sleep(1200);
+  await a.shot('6c-look-editor');
+  await a.click('Save look');
+  await until('the new look', () => look('my-test-look').theme);
+  assert.deepEqual([look('my-test-look').colors.primary, look('my-test-look').colors.secondary, look('my-test-look').theme.colors.alt, look('my-test-look').fonts.count], ['#FF7A00', '#22C55E', '#38BDF8', 2]);
+  await until('it in the list', () => a.js(`document.querySelector('.item .item-text')?.innerText.startsWith('Test look')`));
+  await sleep(800);
+  await a.shot('6c-looks-own');
+  await a.js(`[...document.querySelectorAll('.item')].find((i) => i.innerText.startsWith('Paper red')).click()`);
   await a.click('Use for new videos');
   await until('the default look', () => JSON.parse(readFileSync(path.join(home, 'settings.json'), 'utf8')).defaultLook === 'paper-red');
   await a.click('Voices');
   await a.click('Hear it');
-  await until('the voice', () => a.js(`document.querySelector('audio')?.duration > 2`), 90);
+  await until('the voice', async () => (await a.text()).includes('Stop'));
+  // The optional engine is offered right here. It is not pressed: that would download it.
+  await until('the install button', () => a.js(`[...document.querySelectorAll('.offer .btn')].some((b) => b.innerText === 'Install' && !b.disabled)`));
   await a.shot('6d-voices');
+  // Clone a voice: record three phrases, make it, hear it, rename it, delete it.
+  await a.click('Clone your voice');
+  await a.type('dialog input', 'Pretend George');
+  let opened;
+  for (const [i, end] of said.entries()) {
+    await a.click('Record');
+    opened ??= Date.now();
+    if (i === 0) await a.shot('6f-clone');
+    await sleep(opened + (end + 0.8) * 1000 - Date.now());
+    await a.click('Stop');
+    await until('the take', () => a.js(`document.querySelectorAll('.dots .done').length === ${i + 1}`));
+    if (i < said.length - 1) await a.click('Next phrase');
+  }
+  await a.js(`document.querySelector('dialog .check-line input').click()`);
+  await a.click('Make the voice');
+  await until('the cloned voice', async () => /is ready. Have a listen/.test(await a.text()), 240);
+  const clone = path.join(projects, '_VEditor', 'my-voices', 'my-pretend-george');
+  assert.ok(probe(path.join(clone, 'ref.wav')) > 9 && probe(path.join(clone, 'test.wav')) > 3);
+  await a.shot('6g-clone-ready');
+  await a.click('Use this voice');
+  await until('it in the list', () => a.js(`document.querySelector('.item.on')?.innerText.startsWith('Pretend George')`));
+  await a.click('Rename');
+  await a.type('.rename input', 'Second George');
+  await a.click('Save');
+  await until('the new name', () => a.js(`document.querySelector('.item.on')?.innerText.startsWith('Second George')`));
+  await a.shot('6h-own-voice');
+  await a.click('Delete');
+  await a.js(`[...document.querySelectorAll('dialog[open] .btn')].find((b) => b.innerText === 'Delete').click()`);
+  await until('it to go', () => !existsSync(clone));
+  passed('a voice recorded, cloned, renamed and deleted');
   await a.click('Media');
   await until('a finished video', () => a.js(`document.querySelector('main video')?.duration > 29`));
   await a.shot('6e-media');
@@ -281,6 +388,28 @@ try {
   await a.click('Home');
   await a.click('Settings');
   await a.shot('9-settings');
+  // Nothing here is downloaded: it only has to say what each engine is and whether it fits.
+  await a.click('Optional engines');
+  await until('the optional engines', async () => /Kokoro \(CPU\)/.test(await a.text()), 60);
+  assert.equal(await a.js(`[...document.querySelectorAll('.engine footer .btn')].filter((b) => b.innerText === 'Install' && !b.disabled).length`), 2);
+  await assert.rejects(a.invoke('install_engine', {id: 'kokoro'}), /not an optional one/);
+  await a.shot('9e-optional-engines');
+  await a.click('Models');
+  await until('the models', async () => /Works well on this PC/.test(await a.text()), 60);
+  assert.equal(await a.js(`document.querySelector('[role=switch][aria-label="Offline mode"], input[aria-label="Offline mode"]')?.matches(':checked, [aria-checked=true]')`), true);
+  await a.shot('9f-models');
+  const kept = (await a.invoke('get_settings')).settings;
+  mkdirSync(path.join(dir, 'no models'), {recursive: true});
+  await a.invoke('save_settings', {settings: {...kept, modelsDir: path.join(dir, 'no models'), offline: true}});
+  await a.invoke('make_test_video');
+  await a.js(`document.querySelector('aside button.tasks').click()`);
+  await until('the missing model', async () => /This model isn't installed on this PC: Kokoro/.test(await a.text()), 90);
+  await until('its install button', () => a.js(`[...document.querySelectorAll('dialog .offer .btn')].some((b) => b.innerText === 'Install' && !b.disabled)`));
+  await a.shot('9g-missing-model');
+  await a.click('Close');
+  await a.invoke('save_settings', {settings: kept});
+  assert.ok(!existsSync(path.join(dir, 'no models', 'hub')));
+  passed('offline mode: a missing model is named, with its Install button, and nothing is downloaded');
   await a.click('Folders');
   await until('the folders', async () => (await a.text()).includes(projects));
   await a.shot('9a-settings-folders');

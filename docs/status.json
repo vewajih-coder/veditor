@@ -1,12 +1,13 @@
 {
   "note": "The README's feature table and roadmap are made from this file by scripts/readme.mjs on every commit. status: done, now or next.",
   "features": [
-    {"name": "The flow", "now": "New video, projects, a queue that runs one heavy task at a time", "later": "Research, script, storyboard, preview, notes at a timestamp, approval (phases 3 and 4)"},
-    {"name": "Looks", "now": "Ready-made looks, each with a description. Ask each time, or set one for new videos", "later": "Click to see it move, your own hex colours and fonts, changes by asking Claude (phase 3)"},
-    {"name": "Voices", "now": "6 voices to listen to and choose from", "later": "Clone your own voice in the app, with a page to manage every clone (phase 3)"},
+    {"name": "The flow", "now": "New video with lengths for each platform, projects, a queue that runs one heavy task at a time", "later": "Research, script, storyboard, preview, notes at a timestamp, approval (phases 3 and 4)"},
+    {"name": "Looks", "now": "Cards that play when you point at them. Change the colours and fonts of any look, or make your own, with a live preview", "later": "Changes by asking Claude (phase 3)"},
+    {"name": "Voices", "now": "6 built-in voices with a play button, and your own voice cloned from a short recording, in English", "later": "Urdu (phase 3)"},
     {"name": "Talking head", "now": "Silences out, retakes and mistakes marked by Claude, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file", "later": "Graphics on top (phases 3 and 4)"},
     {"name": "Tracks", "now": "", "later": "Titles, lists, story graphics, images and subtitles as separate tracks, with 9:16 layouts centred in the safe zones (phases 4 and 5)"},
     {"name": "Export", "now": "16:9 video from the sample project", "later": "16:9 and 9:16, every version kept, an installer (phase 6)"},
+    {"name": "Engines", "now": "For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet", "later": ""},
     {"name": "Clean-up", "now": "Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage", "later": ""}
   ],
   "phases": [

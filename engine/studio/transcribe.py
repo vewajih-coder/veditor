@@ -9,9 +9,15 @@ LAST_DEVICE: str | None = None  # "cuda" or "cpu", set by transcribe()
 
 def transcribe(media: str, model: str = "large-v3", language: str | None = None) -> list[dict]:
     """Return [{"word", "start", "end"}] in seconds for the whole file."""
+    from . import models, optional
+
+    if language in (None, "en") and optional.python("whisper-small") and optional.no_card():
+        return _small(media)
     from faster_whisper import WhisperModel  # imported here so other steps work without it
 
     global LAST_DEVICE
+    if model == "large-v3":
+        model = str(models.folder("whisper"))
     _add_cuda_dlls()
     for device, compute in (("cuda", "float16"), ("cpu", "int8")):
         try:
@@ -28,6 +34,20 @@ def transcribe(media: str, model: str = "large-v3", language: str | None = None)
                 raise
             print(f"  Whisper on GPU failed ({type(e).__name__}: {str(e)[:120]}); using CPU")
     return []
+
+
+def _small(media: str) -> list[dict]:
+    """The optional small English model, much faster than the large one on a processor."""
+    import tempfile
+
+    from . import optional
+
+    global LAST_DEVICE
+    with tempfile.TemporaryDirectory() as t:
+        out = Path(t) / "words.json"
+        optional.Worker("whisper-small").ask(media=media, out=str(out))
+        LAST_DEVICE = "cpu"
+        return json.loads(out.read_text(encoding="utf-8"))
 
 
 def _add_cuda_dlls() -> None:

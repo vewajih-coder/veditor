@@ -61,6 +61,8 @@ pub struct Job {
     pub stage: String,
     pub result: Option<String>,
     pub error: Option<String>,
+    /// The model it stopped for, because it is not on this PC.
+    pub missing: Option<String>,
     pub log: String,
     pub created: u64,
     pub started: Option<u64>,
@@ -125,6 +127,7 @@ impl Queue {
                 stage: "Waiting for its turn".into(),
                 result: None,
                 error: None,
+                missing: None,
                 log: self.logs.join(format!("{created}-{id}-{}.log", spec.kind)).to_string_lossy().into_owned(),
                 created,
                 started: None,
@@ -284,6 +287,9 @@ impl Queue {
                     if let Some(r) = n["result"].as_str() {
                         j.result = Some(r.into());
                     }
+                    if let Some(m) = n["missing"].as_str() {
+                        j.missing = Some(m.into());
+                    }
                 }),
                 None => keep(&log, &tail, line),
             }
@@ -357,12 +363,12 @@ mod tests {
         let d = tempfile::tempdir().unwrap();
         let q = Queue::new(d.path().into(), |_| {});
         let ok = q.add(ps("ok", Lane::Light, r#"'plain'; '@@{"progress":0.5,"stage":"Half"}'; '@@{"result":"C:/x.mp4"}'"#));
-        let bad = q.add(ps("bad", Lane::Light, "[Console]::Error.WriteLine('the reason'); exit 3"));
+        let bad = q.add(ps("bad", Lane::Light, r#"'@@{"missing":"qwen3"}'; [Console]::Error.WriteLine('the reason'); exit 3"#));
         let ok = wait(&q, ok.id, over);
         assert_eq!((ok.status, ok.result.as_deref(), ok.progress), (Status::Done, Some("C:/x.mp4"), 1.0));
         assert!(fs::read_to_string(&ok.log).unwrap().contains("plain"));
         let bad = wait(&q, bad.id, over);
-        assert_eq!((bad.status, bad.error.as_deref()), (Status::Failed, Some("the reason")));
+        assert_eq!((bad.status, bad.error.as_deref(), bad.missing.as_deref()), (Status::Failed, Some("the reason"), Some("qwen3")));
     }
 
     #[test]

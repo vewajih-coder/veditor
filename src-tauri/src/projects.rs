@@ -8,6 +8,8 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const FOLDERS: [&str; 10] = ["research", "sources", "script", "storyboard", "tracks", "notes", "assets/images", "audio", "renders", "versions"];
+/// Minutes, for both formats.
+const LONGEST: f64 = 20.0;
 const MODES: &str = include_str!("../../shared/modes.json");
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -44,7 +46,7 @@ pub struct Entry {
     pub video: Option<String>,
 }
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Default, Deserialize)]
 pub struct NewProject {
     pub name: String,
     pub mode: String,
@@ -53,6 +55,11 @@ pub struct NewProject {
     pub voice: String,
     #[serde(default)]
     pub minutes: Option<f64>,
+    #[serde(default)]
+    pub direction: String,
+    /// The vertical version: the platform it is for and its own length.
+    #[serde(default)]
+    pub vertical: Option<Value>,
 }
 
 pub fn now() -> u64 {
@@ -92,6 +99,10 @@ fn check(p: &Project) -> Result<(), String> {
     if p.formats.is_empty() || p.formats.iter().any(|f| f != "16:9" && f != "9:16") {
         return Err("Choose 16:9, 9:16 or both.".into());
     }
+    let lengths = [p.minutes, p.extra.get("vertical").and_then(|v| v["minutes"].as_f64())];
+    if lengths.into_iter().flatten().any(|m| !(m > 0.0 && m <= LONGEST)) {
+        return Err("A video can be up to 20 minutes long.".into());
+    }
     if !strings(&m["stages"]).contains(&p.stage) {
         return Err(format!("This kind of video has no stage called {}.", p.stage));
     }
@@ -117,10 +128,10 @@ pub fn create(root: &Path, n: NewProject) -> Result<Entry, String> {
         captions: true,
         tracks: strings(&m["tracks"]),
         stage: "brief".into(),
-        direction: String::new(),
+        direction: n.direction,
         created: t,
         modified: t,
-        extra: Map::new(),
+        extra: n.vertical.map(|v| Map::from_iter([("vertical".to_string(), v)])).unwrap_or_default(),
     };
     check(&p)?;
     fs::create_dir_all(root).map_err(|e| format!("Could not create {}: {e}", root.display()))?;
@@ -309,7 +320,7 @@ mod tests {
     use super::*;
 
     fn new(name: &str, mode: &str) -> NewProject {
-        NewProject { name: name.into(), mode: mode.into(), formats: vec!["16:9".into(), "9:16".into()], look: "amber-night".into(), voice: "am_michael".into(), minutes: Some(0.5) }
+        NewProject { name: name.into(), mode: mode.into(), formats: vec!["16:9".into(), "9:16".into()], look: "amber-night".into(), voice: "am_michael".into(), minutes: Some(0.5), ..Default::default() }
     }
 
     #[test]

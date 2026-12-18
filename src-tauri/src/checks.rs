@@ -1,10 +1,11 @@
 //! The System check rows. Each one looks at this PC right now; nothing is remembered from last time.
 
+use crate::engines;
 use crate::jobs::quiet;
 use crate::settings::{on_path, Settings};
 use serde::Serialize;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -15,6 +16,8 @@ pub struct Check {
     pub detail: String,
     /// Label of the Fix button. What it does is decided in `main.rs`, never by the screen.
     pub fix: Option<String>,
+    /// For a speech or voice engine: whether it can run on this PC.
+    pub fit: Option<engines::Fit>,
 }
 
 pub const ALL: [&str; 11] = ["gpu", "disk", "ffmpeg", "node", "python", "remotion", "whisper", "whisperx", "kokoro", "qwen3", "claude"];
@@ -54,22 +57,15 @@ pub fn ask(program: &Path, args: &[&str], seconds: u64) -> Result<String, String
     Err(reason.unwrap_or("It stopped with an error").to_string())
 }
 
-/// Is this file of a Hugging Face model already on the PC?
-fn model_has(s: &Settings, repo: &str, file: &str) -> bool {
-    let snapshots = s.models().join("hub").join(format!("models--{}", repo.replace('/', "--"))).join("snapshots");
-    let has = |dir: PathBuf| dir.join(file).metadata().map(|m| m.len() > 0).unwrap_or(false);
-    std::fs::read_dir(snapshots).map(|d| d.flatten().any(|s| has(s.path()))).unwrap_or(false)
-}
-
 /// A speech or voice model: its Python package and its downloaded file.
-fn model(s: &Settings, package: &str, name: &str, repo: &str, file: &str) -> Answer {
+fn model(s: &Settings, package: &str, name: &str, id: &str) -> Answer {
     let py = s.python().ok_or(("Needs the Python environment first".to_string(), Some("Choose Python")))?;
     let code = format!("from importlib.metadata import version; print(version('{package}'))");
     let v = ask(&py, &["-c", &code], 60).map_err(|_| (format!("{package} is not installed in the Python environment"), Some("Choose Python")))?;
-    if model_has(s, repo, file) {
+    if crate::engines::has_model(s, id) {
         Ok(format!("{name}, {package} {v}"))
     } else {
-        Err((format!("{name} is not downloaded yet"), Some("Download model")))
+        Err((format!("{name} isn't installed on this PC"), Some("Install model")))
     }
 }
 
@@ -86,13 +82,13 @@ pub fn run(id: &str, s: &Settings) -> Check {
         "node" => node(s),
         "python" => python(s),
         "remotion" => remotion(s).map_err(|e| (e, Some(if s.engine().is_some() { "Install" } else { "Choose folder" }))),
-        "whisper" => model(s, "faster-whisper", "Whisper large-v3", "Systran/faster-whisper-large-v3", "model.bin"),
+        "whisper" => model(s, "faster-whisper", "Whisper large-v3", "whisper"),
         "whisperx" => on_path("whisperx-transcribe.cmd")
             .or_else(|| dirs::home_dir().map(|h| h.join(".local/bin/whisperx-transcribe.cmd")).filter(|p| p.is_file()))
             .map(|_| "Installed".to_string())
             .ok_or(("The whisperx-transcribe command was not found. Whisper's own word timings are used instead".into(), None)),
-        "kokoro" => model(s, "kokoro", "Kokoro 82M", "hexgrad/Kokoro-82M", "kokoro-v1_0.pth"),
-        "qwen3" => model(s, "qwen-tts", "Qwen3-TTS 1.7B", "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "model.safetensors"),
+        "kokoro" => model(s, "kokoro", "Kokoro 82M", "kokoro"),
+        "qwen3" => model(s, "qwen-tts", "Qwen3-TTS 1.7B", "qwen3"),
         "claude" => claude(s),
         _ => Err((format!("Unknown check: {id}"), None)),
     };
@@ -100,7 +96,7 @@ pub fn run(id: &str, s: &Settings) -> Check {
         Ok(d) => (true, d, None),
         Err((d, fix)) => (false, d, fix.map(String::from)),
     };
-    Check { id: id.into(), ok, detail, fix }
+    Check { id: id.into(), ok, detail, fix, fit: None }
 }
 
 fn gpu(s: &Settings) -> Answer {
@@ -172,7 +168,7 @@ fn claude(s: &Settings) -> Answer {
 }
 
 /// Free space on the drive that holds `path`, which may not exist yet.
-fn free_space(path: &Path) -> Result<u64, String> {
+pub fn free_space(path: &Path) -> Result<u64, String> {
     let there = path.ancestors().find(|p| p.is_dir()).ok_or(format!("The drive for {} was not found", path.display()))?;
     use std::os::windows::ffi::OsStrExt;
     let wide: Vec<u16> = there.as_os_str().encode_wide().chain([0]).collect();

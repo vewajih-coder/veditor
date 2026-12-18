@@ -45,12 +45,13 @@ Nothing heavy runs, and nothing renders, until the stage before it is approved.
 0. **System check.** GPU and VRAM, disk, FFmpeg, Node, Python environment, Remotion, Whisper, Kokoro,
    Qwen3-TTS, Claude Code signed in. OK / Fix rows. A "Make a 10-second test video" button.
 1. **Home.** Project cards, New video, Settings.
-2. **New video**, four steps.
-   - Source: Topic / My script / My footage, assets with notes, direction box.
-   - Format and length: 16:9 (1920x1080), 9:16 (1080x1920) or both, in both modes; free minutes, 12+ included.
-   - Look: a grid with a live animated sample per look; your own colours, fonts and inspiration; Save as new look
-     (see "Your own look").
-   - Voice and tracks: Kokoro, or Qwen3-TTS cloned from a sample, or own audio; captions; tick the tracks.
+2. **New video** asks only for the name, the source (Topic / My script / My footage), the direction, the format and the length.
+   Look and voice are chosen once, in the project's **Brief** (asked for 2026-12-18, done).
+   - Length, for a topic: landscape up to 20 minutes. Vertical: the platform first (TikTok, Instagram, Facebook, YouTube Shorts),
+     then one of three lengths or his own, up to 20 minutes, with a note when the platform treats that length differently
+     (`shared/platforms.json`). A script or footage decides its own length.
+   - Brief: looks as cards that play when pointed at, "Add your own look", the voices with a play button each, "Clone your voice",
+     the tracks, and subtitles (phase 3).
 3. **Research** (Topic mode). Claude searches the web and returns key facts and numbers (source link, publisher,
    date), claims versus measurements, 3 hooks and an optional running metaphor, an outline sized to the length,
    and gaps. He ticks facts, adds sources, asks to dig deeper, approves. Saved in `research/` and `sources/`.
@@ -72,7 +73,46 @@ Nothing heavy runs, and nothing renders, until the stage before it is approved.
 8. **Export.** Full video, any single track, SRT, Premiere pack (all tracks + an FCP7 XML, each track on its own
    layer). Per track: look background or transparent ProRes 4444. 16:9, 9:16 or both. Render queue, tray notification.
 
+### Quick setup on the home page (asked for 2026-12-18, after the full setup pieces work)
+
+One short flow for the first start: the system check with its fixes, then Claude Code (found, signed in, one test question), then the
+default look and the default voice, each with the same cards and list as the Brief. Every step can be skipped and done later.
+
+### Offline mode (asked for 2026-12-19, built)
+
+Settings, Models, **Offline mode**. On: models load only from this PC and none is downloaded on the way. Off: a missing model is
+downloaded when a step needs it. It switches itself on once every normal model is here, until he chooses.
+
+- Models are always loaded by their folder. Given the online name, the text library behind Qwen3-TTS asks Hugging Face about the model
+  even when every file is here, and that was the "offline mode is enabled" error.
+- `shared/engines.json` lists the files each model needs. The app and the engine both read it, so they can not disagree.
+- A task that misses a model says "This model isn't installed on this PC" with the Install button below. Installing goes online for that
+  one model only, compares every file's size with the original, and leaves Offline mode as it was.
+
+### Optional engines (asked for 2026-12-19, built, not tested)
+
+Settings, **Optional engines**, and the same cards for the normal ones under **Models**. What each engine does, when you would want it,
+what it needs, its size, licence and source are in `shared/engines.json`. Whether it works on this PC is looked up live: graphics card and
+its memory, RAM, free disk, Windows version. Install is off when it can not work, with the reason.
+
+- Each optional engine is one folder, `<models folder>/veditor-engines/<id>`, with its own Python environment, packages and model
+  (`engine/studio/optional.py`). Nothing is installed anywhere else. One click does everything: download, environment, models and a first
+  try, and then it is in every list without a restart. A failed or cancelled one is cleaned up except for finished downloads, says why
+  and offers Retry. Remove deletes the folder.
+- The Install button is also where the engine is used: under the voices (Brief, Voices page, Settings), in the cloning window, and on
+  the Talking head page when this PC has no card it can use.
+- **Kokoro (CPU)**: the built-in voices without a graphics card. **Whisper small (CPU)**: English transcripts without one. The app switches
+  to them by itself when there is no card it can use.
+- **Not tested.** Neither has been downloaded or run on this PC: he tests Kokoro (CPU) himself later. What was tested, with a stand-in
+  program: the folder each step writes to, stopping and going on, the fallback, and the messages when one fails.
+- **Urdu** gets the same card, check and button once an engine is chosen.
+
 ### Looks: live preview and editing (asked for 2026-12-18, built in phase 3)
+
+**Done 2026-12-19:** cards that play, the editor (name, five colours, 1 to 3 fonts from the app, from Windows or from a file, title style,
+movement, inspiration), Restore per field and for the whole look, Save as my own look. **Still to come in phase 3:** making and changing a
+look by asking Claude, a 9:16 sample, versions, background loop and list style.
+
 
 - **Click to see it move.** Clicking a look plays a 6 to 10 second sample in it (Remotion Player inside the app): a title, a list, a
   diagram with a number, and an image move, in 16:9 or 9:16, with replay and a scrub bar. Hovering a card plays a short loop.
@@ -139,6 +179,9 @@ first version as it is, or send more notes and go round again. Every version is 
 
 ### Clone my voice (asked for 2026-12-18, built with the voice work in phase 3)
 
+**Done 2026-12-19, English:** record the phrases or choose a recording, hear the result, use, rename, delete. Up to 20 seconds become the
+reference. **Still to come:** microphone picker and level, a test sentence of his own, the rest of the Voices page below, and Urdu.
+
 In Voices and in the voiceover track. Pick English, Urdu or both. The app shows the phrases in `shared/voice-phrases.json`
 (his list, editable) one at a time in large text, Urdu right to left with the roman spelling under it, and records each one
 from the microphone: microphone picker, live level, a warning for clipping or noise, play back, record again. His recording
@@ -175,6 +218,10 @@ the app itself lists can be removed (`src-tauri/src/storage.rs`): never footage,
 the folder. The sample project of every phase is marked `"test": true`. From phase 4 it also offers versions he did not approve.
 
 ### Rules for every graphic
+
+- Every prompt that plans graphics also gets `engine/rules/motion.md`: one focal point, movement with a reason, no flashing over three
+  times a second, and no invented facts, quotes or logos. The Animate step shows the flashing and the facts warning. An automatic flash
+  check of the finished video comes with Animate (phase 4).
 
 - Nothing static.
 - The background follows the chosen look. Navy only for the look that asks for it.

@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import catalog, llm
+from . import catalog, llm, looks
 from .faceless import validate
 from .transcribe import sentences
 
@@ -50,7 +50,7 @@ def plan(retimed_words: list[dict], segments: list[dict], theme: str, out: Path,
     user = "TRANSCRIPT (cut):\n" + "\n".join(f"[{s['start']:.2f}-{s['end']:.2f}] {s['text']}" for s in sents)
     if notes:
         user += f"\n\nCREATOR NOTES:\n{notes}"
-    system = PLAN_SYSTEM.replace("{catalog}", catalog.describe()) + look_rules(theme)
+    system = PLAN_SYSTEM.replace("{catalog}", catalog.describe()) + looks.motion_rules() + look_rules(theme)
     res = llm.ask_json(system, user, max_tokens=64000)
     layouts = set(catalog.LAYOUTS)
     camera = [c for c in res.get("camera", []) if c.get("layout") in layouts] or [{"at": 0, "layout": "full"}]

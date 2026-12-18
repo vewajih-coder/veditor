@@ -1,7 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod checks;
+mod engines;
 mod jobs;
+mod library;
 mod projects;
 mod settings;
 mod storage;
@@ -84,6 +86,10 @@ struct Found {
     node: Option<PathBuf>,
     claude: Option<PathBuf>,
     checks: Vec<&'static str>,
+    /// Optional engines that are installed.
+    engines: Vec<String>,
+    /// Whether Offline mode is on now, chosen or by itself.
+    offline: bool,
 }
 
 fn found(home: &Path, s: Settings) -> Found {
@@ -99,6 +105,8 @@ fn found(home: &Path, s: Settings) -> Found {
         node: s.node(),
         claude: s.claude(),
         checks: checks::ALL.to_vec(),
+        engines: engines::installed(&s),
+        offline: engines::offline(&s),
         settings: s,
     }
 }
@@ -160,7 +168,10 @@ fn set_projects_dir(app: AppHandle, st: State<App>, path: String, move_existing:
 
 #[tauri::command(async)]
 fn run_check(st: State<App>, id: String) -> Check {
-    checks::run(&id, &st.settings())
+    let s = st.settings();
+    let mut c = checks::run(&id, &s);
+    c.fit = engines::info(&id).map(|e| engines::fit(&e, &engines::pc(&s), c.ok));
+    c
 }
 
 #[tauri::command(async)]
@@ -233,9 +244,16 @@ fn pipeline(s: &Settings, kind: &str, title: &str, lane: Lane, project: Option<S
         env.push((name.into(), temp.to_string_lossy().into_owned()));
     }
     env.push(("STUDIO_CACHE".into(), s.own()?.join("cache").to_string_lossy().into_owned()));
+    env.push(("STUDIO_ENGINES".into(), engines::root(s).to_string_lossy().into_owned()));
+    env.push(("STUDIO_LOOKS".into(), s.looks()?.to_string_lossy().into_owned()));
     env.push(("STUDIO_VOICES".into(), s.voices()?.to_string_lossy().into_owned()));
     if !s.models_dir.is_empty() {
         env.push(("HF_HOME".into(), s.models_dir.clone()));
+    }
+    // An installation he asked for may always go online. Everything else only when Offline mode is off.
+    let offline = engines::offline(s) && kind != "fetch-model" && !kind.starts_with("engine-");
+    for name in ["STUDIO_OFFLINE", "HF_HUB_OFFLINE"] {
+        env.push((name.into(), if offline { "1" } else { "0" }.into()));
     }
     if !s.use_gpu {
         env.push(("CUDA_VISIBLE_DEVICES".into(), "-1".into()));
@@ -254,18 +272,87 @@ fn make_test_video(st: State<App>) -> Res<Job> {
     Ok(st.queue.add(pipeline(&s, "test-video", "10-second test video", Lane::Gpu, None, &args)?))
 }
 
-/// One spoken sentence in a built-in voice.
 #[tauri::command(async)]
-fn make_voice_sample(st: State<App>, voice: String) -> Res<Job> {
-    if voice.is_empty() || !voice.chars().all(|c| c.is_ascii_lowercase() || c == '_') {
-        return Err("That is not a voice name.".into());
+fn list_looks(st: State<App>) -> Res<Vec<serde_json::Value>> {
+    Ok(library::looks(&st.settings().looks()?))
+}
+
+#[tauri::command(async)]
+fn save_look(st: State<App>, look: serde_json::Value) -> Res<String> {
+    library::save_look(&st.settings().looks()?, look)
+}
+
+#[tauri::command(async)]
+fn recycle_look(st: State<App>, id: String) -> Res<()> {
+    library::recycle(&st.settings().looks()?, &id)
+}
+
+#[tauri::command(async)]
+fn add_font(st: State<App>, path: String) -> Res<String> {
+    library::add_font(&st.settings().looks()?, Path::new(&path))
+}
+
+#[tauri::command(async)]
+fn installed_fonts() -> Vec<String> {
+    library::installed_fonts()
+}
+
+#[tauri::command(async)]
+fn list_voices(app: AppHandle, st: State<App>) -> Res<Vec<serde_json::Value>> {
+    let dir = st.settings().voices()?;
+    allow(&app, &dir);
+    Ok(library::voices(&dir))
+}
+
+#[tauri::command(async)]
+fn rename_voice(st: State<App>, id: String, name: String) -> Res<()> {
+    library::rename_voice(&st.settings().voices()?, &id, &name)
+}
+
+#[tauri::command(async)]
+fn recycle_voice(st: State<App>, id: String) -> Res<()> {
+    if st.queue.busy() {
+        return Err("A task is running and may be using this voice. Try again when it is done.".into());
+    }
+    library::recycle(&st.settings().voices()?, &id)
+}
+
+/// What the microphone recorded, kept in the temp folder until the voice is made. The body is the sound itself.
+#[tauri::command(async)]
+fn keep_recording(st: State<App>, request: tauri::ipc::Request) -> Res<String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("The recording did not arrive.".into()) };
+    let dir = st.settings().own()?.join("temp");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let file = (0..).map(|i| dir.join(format!("phrase-{}-{i}.webm", projects::now()))).find(|f| !f.exists()).unwrap();
+    std::fs::write(&file, bytes).map_err(|e| format!("Could not keep the recording: {e}"))?;
+    Ok(file.to_string_lossy().into_owned())
+}
+
+#[derive(serde::Deserialize, Serialize)]
+struct Part {
+    file: String,
+    /// What is said in it. Empty: it is written down first.
+    #[serde(default)]
+    text: String,
+}
+
+#[tauri::command(async)]
+fn clone_voice(st: State<App>, name: String, parts: Vec<Part>) -> Res<Job> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("Give the voice a name.".into());
+    }
+    if parts.is_empty() || parts.iter().any(|p| !Path::new(&p.file).is_file()) {
+        return Err("Record yourself or choose a recording first.".into());
     }
     let s = st.settings();
-    let out = s.own()?.join("voices");
-    std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
-    let file = out.join(format!("{voice}.wav")).to_string_lossy().into_owned();
-    let args = ["voice-sample", &voice, "--out", &file];
-    Ok(st.queue.add(pipeline(&s, &format!("voice-{voice}"), "Voice sample", Lane::Gpu, None, &args)?))
+    let id = library::new_id(&s.voices()?, name);
+    let temp = s.own()?.join("temp");
+    std::fs::create_dir_all(&temp).map_err(|e| e.to_string())?;
+    let ask = temp.join(format!("{id}.json"));
+    settings::write_atomic(&ask, &serde_json::json!({"id": id, "name": name, "parts": parts}).to_string())?;
+    let spec = pipeline(&s, &format!("clone-{id}"), &format!("Clone a voice, {name}"), Lane::Gpu, None, &["clone", &ask.to_string_lossy()])?;
+    Ok(st.queue.add(spec))
 }
 
 /// The 30-second project every phase is tested with.
@@ -275,7 +362,7 @@ fn make_sample_project(st: State<App>) -> Res<Job> {
     let (look, voice) = s.look_and_voice();
     // Built once with no project, so missing tools are reported before a folder is made.
     pipeline(&s, "sample", "", Lane::Gpu, None, &[])?;
-    let new = NewProject { name: "Sample, why the kettle goes quiet".into(), mode: "script".into(), formats: vec!["16:9".into()], look: look.clone(), voice: voice.clone(), minutes: Some(0.5) };
+    let new = NewProject { name: "Sample, why the kettle goes quiet".into(), mode: "script".into(), formats: vec!["16:9".into()], look: look.clone(), voice: voice.clone(), minutes: Some(0.5), ..Default::default() };
     let mut e = projects::create(&s.projects()?, new)?;
     e.project.stage = "export".into(); // it goes straight to a finished video
     e.project.extra.insert("test".into(), true.into()); // Clean up offers to remove it
@@ -369,11 +456,50 @@ fn fix(st: State<App>, id: String) -> Res<Option<Job>> {
             return Ok(Some(st.queue.add(spec)));
         }
         "whisper" | "kokoro" | "qwen3" => {
-            return Ok(Some(st.queue.add(pipeline(&s, "fetch-model", &format!("Download {id}"), Lane::Light, None, &["fetch-model", &id])?)));
+            can_run(&s, &id)?;
+            return Ok(Some(st.queue.add(pipeline(&s, "fetch-model", &format!("Install {id}"), Lane::Light, None, &["fetch-model", &id])?)));
         }
         _ => return Err("Change this one in Settings.".into()),
     }
     Ok(None)
+}
+
+fn can_run(s: &Settings, id: &str) -> Res<engines::Info> {
+    let e = engines::info(id).ok_or("There is no engine with that name.")?;
+    let f = engines::fit(&e, &engines::pc(s), false);
+    if f.level == "no" { Err(format!("{} can not run on this PC. {}. {}", e.name, f.title, f.why)) } else { Ok(e) }
+}
+
+/// Every speech and voice engine, and whether it works on this PC.
+#[tauri::command(async)]
+fn list_engines(st: State<App>, only: Option<Vec<String>>) -> engines::Report {
+    let s = st.settings();
+    let jobs = st.queue.list();
+    engines::tidy(&s, |id| jobs.iter().any(|j| j.finished.is_none() && j.kind == format!("engine-{id}")));
+    engines::report(&s, &only.unwrap_or_default())
+}
+
+/// Only his click on Install gets here.
+#[tauri::command(async)]
+fn install_engine(st: State<App>, id: String) -> Res<Job> {
+    let s = st.settings();
+    let e = can_run(&s, &id)?;
+    if !e.optional {
+        return Err("That engine is not an optional one.".into());
+    }
+    let kind = format!("engine-{id}");
+    if st.queue.list().iter().any(|j| j.kind == kind && j.finished.is_none()) {
+        return Err(format!("{} is already being installed.", e.name));
+    }
+    Ok(st.queue.add(pipeline(&s, &kind, &format!("Install {}", e.name), Lane::Light, None, &["engine-install", &id, &e.size_gb.to_string()])?))
+}
+
+#[tauri::command(async)]
+fn remove_engine(st: State<App>, id: String) -> Res<()> {
+    if st.queue.busy() {
+        return Err("A task is running and may be using it. Try again when it is done.".into());
+    }
+    engines::remove(&st.settings(), &id)
 }
 
 #[tauri::command]
@@ -577,7 +703,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, make_voice_sample, list_junk, clean_junk, read_head, save_head, run_head, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, list_looks, save_look, recycle_look, add_font, installed_fonts, list_voices, rename_voice, recycle_voice, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

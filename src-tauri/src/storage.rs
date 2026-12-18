@@ -114,7 +114,7 @@ mod tests {
     use crate::projects::NewProject;
 
     fn project(root: &Path, name: &str) -> Entry {
-        let e = projects::create(root, NewProject { name: name.into(), mode: "script".into(), formats: vec!["16:9".into()], look: "amber-night".into(), voice: "am_michael".into(), minutes: None }).unwrap();
+        let e = projects::create(root, NewProject { name: name.into(), mode: "script".into(), formats: vec!["16:9".into()], look: "amber-night".into(), voice: "am_michael".into(), minutes: None, ..Default::default() }).unwrap();
         for f in ["renders/video.mp4", "renders/video.partial.mp4", "sources/footage.mp4", "versions/talking-head 1.mp4", "versions/approved.mp4", ".build/public/media/copy.mp4"] {
             let p = Path::new(&e.path).join(f);
             fs::create_dir_all(p.parent().unwrap()).unwrap();

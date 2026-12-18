@@ -56,8 +56,8 @@ export const SystemCheck: React.FC = () => {
             <li key={id}>
               <span className={`state ${!c ? 'wait' : c.ok ? 'ok' : 'fix'}`}>{!c ? '' : c.ok ? 'OK' : 'Fix'}</span>
               <span className="check-name"><b>{ROWS[id]?.[0] ?? id}</b><span className="hint">{ROWS[id]?.[1]}</span></span>
-              <span className="check-detail">{c?.detail ?? 'Checking'}</span>
-              <span>{c?.fix && <Button onClick={() => void repair(c)}>{c.fix}</Button>}</span>
+              <span className="check-detail">{c?.detail ?? 'Checking'}{c?.fit && <span className={`fit ${c.fit.level}`}>{c.fit.title}. <span className="hint">{c.fit.why}</span></span>}</span>
+              <span>{c?.fix && <Button disabled={c.fit?.level === 'no' && c.fix.startsWith('Install model')} onClick={() => void repair(c)}>{c.fix}</Button>}</span>
             </li>
           );
         })}

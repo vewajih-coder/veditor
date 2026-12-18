@@ -1,6 +1,6 @@
 import {open as choose} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
-import {ago, call, fileUrl, length, lookImage, lookName, modeOf, stageOf, useProjects, type Entry} from './api';
+import {ago, call, fileUrl, lengthOf, lookImage, lookName, modeOf, stageOf, useProjects, type Entry} from './api';
 import {useApp} from './App';
 import {CleanupDialog} from './Cleanup';
 import {Bar, Button, Confirm, DetailHero, MasterDetail, Note, Pill, Segments} from './ui';
@@ -27,7 +27,7 @@ const Detail: React.FC<{e: Entry; remove: () => void; clean: () => void}> = ({e,
         title={p.name}
         about={p.direction || `${modeOf(p.mode).label}. ${modeOf(p.mode).about}.`}
       >
-        <p className="hint">At {stageOf(p.stage).label}, {length(p.minutes).toLowerCase()}, {lookName(p.look)} look, changed {ago(p.modified)}</p>
+        <p className="hint">At {stageOf(p.stage).label}, {lengthOf(p).toLowerCase()}, {p.look ? `${lookName(p.look)} look` : 'no look yet'}, changed {ago(p.modified)}</p>
         {p.formats.length > 1 && <Segments label="Format" options={p.formats} on={shape} set={setShape} />}
         <div className="toolbar">
           <Button look="main" onClick={() => void openProject(e.path)}>Open project</Button>

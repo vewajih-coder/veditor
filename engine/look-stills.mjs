@@ -15,12 +15,9 @@ const outDir = mkdtempSync(path.join(tmpdir(), 'veditor-bundle-'));
 const serveUrl = await bundle({entryPoint: path.join(here, 'src', 'index.ts'), publicDir: path.join(here, 'public'), outDir});
 const browser = await openBrowser('chrome');
 for (const theme of names) {
-  const inputProps = {
-    mode: 'faceless', theme, fps: 30, duration: 4, clips: [],
-    overlays: [{type: 'TitleCard', start: 0, end: 4, props: {kicker: theme.replace(/^ae-/, '').replaceAll('-', ' '), title: 'Make It Make Sense', accent: 'Sense'}}],
-  };
-  const composition = await selectComposition({serveUrl, id: 'Explainer', inputProps, puppeteerInstance: browser});
-  await renderStill({serveUrl, composition, inputProps, frame: 60, output: path.join(out, `${theme}.jpg`), imageFormat: 'jpeg', jpegQuality: 82, scale: 0.5, overwrite: true, puppeteerInstance: browser});
+  const inputProps = {theme};
+  const composition = await selectComposition({serveUrl, id: 'LookSample', inputProps, puppeteerInstance: browser});
+  await renderStill({serveUrl, composition, inputProps, frame: 40, output: path.join(out, `${theme}.jpg`), imageFormat: 'jpeg', jpegQuality: 82, scale: 0.5, overwrite: true, puppeteerInstance: browser});
 }
 await browser.close({silent: true});
 rmSync(outDir, {recursive: true, force: true});

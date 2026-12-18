@@ -1,7 +1,7 @@
 import React, {useState} from 'react';
-import {call, formats, lookAbout, modes, toggled} from './api';
+import {call, formats, modes, toggled, type Project} from './api';
 import {useApp} from './App';
-import {LookSelect, VoiceSelect} from './ProjectView';
+import {Lengths} from './Lengths';
 import {Button, Dialog, Field, Pills} from './ui';
 
 import topic from './assets/veditor/topic.svg';
@@ -14,16 +14,19 @@ export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
   const {found, openProject, attempt} = useApp();
   const [name, setName] = useState('');
   const [mode, setMode] = useState('topic');
-  const [shape, setShape] = useState(['16:9']);
-  // Only asked for when Settings says so.
-  const {defaultLook, defaultVoice} = found.settings;
-  const [look, setLook] = useState(defaultLook);
-  const [voice, setVoice] = useState(defaultVoice);
-  const spoken = mode !== 'footage';
+  const [direction, setDirection] = useState('');
+  const [shape, setShape] = useState<Pick<Project, 'formats' | 'minutes' | 'vertical'>>({formats: ['16:9'], minutes: null, vertical: null});
   const [busy, setBusy] = useState(false);
   const make = async () => {
     setBusy(true);
-    const e = await attempt(() => call.create({name, mode, formats: shape, look, voice, minutes: null}));
+    // The look and the voice are chosen in the brief, unless Settings has a default.
+    const {defaultLook: look, defaultVoice: voice} = found.settings;
+    const timed = mode === 'topic';
+    const e = await attempt(() => call.create({
+      name, mode, direction, look, voice, formats: shape.formats,
+      minutes: timed && shape.formats.includes('16:9') ? shape.minutes : null,
+      vertical: timed && shape.formats.includes('9:16') ? shape.vertical : null,
+    }));
     setBusy(false);
     if (e) {
       close();
@@ -36,8 +39,8 @@ export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
         <Field label="Name">
           <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={120} placeholder="Why the kettle goes quiet" />
         </Field>
-        <div className="field" role="group" aria-label="Start from">
-          <span className="field-label">Start from</span>
+        <div className="field" role="group" aria-label="Source">
+          <span className="field-label">Source</span>
           <div className="choices">
             {modes.map((m) => (
               <button key={m.id} type="button" aria-pressed={mode === m.id} className={`choice ${mode === m.id ? 'on' : ''}`} onClick={() => setMode(m.id)}>
@@ -48,12 +51,14 @@ export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
             ))}
           </div>
         </div>
-        <Pills label="Format" options={formats} on={shape} toggle={(id) => setShape(toggled(shape, id))} />
-        {!defaultLook && <Field label="Look" hint={lookAbout(look) || 'Colours, fonts and how things move.'}><LookSelect ask="Choose a look" value={look} set={setLook} /></Field>}
-        {!defaultVoice && spoken && <Field label="Voice"><VoiceSelect ask="Choose a voice" value={voice} set={setVoice} /></Field>}
+        <Field label="Direction" hint="Tone, audience, anything Claude should know. You can leave it empty.">
+          <textarea rows={2} value={direction} onChange={(e) => setDirection(e.target.value)} />
+        </Field>
+        <Pills label="Format" options={formats} on={shape.formats} toggle={(id) => setShape({...shape, formats: toggled(shape.formats, id)})} />
+        {mode === 'topic' ? <Lengths p={shape} set={(change) => setShape((s) => ({...s, ...change}))} /> : <p className="hint">{mode === 'script' ? 'The length follows your script.' : 'The length follows your recording.'}</p>}
         <div className="actions">
           <Button look="quiet" onClick={close}>Cancel</Button>
-          <Button look="main" type="submit" disabled={busy || !name.trim() || !shape.length || !look || (spoken && !voice)}>Create project</Button>
+          <Button look="main" type="submit" disabled={busy || !name.trim() || !shape.formats.length}>Create project</Button>
         </div>
       </form>
     </Dialog>

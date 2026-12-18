@@ -1,13 +1,13 @@
 import React, {useEffect, useState} from 'react';
 import hero from './assets/veditor/home-hero.svg';
-import {ago, call, lookName, lookOf, looks, useProjects, type Check} from './api';
+import {ago, call, lookAbout, lookName, lookOf, looks, useProjects, type Check} from './api';
 import {useApp} from './App';
 import {Bar, Button, Icon, type IconName} from './ui';
 
 const NEXT: [IconName, string][] = [
-  ['mic', 'Talking head: silences out, hard cuts, seamless audio.'],
-  ['palette', 'Your own look: paste hex codes, choose fonts, add inspiration.'],
-  ['spark', 'Research, script and storyboard with Claude.'],
+  ['research', 'Research a topic, with a source for every fact.'],
+  ['script', 'A script from the facts you approve.'],
+  ['storyboard', 'A storyboard to approve before anything renders.'],
 ];
 
 export const Home: React.FC = () => {
@@ -41,8 +41,8 @@ export const Home: React.FC = () => {
           <div>
             <b>Looks</b>
             <span className="chips">
-              {looks.slice(0, 6).map((l) => (
-                <button key={l.name} type="button" className="chip" title={l.about} onClick={() => go('looks', l.name)}><i style={{background: lookOf(l.name).colors.primary}} />{lookName(l.name)}</button>
+              {looks().slice(0, 6).map((l) => (
+                <button key={l.name} type="button" className="chip" title={lookAbout(l.name)} onClick={() => go('looks', l.name)}><i style={{background: lookOf(l.name).colors.primary}} />{lookName(l.name)}</button>
               ))}
             </span>
           </div>

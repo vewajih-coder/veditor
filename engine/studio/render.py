@@ -7,6 +7,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from . import looks
+
 APP = Path(__file__).resolve().parents[1]  # engine/
 
 
@@ -38,6 +40,9 @@ def stage_media(project: dict, public: Path) -> dict:
     for k in ("voice", "music", "video", "subject"):
         if project.get(k):
             project[k] = fix(project[k])
+    if isinstance(project.get("theme"), dict):
+        for font in project["theme"].get("fontFiles", []):
+            font["file"] = fix(font["file"])
     for c in project.get("clips", []) + project.get("screens", []) + project.get("segments", []):
         c["src"] = fix(c.get("src"))
     for o in project.get("overlays", []):
@@ -59,6 +64,8 @@ def render(project_path: Path, out_mp4: Path, scale: float = 1.0, concurrency: i
     comp = {"talking-head": "TalkingHead", "reel": "Reel"}.get(project.get("mode"), "Explainer")
     if comp == "Reel":
         video_bitrate = video_bitrate or "8M"  # shorts must stay at or under 10 Mbps (lesson 04)
+    if project.get("theme"):
+        project["theme"] = looks.saved(project["theme"])
     public = project_path.parent / "public"
     staged = project_path.with_name(project_path.stem + ".staged.json")
     staged.write_text(json.dumps(stage_media(project, public)), encoding="utf-8")

@@ -30,12 +30,13 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 <!-- auto:features -->
 | | Today | Planned |
 |---|---|---|
-| **The flow** | New video, projects, a queue that runs one heavy task at a time | Research, script, storyboard, preview, notes at a timestamp, approval (phases 3 and 4) |
-| **Looks** | Ready-made looks, each with a description. Ask each time, or set one for new videos | Click to see it move, your own hex colours and fonts, changes by asking Claude (phase 3) |
-| **Voices** | 6 voices to listen to and choose from | Clone your own voice in the app, with a page to manage every clone (phase 3) |
+| **The flow** | New video with lengths for each platform, projects, a queue that runs one heavy task at a time | Research, script, storyboard, preview, notes at a timestamp, approval (phases 3 and 4) |
+| **Looks** | Cards that play when you point at them. Change the colours and fonts of any look, or make your own, with a live preview | Changes by asking Claude (phase 3) |
+| **Voices** | 6 built-in voices with a play button, and your own voice cloned from a short recording, in English | Urdu (phase 3) |
 | **Talking head** | Silences out, retakes and mistakes marked by Claude, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file | Graphics on top (phases 3 and 4) |
 | **Tracks** |  | Titles, lists, story graphics, images and subtitles as separate tracks, with 9:16 layouts centred in the safe zones (phases 4 and 5) |
 | **Export** | 16:9 video from the sample project | 16:9 and 9:16, every version kept, an installer (phase 6) |
+| **Engines** | For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet |  |
 | **Clean-up** | Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage |  |
 <!-- /auto:features -->
 
@@ -48,6 +49,14 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
 3. Drag over the waveform to cut or keep any other part. Undo works on all of it.
 4. **Cut the video** makes the MP4, subtitles and a Premiere timeline. The picture is cut hard; the sound gets a Constant Power crossfade,
    3 frames long unless you change it.
+
+## Make it yours
+
+- **Looks.** Open **Looks**, choose one and press **Edit**. Paste your hex codes, choose 1 to 3 fonts and watch the sample change.
+  **Save changes** keeps it in that look, and **Restore the original** takes it back. **Save as my own look** makes a new one.
+- **Voices.** Press **Clone your voice** and read a few lines. Clone only your own voice, or one you have permission to use.
+- **Offline mode.** In Settings, Models. Voices and transcripts then run only from this PC. A missing model is named, with an Install button next to it.
+- **Optional engines.** In Settings, with what each one does and whether your PC can run it. **Install** does everything in one click, and nothing downloads before that.
 
 ## What you need
 
@@ -75,10 +84,12 @@ Then open `src-tauri\target\release\veditor.exe` and choose the folder your proj
 | Folder | What it is |
 |---|---|
 | `src/` | The screens (React) |
-| `src-tauri/src/` | The shell (Rust): `settings.rs`, `projects.rs`, `jobs.rs` (the queue), `checks.rs`, `main.rs` (window, tray, commands) |
+| `src-tauri/src/` | The shell (Rust): `settings.rs`, `projects.rs`, `jobs.rs` (the queue), `checks.rs`, `engines.rs` (what runs on this PC), `library.rs` (own looks and voices), `main.rs` (window, tray, commands) |
 | `engine/` | The app's own copy of the general graphics and the Python pipeline. `explainer-studio` next door is not used or changed, except that its Python environment (`pipeline\.venv`) is run from where it is |
 | `shared/modes.json` | Kinds of video, their stages and tracks. Add a mode here |
-| `engine/src/look.ts` | The format of a look you make yourself (colours, fonts, inspiration). Its editor comes in phase 3 |
+| `shared/platforms.json`, `shared/engines.json` | Lengths per platform, and every speech and voice engine with its needs, licence and source |
+| `engine/src/look.ts` | The format of a look you make yourself (colours, fonts, inspiration) |
+| `engine/rules/motion.md` | Rules for movement, flashing and facts that every graphics prompt gets |
 | `engine/local/` | **Not in git**: private looks, the generated `ae-*` looks, writing rules for one look. `npm install` makes empty ones in a fresh copy |
 | `engine/public/fonts/` | **Not in git**: licensed font files |
 | `engine/samples/` | The 10-second test and the 30-second sample project |
@@ -93,7 +104,7 @@ temporary render files.
 npm run app          # live reload while editing
 npm run app:build    # makes the exe
 npm test             # quick tests
-npm run test:app     # builds a test copy and drives its real window end to end, in a temp folder (about 6 minutes)
+npm run test:app     # builds a test copy and drives its real window end to end, in a temp folder (about 8 minutes)
 ```
 
 A pipeline task talks to the app by printing lines that start with `@@` and hold JSON: `progress`, `stage`, `result`

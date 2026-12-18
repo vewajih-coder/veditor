@@ -28,6 +28,7 @@ const ICONS = {
   menu: 'M3 5.500h14M3 10h14M3 14.500h14',
   power: 'M10 3v7M6 5.500a6 6 0 1 0 8 0',
   copy: 'M7 7h9v9H7zM13 7V4H4v9h3',
+  stop: 'M6 6h8v8H6z',
   play: 'M6.500 4.200v11.600L15.800 10z',
   trash: 'M4 6h12M8 6V4h4v2M5.500 6l.7 10.500h7.600L14.500 6',
   info: 'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM10 9.300v4M10 6.700h.01',
@@ -117,7 +118,7 @@ export const Note: React.FC<{icon?: IconName; children: React.ReactNode}> = ({ic
   <div className={`note ${icon === 'warn' ? 'warn' : ''}`}><Icon name={icon} /><span>{children}</span></div>
 );
 
-export type Item = {id: string; title: string; sub: string; image?: string; colour?: string; badge?: IconName; tip?: string};
+export type Item = {id: string; title: string; sub: string; image?: string; /** Drawn instead of an image. */ art?: React.ReactNode; badge?: IconName; tip?: string};
 /** A list of cards on the left, the chosen one in full on the right. */
 export const MasterDetail: React.FC<{label: string; items: Item[]; on?: string; choose: (id: string) => void; children: React.ReactNode}> = ({label, items, on, choose, children}) => (
   <div className="master">
@@ -125,8 +126,8 @@ export const MasterDetail: React.FC<{label: string; items: Item[]; on?: string; 
       {items.map((i) => (
         <li key={i.id} title={i.tip}>
           <button type="button" className={`item ${on === i.id ? 'on' : ''}`} aria-current={on === i.id ? 'true' : undefined} onClick={() => choose(i.id)}>
-            <span className="item-thumb" style={{background: i.colour}}>
-              {i.image ? <img src={i.image} alt="" loading="lazy" /> : <Icon name="mic" />}
+            <span className="item-thumb">
+              {i.art ? i.art : i.image ? <img src={i.image} alt="" loading="lazy" /> : <Icon name="mic" />}
               {i.badge && <i className="item-badge"><Icon name={i.badge} size={11} /></i>}
             </span>
             <span className="item-text"><b>{i.title}</b><span className="hint">{i.sub}</span></span>
@@ -139,9 +140,9 @@ export const MasterDetail: React.FC<{label: string; items: Item[]; on?: string; 
 );
 
 /** The big card at the top of a detail page: words on the left, the picture on the right. */
-export const DetailHero: React.FC<{image?: string; status: React.ReactNode; title: string; about: string; children: React.ReactNode}> = ({image, status, title, about, children}) => (
+export const DetailHero: React.FC<{image?: string; art?: React.ReactNode; status: React.ReactNode; title: string; about: string; children: React.ReactNode}> = ({image, art, status, title, about, children}) => (
   <section className="detail-hero">
-    {image && <img src={image} alt="" />}
+    {art ?? (image && <img src={image} alt="" />)}
     <div className="detail-words">
       <div>{status}</div>
       <h1>{title}</h1>
@@ -158,7 +159,7 @@ export const Bar: React.FC<{value: number; label: string}> = ({value, label}) =>
 );
 
 /** The browser's own dialog: it traps focus and closes on Escape by itself. */
-export const Dialog: React.FC<{title: string; close: () => void; children: React.ReactNode; wide?: boolean}> = ({title, close, children, wide}) => {
+export const Dialog: React.FC<{title: string; close: () => void; children: React.ReactNode; size?: 'wide' | 'huge'}> = ({title, close, children, size = ''}) => {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -166,7 +167,7 @@ export const Dialog: React.FC<{title: string; close: () => void; children: React
     if (!d.open) d.showModal();
   }, []);
   return (
-    <dialog ref={ref} className={wide ? 'wide' : ''} aria-labelledby={id} onCancel={(e) => (e.preventDefault(), close())} onMouseDown={(e) => e.target === ref.current && close()}>
+    <dialog ref={ref} className={size} aria-labelledby={id} onCancel={(e) => (e.preventDefault(), close())} onMouseDown={(e) => e.target === ref.current && close()}>
       <div className="dialog-in">
         <h2 id={id}>{title}</h2>
         {children}

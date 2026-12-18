@@ -8,6 +8,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from .. import models
+
 
 class Engine:
     sr = 24000
@@ -33,12 +35,15 @@ class Chatterbox(Engine):
 class Qwen3(Engine):
     """Qwen3-TTS (Apache 2.0). 3-second cloning; needs the reference clip's transcript. pip install qwen-tts"""
 
-    def __init__(self, ref: str, ref_text: str, model: str = "Qwen/Qwen3-TTS-12Hz-1.7B-Base", language: str = "English"):
+    def __init__(self, ref: str, ref_text: str, model: str | None = None, language: str = "English"):
         import torch
         from qwen_tts import Qwen3TTSModel
 
-        # 1.7B fits an 8 GB laptop GPU in bfloat16; use the 0.6B model if memory is tight.
-        self.m = Qwen3TTSModel.from_pretrained(model, device_map="cuda:0", dtype=torch.bfloat16)
+        if not torch.cuda.is_available():
+            raise SystemExit("A cloned voice needs an NVIDIA graphics card, and it must be switched on in Settings, Rendering.")
+
+        # 1.7B fits an 8 GB laptop GPU in bfloat16; give the 0.6B model's folder or name if memory is tight.
+        self.m = Qwen3TTSModel.from_pretrained(model or str(models.folder("qwen3")), device_map="cuda:0", dtype=torch.bfloat16)
         self.ref, self.ref_text, self.lang = ref, ref_text, language
 
     def say(self, text):
@@ -51,17 +56,39 @@ class Kokoro(Engine):
     """Kokoro-82M (Apache 2.0). Preset voices only, very fast, runs on CPU too. pip install kokoro"""
 
     def __init__(self, voice: str = "am_michael", lang: str = "a"):
-        from kokoro import KPipeline
+        d = models.folder("kokoro")
+        import torch
+        from kokoro import KModel, KPipeline
 
-        self.p, self.voice = KPipeline(lang_code=lang), voice
+        repo = "hexgrad/Kokoro-82M"  # only a label here: every file comes from the folder
+        m = KModel(repo_id=repo, config=str(d / "config.json"), model=str(d / "kokoro-v1_0.pth"))
+        self.p = KPipeline(lang_code=lang, repo_id=repo, model=m.to("cuda" if torch.cuda.is_available() else "cpu").eval())
+        self.voice = str(d / "voices" / f"{voice}.pt")
 
     def say(self, text):
         parts = [np.asarray(audio, dtype=np.float32) for _, _, audio in self.p(text, voice=self.voice)]
         return np.concatenate(parts) if parts else np.zeros(1, np.float32)
 
 
+class KokoroCpu(Engine):
+    """The same voices on the processor, from the optional engine in its own environment."""
+
+    def __init__(self, voice: str = "am_michael"):
+        from .. import optional
+
+        self.w, self.voice = optional.Worker("kokoro-cpu"), voice
+
+    def say(self, text):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as t:
+            out = str(Path(t) / "line.wav")
+            self.w.ask(text=text, voice=self.voice, out=out)
+            return sf.read(out, dtype="float32")[0]
+
+
 def load(name: str, **kw) -> Engine:
-    return {"chatterbox": Chatterbox, "qwen3": Qwen3, "kokoro": Kokoro}[name](**kw)
+    return {"chatterbox": Chatterbox, "qwen3": Qwen3, "kokoro": Kokoro, "kokoro-cpu": KokoroCpu}[name](**kw)
 
 
 def narrate(engine: Engine, lines: list[str], out_wav: Path, gap: float = 0.28, para_gap: float = 0.6) -> list[dict]:

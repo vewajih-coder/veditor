@@ -1,0 +1,50 @@
+{
+  "about": "Every speech and voice engine VEditor can use, in plain words. need: gigabytes of graphics memory, of RAM and of free disk. cpu: what happens without a suitable NVIDIA card (slow or no).",
+  "engines": [
+    {
+      "id": "whisper", "name": "Whisper large-v3", "optional": false, "sizeGb": 3.1, "need": {"vram": 5, "ram": 8, "disk": 5}, "cpu": "slow",
+      "does": "Writes down every word you say, and when you say it.",
+      "when": "Needed for talking head recordings, subtitles and cloning from a long recording.",
+      "licence": "MIT",
+      "repo": "Systran/faster-whisper-large-v3", "files": ["config.json", "model.bin", "preprocessor_config.json", "tokenizer.json", "vocabulary.json"],
+      "sources": [{"label": "faster-whisper on PyPI", "url": "https://pypi.org/project/faster-whisper"}, {"label": "Systran/faster-whisper-large-v3 on Hugging Face", "url": "https://huggingface.co/Systran/faster-whisper-large-v3"}]
+    },
+    {
+      "id": "whisperx", "name": "WhisperX", "optional": false, "sizeGb": 0, "need": {"vram": 4, "ram": 8, "disk": 1}, "cpu": "slow",
+      "does": "Moves each word's time closer to the sound.",
+      "when": "Good to have. Without it, Whisper's own word times are used.",
+      "licence": "BSD 2-Clause",
+      "sources": [{"label": "WhisperX on GitHub", "url": "https://github.com/m-bain/whisperX"}]
+    },
+    {
+      "id": "kokoro", "name": "Kokoro", "optional": false, "sizeGb": 0.4, "need": {"vram": 2, "ram": 4, "disk": 2}, "cpu": "slow",
+      "does": "Reads scripts aloud in the built-in voices.",
+      "when": "Needed for a narrated video, unless you use your own cloned voice.",
+      "licence": "Apache 2.0. One helper it uses, phonemizer, is GPL 3.0",
+      "repo": "hexgrad/Kokoro-82M", "files": ["config.json", "kokoro-v1_0.pth", "voices/am_michael.pt", "voices/am_fenrir.pt", "voices/af_heart.pt", "voices/af_bella.pt", "voices/bm_george.pt", "voices/bf_emma.pt"],
+      "sources": [{"label": "Kokoro on PyPI", "url": "https://pypi.org/project/kokoro"}, {"label": "hexgrad/Kokoro-82M on Hugging Face", "url": "https://huggingface.co/hexgrad/Kokoro-82M"}]
+    },
+    {
+      "id": "qwen3", "name": "Qwen3-TTS 1.7B", "optional": false, "sizeGb": 4.6, "need": {"vram": 6, "ram": 12, "disk": 7}, "cpu": "no",
+      "does": "Copies your voice from a short recording and reads scripts in it.",
+      "when": "Needed only for cloned voices. English now, no Urdu.",
+      "licence": "Apache 2.0",
+      "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "files": ["config.json", "generation_config.json", "merges.txt", "model.safetensors", "preprocessor_config.json", "tokenizer_config.json", "vocab.json", "speech_tokenizer/config.json", "speech_tokenizer/model.safetensors", "speech_tokenizer/preprocessor_config.json"],
+      "sources": [{"label": "qwen-tts on PyPI", "url": "https://pypi.org/project/qwen-tts"}, {"label": "Qwen/Qwen3-TTS-12Hz-1.7B-Base on Hugging Face", "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base"}]
+    },
+    {
+      "id": "kokoro-cpu", "name": "Kokoro (CPU)", "optional": true, "untested": true, "sizeGb": 1.8, "need": {"vram": 0, "ram": 4, "disk": 5}, "cpu": "slow",
+      "does": "The same six voices you already have, worked out by the processor instead of the graphics card.",
+      "when": "For a PC without an NVIDIA card, or while Premiere needs the card. It is slower, and it adds no new voices. VEditor switches to it by itself when there is no card it can use.",
+      "licence": "Apache 2.0. PyTorch is BSD 3-Clause. One helper it installs, phonemizer, is GPL 3.0",
+      "sources": [{"label": "PyTorch for processors", "url": "https://download.pytorch.org/whl/cpu"}, {"label": "Kokoro 0.9.4 on PyPI", "url": "https://pypi.org/project/kokoro"}, {"label": "English word list, en_core_web_sm 3.8.0, on GitHub", "url": "https://github.com/explosion/spacy-models/releases"}, {"label": "hexgrad/Kokoro-82M on Hugging Face", "url": "https://huggingface.co/hexgrad/Kokoro-82M"}]
+    },
+    {
+      "id": "whisper-small", "name": "Whisper small (CPU)", "optional": true, "untested": true, "sizeGb": 0.9, "need": {"vram": 0, "ram": 4, "disk": 3}, "cpu": "slow",
+      "does": "Writes down and times your English recordings on the processor. A smaller model, so it makes more mistakes than Whisper large-v3.",
+      "when": "For a PC without an NVIDIA card, where the large model takes very long. VEditor switches to it by itself when there is no card it can use.",
+      "licence": "MIT",
+      "sources": [{"label": "faster-whisper 1.2.1 on PyPI", "url": "https://pypi.org/project/faster-whisper"}, {"label": "Systran/faster-whisper-small.en on Hugging Face", "url": "https://huggingface.co/Systran/faster-whisper-small.en"}]
+    }
+  ]
+}

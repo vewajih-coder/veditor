@@ -1,13 +1,15 @@
 import {open as pick} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
-import {call, lookAbout, type Check, type Settings} from './api';
+import {call, lookAbout, lookName, voiceOf, type Check, type Settings} from './api';
 import {useApp} from './App';
 import {CleanupPanel} from './Cleanup';
+import {Engines} from './Engines';
 import {FolderRows} from './Folders';
-import {LookSelect, VoiceSelect} from './ProjectView';
-import {Button, Icon, Panel, Row, Switch, type IconName} from './ui';
+import {LookCards} from './Looks';
+import {VoiceList} from './Voice';
+import {Button, Dialog, Icon, Panel, Row, Switch, type IconName} from './ui';
 
-const PARTS: [string, IconName][] = [['General', 'gear'], ['Folders', 'folder'], ['Storage', 'trash'], ['Tools', 'list'], ['Voices', 'mic'], ['Models', 'download'], ['Claude', 'spark'], ['Rendering', 'chip'], ['Updates', 'refresh']];
+const PARTS: [string, IconName][] = [['General', 'gear'], ['Folders', 'folder'], ['Storage', 'trash'], ['Tools', 'list'], ['Voices', 'mic'], ['Models', 'download'], ['Optional engines', 'plus'], ['Claude', 'spark'], ['Rendering', 'chip'], ['Updates', 'refresh']];
 
 /** Live answers from the same checks as System check, with their Fix button. */
 const CheckRows: React.FC<{rows: [string, string][]}> = ({rows}) => {
@@ -32,6 +34,7 @@ export const SettingsView: React.FC = () => {
   const {found, change, attempt, say, pick: first} = useApp();
   const [part, setPart] = useState(first ?? 'General');
   const [copying, setCopying] = useState(false);
+  const [choosing, setChoosing] = useState<'look' | 'voice'>();
   const s = found.settings;
   const set = (c: Partial<Settings>) => void change(c);
 
@@ -71,7 +74,8 @@ export const SettingsView: React.FC = () => {
           {part === 'General' && (
             <>
               <Panel title="General" about="What a new video starts with.">
-                <Row label="Look" help={lookAbout(s.defaultLook) || 'You choose one for every new video.'}><LookSelect ask="Ask me each time" value={s.defaultLook} set={(defaultLook) => set({defaultLook})} /></Row>
+                <Row label={`Look: ${s.defaultLook ? lookName(s.defaultLook) : 'ask me each time'}`} help={lookAbout(s.defaultLook) || 'You choose one in each brief.'}><Button aria-label="Change the default look" onClick={() => setChoosing('look')}>Change</Button></Row>
+                <Row label={`Voice: ${s.defaultVoice ? voiceOf(s.defaultVoice)?.label ?? 'gone, choose another' : 'ask me each time'}`} help={voiceOf(s.defaultVoice)?.about ?? 'You choose one in each brief.'}><Button aria-label="Change the default voice" onClick={() => setChoosing('voice')}>Change</Button></Row>
               </Panel>
               <Panel title="If something goes wrong" about="Logs stay on this PC. Nothing is sent anywhere.">
                 <Row label="Diagnostics" help="Tool versions, recent tasks and the last log lines."><Button disabled={copying} onClick={() => void copy()}>{copying ? 'Collecting' : 'Copy diagnostics'}</Button></Row>
@@ -89,14 +93,33 @@ export const SettingsView: React.FC = () => {
             </Panel>
           )}
           {part === 'Voices' && (
-            <Panel title="Voices" about="The AI voices that read your scripts.">
-              <Row label="Voice for new videos" help="Listen to each one on the Voices page."><VoiceSelect ask="Ask me each time" value={s.defaultVoice} set={(defaultVoice) => set({defaultVoice})} /></Row>
-            </Panel>
+            <section className="panel-group">
+              <h2>Voice for new videos</h2>
+              <p className="soft">Press play to hear each one.</p>
+              <VoiceList ask="Ask me each time" value={s.defaultVoice} set={(defaultVoice) => set({defaultVoice})} />
+            </section>
           )}
           {part === 'Models' && (
-            <Panel title="Models" about="Downloaded once, then they run on this PC.">
-              <CheckRows rows={[['whisper', 'Whisper, for transcripts'], ['whisperx', 'WhisperX, for word timings'], ['kokoro', 'Kokoro, for built-in voices'], ['qwen3', 'Qwen3-TTS, for your cloned voice']]} />
-            </Panel>
+            <section className="panel-group">
+              <h2>Models</h2>
+              <p className="soft">Downloaded once, then they run on this PC.</p>
+              <Row
+                label="Offline mode"
+                help={<>
+                  <b>On:</b> voices and transcripts load only from this PC, and no model is ever downloaded on the way. They work without internet and send nothing. If one is missing, VEditor says so and shows its Install button.<br />
+                  <b>Off:</b> VEditor may download a model by itself when a step needs one that is missing.<br />
+                  {s.offline === null && 'It switches itself on once every model is here. '}Claude needs the internet either way.
+                </>}
+              ><Switch label="Offline mode" on={found.offline} set={(offline) => set({offline})} /></Row>
+              <Engines optional={false} />
+            </section>
+          )}
+          {part === 'Optional engines' && (
+            <section className="panel-group">
+              <h2>Optional engines</h2>
+              <p className="soft">Extras you can add and remove. Each one gets its own folder inside your models folder, so it can not break what already works.</p>
+              <Engines optional />
+            </section>
           )}
           {part === 'Claude' && (
             <Panel title="Claude" about="Runs through your own Claude Code login. No API key.">
@@ -117,6 +140,14 @@ export const SettingsView: React.FC = () => {
           )}
         </div>
       </div>
+      {choosing && (
+        <Dialog title={choosing === 'look' ? 'Look for new videos' : 'Voice for new videos'} close={() => setChoosing(undefined)} size={choosing === 'look' ? 'huge' : 'wide'}>
+          {choosing === 'look'
+            ? <LookCards ask="Ask me each time" value={s.defaultLook} set={(defaultLook) => set({defaultLook})} />
+            : <VoiceList ask="Ask me each time" value={s.defaultVoice} set={(defaultVoice) => set({defaultVoice})} />}
+          <div className="actions"><Button look="main" onClick={() => setChoosing(undefined)}>Done</Button></div>
+        </Dialog>
+      )}
     </div>
   );
 };
