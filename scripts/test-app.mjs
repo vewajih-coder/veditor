@@ -193,12 +193,12 @@ try {
   if (process.argv.includes('--claude')) {
     await step('takes');
     await until('what Claude marked', async () => (await a.js(`document.querySelectorAll('.lines .why').length`)) >= 2);
-    const off = await a.js(`[...document.querySelectorAll('.lines li.off p')].map((p) => p.innerText).join(' | ')`);
+    const off = await a.js(`[...document.querySelectorAll('.lines li.off p')].map((p) => p.textContent).join(' | ')`);
     console.log('    Claude cut:', off);
     assert.match(off, /try that again/);
     assert.ok(!/right under the water|steam|welcome/i.test(off), 'a good line was cut');
   } else {
-    await a.js(`[...document.querySelectorAll('.lines li')].filter((l) => /try that again/i.test(l.innerText)).forEach((l) => l.querySelector('.btn').click())`);
+    await a.js(`[...document.querySelectorAll('.lines li')].filter((l) => /try that again/i.test(l.textContent)).forEach((l) => l.querySelector('.btn').click())`);
   }
   const fewer = await until('the line to go', () => { const c = head(); return c.removed.length && c.pieces.length < pieces.length && c; });
   // Cut a part by hand with the mouse, then take it back.
