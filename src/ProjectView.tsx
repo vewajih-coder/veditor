@@ -1,25 +1,29 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {call, fileUrl, formats, lookName, lookOf, looks, modeOf, stageOf, tracks, voices, toggled, type Entry, type Project} from './api';
+import {call, fileUrl, formats, lookAbout, lookName, lookOf, looks, modeOf, stageOf, tracks, voices, toggled, type Entry, type Project} from './api';
 import {useApp} from './App';
 import {Button, Field, Note, Panel, Pills, Row, Switch} from './ui';
 
-export const LookSelect: React.FC<{value: string; set: (v: string) => void}> = ({value, set}) => {
+/** `ask` is the text of the empty choice, such as "Ask me each time". */
+type Choice = {value: string; set: (v: string) => void; ask?: string};
+export const LookSelect: React.FC<Choice> = ({value, set, ask}) => {
   const c = lookOf(value).colors;
   return (
     <div className="look-select">
-      <select value={value} onChange={(e) => set(e.target.value)}>
-        {looks.map((l) => <option key={l.name} value={l.name}>{lookName(l.name)}</option>)}
+      <select value={value} title={lookAbout(value)} onChange={(e) => set(e.target.value)}>
+        {ask && <option value="">{ask}</option>}
+        {looks.map((l) => <option key={l.name} value={l.name} title={l.about}>{lookName(l.name)}</option>)}
       </select>
-      <span className="swatches" aria-hidden>
+      {value && <span className="swatches" aria-hidden>
         {[c.background, c.primary, c.info, c.alt, c.text].map((x, i) => <i key={i} style={{background: x}} />)}
-      </span>
+      </span>}
     </div>
   );
 };
 
-export const VoiceSelect: React.FC<{value: string; set: (v: string) => void}> = ({value, set}) => (
+export const VoiceSelect: React.FC<Choice> = ({value, set, ask}) => (
   <select value={value} onChange={(e) => set(e.target.value)}>
-    {!voices.some((v) => v.id === value) && <option value={value}>{value}</option>}
+    {(ask || !value) && <option value="">{ask ?? 'Choose a voice'}</option>}
+    {value && !voices.some((v) => v.id === value) && <option value={value}>{value}</option>}
     {voices.map((v) => <option key={v.id} value={v.id}>{v.label}, {v.accent}</option>)}
   </select>
 );
@@ -36,7 +40,7 @@ const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void}> = (
         <input type="number" min={0.5} max={120} step={0.5} value={p.minutes ?? ''} onChange={(e) => set({minutes: e.target.value ? Number(e.target.value) : null})} />
       </Field>
     )}
-    <Field label="Look"><LookSelect value={p.look} set={(look) => set({look})} /></Field>
+    <Field label="Look" hint={lookAbout(p.look)}><LookSelect value={p.look} set={(look) => set({look})} /></Field>
     {p.mode !== 'footage' && <Field label="Voice"><VoiceSelect value={p.voice} set={(voice) => set({voice})} /></Field>}
     <Pills label="Tracks" options={tracks.filter((t) => modeOf(p.mode).tracks.includes(t.id))} on={p.tracks} toggle={(id) => set({tracks: toggled(p.tracks, id)})} />
     <Panel><Row label="Subtitles" help="Their font, colours, style and position come with the look editor in phase 3."><Switch label="Subtitles" on={p.captions} set={(captions) => set({captions})} /></Row></Panel>

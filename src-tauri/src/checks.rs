@@ -174,9 +174,15 @@ fn claude(s: &Settings) -> Answer {
 /// Free space on the drive that holds `path`, which may not exist yet.
 fn free_space(path: &Path) -> Result<u64, String> {
     let there = path.ancestors().find(|p| p.is_dir()).ok_or(format!("The drive for {} was not found", path.display()))?;
-    let code = format!("[IO.DriveInfo]::new([IO.Path]::GetPathRoot('{}')).AvailableFreeSpace", there.to_string_lossy().replace('\'', "''"));
-    let out = ask(Path::new("powershell.exe"), &["-NoProfile", "-NonInteractive", "-Command", &code], 30)?;
-    out.trim().parse().map_err(|_| "Could not read the free space".into())
+    use std::os::windows::ffi::OsStrExt;
+    let wide: Vec<u16> = there.as_os_str().encode_wide().chain([0]).collect();
+    let mut free = 0u64;
+    // The path is a valid, zero-ended string and `free` outlives the call.
+    let ok = unsafe { windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(wide.as_ptr(), &mut free, std::ptr::null_mut(), std::ptr::null_mut()) };
+    if ok == 0 {
+        return Err(format!("Could not read the free space: {}", std::io::Error::last_os_error()));
+    }
+    Ok(free)
 }
 
 #[cfg(test)]

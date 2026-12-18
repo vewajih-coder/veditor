@@ -1,0 +1,39 @@
+{
+  "about": "What the Clone my voice recorder asks you to read, one at a time. Change, add or remove phrases freely. The text must match what is said.",
+  "tips": [
+    "Keep the same distance from the microphone, about 6 to 8 inches.",
+    "Record in a quiet room, with no music and no echo.",
+    "Turn off heavy noise suppression. It makes the voice sound robotic.",
+    "Speak at your natural pace, and pause for about one second between sentences."
+  ],
+  "languages": [
+    {
+      "id": "en",
+      "label": "English",
+      "direction": "ltr",
+      "phrases": [
+        {"group": "Neutral", "text": "The quick brown fox jumps over the lazy dog while five boxing wizards jump quickly."},
+        {"group": "Neutral", "text": "She sells seashells by the seashore, ensuring every sharp syllable sounds crisp and clear."},
+        {"group": "Neutral", "text": "Arthur the author always thought through complex theories before Thursday."},
+        {"group": "Questions", "text": "Are you sure we have enough time to finish this project before midnight?"},
+        {"group": "Questions", "text": "Why did the system suddenly restart without saving any of the recent changes?"},
+        {"group": "Excitement", "text": "That is honestly one of the best ideas I have heard all year!"},
+        {"group": "Excitement", "text": "Watch out! The road ahead is completely blocked by fallen rocks."},
+        {"group": "Numbers and tech", "text": "Please verify code four-eight-two-nine before deploying the server update at 3:30 PM."}
+      ]
+    },
+    {
+      "id": "ur",
+      "label": "Urdu",
+      "direction": "rtl",
+      "phrases": [
+        {"group": "Neutral", "text": "آج موسم بہت خوشگوار ہے اور پہاڑوں پر ہلکی ہلکی دھند چھائی ہوئی ہے۔", "roman": "Aaj mausam bohat khushgawar hai aur paharon par halki halki dhund chhayi hui hai."},
+        {"group": "Neutral", "text": "براہِ مہربانی مجھے اس کتاب کا درست پتہ اور قیمت بتا دیں تاکہ میں اسے خرید سکوں۔", "roman": "Barah-e-meherbani mujhe is kitaab ka durust pata aur qeemat bata dein taake main ise khareed sakoon."},
+        {"group": "Neutral", "text": "ٹھنڈی ہوا چلنے سے درختوں کے پتے سرسرا رہے ہیں اور پرندے اپنے گھونسلوں کو لوٹ رہے ہیں۔", "roman": "Thandi hawa chalne se darakhton ke patte sarsara rahe hain aur parinde apne ghonslon ko laut rahe hain."},
+        {"group": "Questions", "text": "کیا آپ نے کل رات کی خبریں سنی تھیں؟ مجھے تو یقین ہی نہیں آ رہا۔", "roman": "Kya aap ne kal raat ki khabrein suni theen? Mujhe to yaqeen hi nahi aa raha."},
+        {"group": "Everyday", "text": "ہمیں صبح سویرے نکلنا ہوگا، ورنہ راستے میں کافی رش مل سکتا ہے۔", "roman": "Hamein subah savere nikalna hoga, warna raste mein kaafi rush mil sakta hai."},
+        {"group": "Mixed with English", "text": "یار، میرا انٹرنیٹ کنکشن کافی سلو چل رہا ہے، ذرا راؤٹر ری اسٹارٹ کر کے دیکھنا۔", "roman": "Yaar, mera internet connection kaafi slow chal raha hai, zara router restart kar ke dekhna."}
+      ]
+    }
+  ]
+}

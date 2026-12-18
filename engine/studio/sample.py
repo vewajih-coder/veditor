@@ -50,6 +50,7 @@ def make(script: Path, out: Path, theme: str | None, voice: str, scale: float) -
     props = out / ".build" / "explainer.json"
     props.write_text(json.dumps(project, indent=1), encoding="utf-8")
     del engine
+    models.free_gpu()
     video = out / "renders" / "video.mp4"
     render.render(props, video, scale, span=(0.3, 1.0), thumb=out / "thumb.jpg")
     result(video)

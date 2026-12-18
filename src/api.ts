@@ -10,6 +10,7 @@ export type Settings = {
   fontsDir: string;
   mediaDir: string;
   modelsDir: string;
+  voicesDir: string;
   engineDir: string;
   python: string;
   node: string;
@@ -29,6 +30,7 @@ export type Found = {
   suggestedProjects: string;
   fonts: string;
   models: string;
+  voices: string | null;
   engine: string | null;
   python: string | null;
   node: string | null;
@@ -71,6 +73,9 @@ export type Job = {
   finished: number | null;
 };
 
+/** Something Clean up may remove. */
+export type Junk = {path: string; group: string; name: string; bytes: number; project: string | null};
+
 export type Stage = {id: string; label: string; phase: number; gate?: boolean; about: string};
 export type Mode = {id: string; label: string; about: string; stages: string[]; tracks: string[]};
 
@@ -89,6 +94,8 @@ export const lookName = (name: string) => {
   const words = name.replace(/^ae-/, '').replaceAll('-', ' ');
   return words[0].toUpperCase() + words.slice(1);
 };
+/** How a look looks and moves, in plain words. */
+export const lookAbout = (name: string) => (name ? lookOf(name).about ?? '' : '');
 export const formats = [{id: '16:9', label: '16:9 landscape'}, {id: '9:16', label: '9:16 vertical'}];
 export const toggled = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
 export const lookOf = (name: string): Theme => themes[name] ?? looks[0];
@@ -116,6 +123,8 @@ export const call = {
   testVideo: () => invoke<Job>('make_test_video'),
   voiceSample: (voice: string) => invoke<Job>('make_voice_sample', {voice}),
   sample: () => invoke<Job>('make_sample_project'),
+  junk: () => invoke<Junk[]>('list_junk'),
+  clean: (paths: string[]) => invoke<{bytes: number; count: number; failed: string[]}>('clean_junk', {paths}),
   jobs: () => invoke<Job[]>('list_jobs'),
   cancel: (id: number) => invoke<void>('cancel_job', {id}),
   clear: () => invoke<Job[]>('clear_jobs'),

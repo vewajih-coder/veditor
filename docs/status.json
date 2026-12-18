@@ -1,0 +1,20 @@
+{
+  "note": "The README's feature table and roadmap are made from this file by scripts/readme.mjs on every commit. status: done, now or next.",
+  "features": [
+    {"name": "The flow", "now": "New video, projects, a queue that runs one heavy task at a time", "later": "Research, script, storyboard, preview, notes at a timestamp, approval (phases 3 and 4)"},
+    {"name": "Looks", "now": "Ready-made looks, each with a description. Ask each time, or set one for new videos", "later": "Click to see it move, your own hex colours and fonts, changes by asking Claude (phase 3)"},
+    {"name": "Voices", "now": "6 voices to listen to and choose from", "later": "Clone your own voice in the app, with a page to manage every clone (phase 3)"},
+    {"name": "Talking head", "now": "", "later": "Silences and mistakes out, seamless audio, graphics on top (phase 2)"},
+    {"name": "Tracks", "now": "", "later": "Titles, lists, story graphics, images and subtitles as separate tracks, with 9:16 layouts centred in the safe zones (phases 4 and 5)"},
+    {"name": "Export", "now": "16:9 video from the sample project", "later": "16:9 and 9:16, every version kept, an installer (phase 6)"},
+    {"name": "Clean-up", "now": "Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage", "later": ""}
+  ],
+  "phases": [
+    {"name": "App and foundations", "what": "window, projects, queue, system check, looks, voices, clean-up", "status": "now"},
+    {"name": "Talking head", "what": "cuts, audio and graphics for camera footage", "status": "next"},
+    {"name": "Topic to storyboard", "what": "research, script, storyboard, look editor, voice cloning", "status": "next"},
+    {"name": "Tracks and preview", "what": "separate tracks, 9:16 layouts, live preview, notes and undo", "status": "next"},
+    {"name": "Images", "what": "animated image tracks", "status": "next"},
+    {"name": "Export", "what": "final files, installer and shortcut", "status": "next"}
+  ]
+}

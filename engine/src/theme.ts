@@ -1,4 +1,4 @@
-import {localThemes} from '../local/themes';
+import {localAbout, localThemes} from '../local/themes';
 import {autoEditorThemes} from '../local/themes-auto-editor';
 
 // A theme controls the whole look. Swap themes to give a topic its own identity.
@@ -6,6 +6,8 @@ export type TitleStyle = 'tape' | 'bar' | 'underline' | 'plain' | 'frame';
 
 export type Theme = {
   name: string;
+  /** How it looks and moves, in plain words. Shown wherever a look is chosen. */
+  about?: string;
   colors: {
     primary: string; // highlight / "after" / current value
     negative: string; // "before" / bad
@@ -45,6 +47,7 @@ export type Theme = {
 export const themes: Record<string, Theme> = {
   'amber-night': {
     name: 'amber-night',
+    about: 'Near-black stage with amber highlights. Hand-written marker titles on a strip of grey tape, tall condensed numbers. Quick, punchy entrances.',
     colors: {
       primary: '#F5A623',
       negative: '#FF4D4D',
@@ -64,6 +67,7 @@ export const themes: Record<string, Theme> = {
   },
   'mint-lab': {
     name: 'mint-lab',
+    about: 'Very dark green with fresh mint highlights. Clean, wide technical titles with a solid bar. Fast and crisp.',
     colors: {
       primary: '#3DDC97',
       negative: '#FF6B6B',
@@ -84,6 +88,7 @@ export const themes: Record<string, Theme> = {
   // Talking-head studio look: navy room, warm gold accents, framed titles.
   'studio-gold': {
     name: 'studio-gold',
+    about: 'Deep navy room with warm gold accents. Plain bold titles inside a thin frame. Steady and professional.',
     colors: {
       primary: '#F2A541',
       negative: '#FF5C5C',
@@ -104,6 +109,7 @@ export const themes: Record<string, Theme> = {
   // Warm dark look from the third talking-head reference: brown-black, coral accent, serif titles.
   'warm-ink': {
     name: 'warm-ink',
+    about: 'Brown-black paper feel with a coral accent. Elegant serif titles inside a thin frame. Slower and softer.',
     colors: {
       primary: '#E8775A',
       negative: '#D9534F',
@@ -123,6 +129,7 @@ export const themes: Record<string, Theme> = {
   },
   'paper-red': {
     name: 'paper-red',
+    about: 'Charcoal stage with strong red and navy. Tall poster-style titles with an underline. Measured, with fast exits.',
     colors: {
       primary: '#E63946',
       negative: '#6C757D',
@@ -145,6 +152,8 @@ export const themes: Record<string, Theme> = {
   // The 12 looks from the Premiere Auto Editor (../presets), as "ae-<preset>" themes.
   ...autoEditorThemes,
 };
+
+for (const [name, about] of Object.entries(localAbout)) if (themes[name]) themes[name].about = about;
 
 export const resolveTheme = (t: string | Partial<Theme> | undefined): Theme => {
   if (!t) return themes['amber-night'];

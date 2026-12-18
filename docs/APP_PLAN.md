@@ -72,6 +72,19 @@ Nothing heavy runs, and nothing renders, until the stage before it is approved.
 8. **Export.** Full video, any single track, SRT, Premiere pack (all tracks + an FCP7 XML, each track on its own
    layer). Per track: look background or transparent ProRes 4444. 16:9, 9:16 or both. Render queue, tray notification.
 
+### Looks: live preview and editing (asked for 2026-12-18, built in phase 3)
+
+- **Click to see it move.** Clicking a look plays a 6 to 10 second sample in it (Remotion Player inside the app): a title, a list, a
+  diagram with a number, and an image move, in 16:9 or 9:16, with replay and a scrub bar. Hovering a card plays a short loop.
+- **Make one by asking.** He describes a style ("like Warm ink but slower, with bolder titles") or adds inspiration, and Claude makes it.
+- **Change it.** By hand (colours, fonts, speed, transitions, background loop, title, list and subtitle styles) or with a note to
+  Claude. The preview updates after every change. Versions and undo. Save, or Save as a copy. Built-in looks are read-only but can be copied.
+- **A name is required,** and looks are listed by name. Everything else is optional: an empty field uses the app's own default.
+- **Every look has a description** in plain words, shown under its card and as a tooltip wherever it is chosen. The built-in ones are
+  written (phase 1). For a new look Claude drafts it; his own edits are kept unless he asks for a new one.
+- **Defaults.** Look, voice, subtitle style and image animation style each have "Ask me each time", which is the default (look and voice
+  done in phase 1).
+
 ### Research sources (asked for 2026-12-18, built in phase 3)
 
 In the Source step, for Topic and for My script: add links (web pages, YouTube and other videos), files (PDF, documents,
@@ -105,6 +118,43 @@ Nothing is rendered before that. Pausing the preview starts a note with the time
 writes the change and sends it; Claude changes only that scene and the preview reloads. After approving he can export the
 first version as it is, or send more notes and go round again. Every version is kept, and any approved one can be exported.
 
+### Clone my voice (asked for 2026-12-18, built with the voice work in phase 3)
+
+In Voices and in the voiceover track. Pick English, Urdu or both. The app shows the phrases in `shared/voice-phrases.json`
+(his list, editable) one at a time in large text, Urdu right to left with the roman spelling under it, and records each one
+from the microphone: microphone picker, live level, a warning for clipping or noise, play back, record again. His recording
+tips stay on screen. Every take is kept as mono 24 kHz 16-bit WAV with its text. Silence is trimmed, the level evened out, and
+the best 6 to 15 seconds become the reference clip with its exact text. Then: type a test sentence, hear it next to the
+original, and save it under a name that every project can choose. Voices are kept in the Voices folder (Settings, Folders).
+Only his own voice, or one he has permission to clone.
+
+**Urdu.** Checked 2026-12-18: the installed Qwen3-TTS lists ten languages (English, Chinese, Japanese, Korean, German, French, Russian,
+Portuguese, Spanish, Italian). Urdu is not one of them, so the app must say so and never pretend. To test on this PC with his own
+recording: **ZONOS3-Mini** first (lists Urdu, Apache 2.0, so client work is fine; its quality in Urdu is not published). **OmniVoice** also
+lists Urdu and is small enough, but its model is CC BY-NC: personal use only, never client videos, and that covers Urdu versions built
+on it. English ships first with Qwen3-TTS; Urdu follows once one of them sounds right to him.
+
+**Voices page (asked for 2026-12-18).** The home of every cloned voice, as a list with a play button, name, languages, engine, date and
+length of the reference clip. On the right: use for new videos or for one project, rename, notes and tags, speed and pitch, trim or
+replace the reference clip, record more takes, clone again, test a sentence, duplicate, export and import as one folder, and delete
+(to the Recycle Bin, with a warning when a project still uses it).
+
+### Speed (asked for 2026-12-18, kept up in every phase)
+
+- The app opens on Home in under 2 seconds. Other pages load when first shown. Nothing on screen moves while idle.
+- Python, Remotion and Claude start only for a task and end with it, which also empties the graphics memory. One GPU task at a time.
+- The prepared graphics bundle is kept between renders and made again only when the engine changes.
+- Phase 3 and 4: storyboard stills and preview data are cached per scene by what is in them, so an unchanged scene is never drawn
+  twice; the preview plays low-resolution copies of footage; final renders use the originals.
+- `npm run measure` gives startup time, memory and idle work. The numbers go in the report of each phase.
+
+### Clean up test files (asked for 2026-12-18, built in phase 1)
+
+Settings, Storage, and a button on each project. It lists with sizes: test projects, the test video and voice samples, working
+files, caches, unfinished renders, temporary files and logs. Tick, see the total, confirm; it goes to the Recycle Bin. Only what
+the app itself lists can be removed (`src-tauri/src/storage.rs`): never footage, finished videos, voices, looks, or anything else in
+the folder. The sample project of every phase is marked `"test": true`. From phase 4 it also offers versions he did not approve.
+
 ### Rules for every graphic
 
 - Nothing static.
@@ -129,6 +179,7 @@ Settings has a Folders section, each with a folder picker:
   in use stays where it was and still opens, and across drives the copy is checked before the old one goes to the Recycle Bin.
 - **Exports folder.** Default: each project's own `renders` folder (phase 6).
 - **Fonts folder** (default: the Windows fonts) and **Inspiration and media**: where the pickers open (phase 3). Only read.
+- **Voices folder** for his cloned voices. Default: `_VEditor/my-voices`.
 - **Models folder.** Default: the Hugging Face folder other tools on this PC share.
 
 `<projects folder>/_VEditor` holds what belongs to no single video: the test video, voice samples, his cloned voices, his

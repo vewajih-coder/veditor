@@ -67,6 +67,8 @@ async function launch() {
     await until(selector, () => js(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e?.focus(); e?.select?.(); return !!e; })()`));
     await send('Input.insertText', {text: value});
   };
+  const pick = (selector, value) => until(`${selector} = ${value}`, () => js(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); if (!e) return false;
+    Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(e, ${JSON.stringify(value)}); e.dispatchEvent(new Event('change', {bubbles: true})); return e.value === ${JSON.stringify(value)}; })()`));
   const shot = async (name) => {
     await sleep(450);
     writeFileSync(path.join(shots, `${name}.png`), Buffer.from((await send('Page.captureScreenshot')).data, 'base64'));
@@ -78,7 +80,7 @@ async function launch() {
     await Promise.race([gone, sleep(15000).then(() => Promise.reject(new Error('The app did not close')))]);
     ws.close();
   };
-  return {app, js, text, click, type, shot, invoke, close, send, problems};
+  return {app, js, text, click, type, pick, shot, invoke, close, send, problems};
 }
 
 const probe = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f], {encoding: 'utf8'}));
@@ -114,6 +116,8 @@ try {
   await a.click('New video');
   await a.type('dialog input', 'Why 9:16 wins?');
   await a.click('My footage');
+  assert.ok(await a.js(`[...document.querySelectorAll('dialog button')].find((b) => b.innerText === 'Create project').disabled`), 'it did not ask for a look');
+  await a.pick('dialog select', 'studio-gold');
   await a.click('9:16 vertical');
   await a.shot('4-new-video');
   await a.click('Create project');
@@ -123,7 +127,7 @@ try {
   const file = path.join(before, 'Why 9 16 wins', 'project.json');
   const saved = await until('the save', () => { const p = JSON.parse(readFileSync(file, 'utf8')); return p.direction && p; });
   assert.equal(saved.direction, 'Calm, for beginners');
-  assert.deepEqual([saved.mode, saved.formats, saved.name], ['footage', ['16:9', '9:16'], 'Why 9:16 wins?']);
+  assert.deepEqual([saved.mode, saved.formats, saved.name, saved.look], ['footage', ['16:9', '9:16'], 'Why 9:16 wins?', 'studio-gold']);
   assert.deepEqual(readdirSync(path.dirname(file)).sort(), ['assets', 'audio', 'notes', 'project.json', 'renders', 'research', 'script', 'sources', 'storyboard', 'tracks', 'versions']);
   passed('project made, edited and saved');
 
@@ -179,7 +183,7 @@ try {
   await until('the finished project first', async () => /Rendered/.test(await a.text()));
   await a.shot('6b-projects');
   await a.click('Looks');
-  await a.js(`[...document.querySelectorAll('.item')].find((i) => i.innerText.startsWith('Paper red')).click()`);
+  await until('the looks', () => a.js(`(() => { const i = [...document.querySelectorAll('.item')].find((i) => i.innerText.startsWith('Paper red')); i?.click(); return !!i; })()`));
   await a.shot('6c-looks');
   await a.click('Use for new videos');
   await until('the default look', () => JSON.parse(readFileSync(path.join(home, 'settings.json'), 'utf8')).defaultLook === 'paper-red');
@@ -204,6 +208,17 @@ try {
   await a.click('Folders');
   await until('the folders', async () => (await a.text()).includes(projects));
   await a.shot('9a-settings-folders');
+  // Clean up: only the cancelled test project goes. Its finished twin and the real project stay.
+  await a.click('Storage');
+  await until('the sizes', async () => /Test projects/.test(await a.text()));
+  await until('the test project in the list', () => a.js(`(() => { const t = document.querySelector('.tick[title=${JSON.stringify(sample.project).replaceAll('\\', '\\\\')}] input'); t?.click(); return !!t; })()`));
+  await a.shot('9d-settings-storage');
+  await a.js(`[...document.querySelectorAll('.cleanup .btn')].find((b) => b.innerText.startsWith('Clean up')).click()`);
+  await a.click('Move to Recycle Bin');
+  await until('the test project to go', () => !existsSync(sample.project));
+  await until('the message', async () => /moved to the Recycle Bin/.test(await a.text()));
+  assert.ok(existsSync(done.result) && existsSync(path.join(projects, 'Why 9 16 wins', 'project.json')));
+  passed('clean up moves only what is ticked');
   await a.click('Rendering');
   await a.shot('9b-settings-rendering');
   await a.js(`document.querySelector('[aria-label="Shrink the sidebar"]').click()`);

@@ -4,6 +4,7 @@ mod checks;
 mod jobs;
 mod projects;
 mod settings;
+mod storage;
 
 use checks::Check;
 use jobs::{Job, Lane, Queue, Spec, Status};
@@ -76,6 +77,7 @@ struct Found {
     home: String,
     suggested_projects: PathBuf,
     fonts: PathBuf,
+    voices: Option<PathBuf>,
     models: PathBuf,
     engine: Option<PathBuf>,
     python: Option<PathBuf>,
@@ -90,6 +92,7 @@ fn found(home: &Path, s: Settings) -> Found {
         home: home.to_string_lossy().into_owned(),
         suggested_projects: settings::suggested_projects(),
         fonts: s.fonts(),
+        voices: s.voices().ok(),
         models: s.models(),
         engine: s.engine(),
         python: s.python(),
@@ -224,7 +227,8 @@ fn pipeline(s: &Settings, kind: &str, title: &str, lane: Lane, project: Option<S
     for name in ["TEMP", "TMP"] {
         env.push((name.into(), temp.to_string_lossy().into_owned()));
     }
-    env.push(("STUDIO_VOICES".into(), s.own()?.join("my-voices").to_string_lossy().into_owned()));
+    env.push(("STUDIO_CACHE".into(), s.own()?.join("cache").to_string_lossy().into_owned()));
+    env.push(("STUDIO_VOICES".into(), s.voices()?.to_string_lossy().into_owned()));
     if !s.models_dir.is_empty() {
         env.push(("HF_HOME".into(), s.models_dir.clone()));
     }
@@ -240,7 +244,8 @@ fn make_test_video(st: State<App>) -> Res<Job> {
     let s = st.settings();
     let out = s.own()?.join("test");
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
-    let args = ["sample", "samples/test-10s.json", "--out", &out.to_string_lossy(), "--theme", &s.default_look, "--kokoro-voice", &s.default_voice];
+    let (look, voice) = s.look_and_voice();
+    let args = ["sample", "samples/test-10s.json", "--out", &out.to_string_lossy(), "--theme", &look, "--kokoro-voice", &voice];
     Ok(st.queue.add(pipeline(&s, "test-video", "10-second test video", Lane::Gpu, None, &args)?))
 }
 
@@ -262,15 +267,35 @@ fn make_voice_sample(st: State<App>, voice: String) -> Res<Job> {
 #[tauri::command(async)]
 fn make_sample_project(st: State<App>) -> Res<Job> {
     let s = st.settings();
-    let look = s.default_look.clone();
+    let (look, voice) = s.look_and_voice();
     // Built once with no project, so missing tools are reported before a folder is made.
     pipeline(&s, "sample", "", Lane::Gpu, None, &[])?;
-    let new = NewProject { name: "Sample, why the kettle goes quiet".into(), mode: "script".into(), formats: vec!["16:9".into()], look: look.clone(), voice: s.default_voice.clone(), minutes: Some(0.5) };
+    let new = NewProject { name: "Sample, why the kettle goes quiet".into(), mode: "script".into(), formats: vec!["16:9".into()], look: look.clone(), voice: voice.clone(), minutes: Some(0.5) };
     let mut e = projects::create(&s.projects()?, new)?;
     e.project.stage = "export".into(); // it goes straight to a finished video
+    e.project.extra.insert("test".into(), true.into()); // Clean up offers to remove it
     let e = projects::save(Path::new(&e.path), e.project)?;
-    let args = ["sample", "samples/sample-30s.json", "--out", &e.path, "--theme", &look, "--kokoro-voice", &s.default_voice];
+    let args = ["sample", "samples/sample-30s.json", "--out", &e.path, "--theme", &look, "--kokoro-voice", &voice];
     Ok(st.queue.add(pipeline(&s, "sample", "30-second sample project", Lane::Gpu, Some(e.path.clone()), &args)?))
+}
+
+fn junk(st: &App) -> Vec<storage::Item> {
+    storage::list(&st.settings(), &st.home, |p| st.queue.uses(p), st.queue.busy())
+}
+
+#[tauri::command(async)]
+fn list_junk(st: State<App>) -> Vec<storage::Item> {
+    junk(&st)
+}
+
+/// Moves what was ticked to the Recycle Bin, if it is still on the list.
+#[tauri::command(async)]
+fn clean_junk(st: State<App>, paths: Vec<String>) -> storage::Cleaned {
+    let done = storage::clean(&junk(&st), &paths, |p| trash::delete(p).map_err(|e| e.to_string()));
+    let _ = std::fs::create_dir_all(st.home.join("logs/tasks"));
+    st.queue.clear(); // finished tasks point at files that may be gone now
+    log(&format!("cleaned up {} items, {} bytes, {} failed", done.count, done.bytes, done.failed.len()));
+    done
 }
 
 /// What each Fix button does. Returns a job when there is something to wait for.
@@ -510,7 +535,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, make_voice_sample, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, make_voice_sample, list_junk, clean_junk, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

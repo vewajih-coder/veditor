@@ -18,6 +18,17 @@ def fetch(name: str) -> None:
     step(1, "Downloaded")
 
 
+def free_gpu() -> None:
+    """Give the graphics memory of a model that is no longer used back, before the next step needs it."""
+    import gc
+    import sys
+
+    gc.collect()
+    torch = sys.modules.get("torch")
+    if torch and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
 def go_offline_if_cached(repo: str, files: list[str]) -> None:
     """Skip the online check when every file needed is already on this PC. Call before importing the engine."""
     import os

@@ -42,7 +42,7 @@ export const Home: React.FC = () => {
             <b>Looks</b>
             <span className="chips">
               {looks.slice(0, 6).map((l) => (
-                <button key={l.name} type="button" className="chip" onClick={() => go('looks', l.name)}><i style={{background: lookOf(l.name).colors.primary}} />{lookName(l.name)}</button>
+                <button key={l.name} type="button" className="chip" title={l.about} onClick={() => go('looks', l.name)}><i style={{background: lookOf(l.name).colors.primary}} />{lookName(l.name)}</button>
               ))}
             </span>
           </div>

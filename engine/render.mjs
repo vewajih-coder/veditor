@@ -1,28 +1,74 @@
 // Renders one composition and reports progress to the app as "@@{json}" lines.
 // node render.mjs '{"composition","props","public","out","scale","concurrency","videoBitrate","span":[a,b],"thumb"}'
-import {mkdtempSync, readFileSync, renameSync, rmSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {bundle} from '@remotion/bundler';
-import {renderMedia, renderStill, selectComposition} from '@remotion/renderer';
+import {openBrowser, renderMedia, renderStill, selectComposition} from '@remotion/renderer';
 
 const job = JSON.parse(process.argv[2]);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [a, b] = job.span ?? [0, 1];
 const say = (p, stage) => console.log('@@' + JSON.stringify({progress: Number((a + (b - a) * p).toFixed(4)), stage}));
 
+const files = (dir, rel = '') => readdirSync(path.join(dir, rel), {withFileTypes: true}).flatMap((e) => {
+  const p = path.join(rel, e.name);
+  return e.isDirectory() ? files(dir, p) : [p];
+});
+/** The same file under a second name, so footage is not copied again for every render. Copies when the drive differs. */
+const link = (from, to) => {
+  for (const f of files(from)) {
+    const dest = path.join(to, f);
+    mkdirSync(path.dirname(dest), {recursive: true});
+    try { linkSync(path.join(from, f), dest); } catch { copyFileSync(path.join(from, f), dest); }
+  }
+};
+const entryPoint = path.join(here, 'src', 'index.ts');
+
+/** The graphics, prepared once and kept in STUDIO_CACHE until a file of the engine changes. */
+async function prepared(cache) {
+  const key = createHash('sha256');
+  for (const d of ['src', 'local']) if (existsSync(path.join(here, d))) for (const f of files(path.join(here, d)).sort()) {
+    const s = statSync(path.join(here, d, f));
+    key.update(`${d}/${f} ${s.size} ${s.mtimeMs}\n`);
+  }
+  key.update(readFileSync(path.join(here, 'package-lock.json')));
+  const name = `bundle-${key.digest('hex').slice(0, 16)}`;
+  const dir = path.join(cache, name);
+  if (existsSync(path.join(dir, 'index.html'))) return dir;
+  mkdirSync(cache, {recursive: true});
+  for (const old of readdirSync(cache)) if (old.startsWith('bundle-')) rmSync(path.join(cache, old), {recursive: true, force: true});
+  const empty = mkdtempSync(path.join(tmpdir(), 'veditor-bundle-empty-'));
+  await bundle({entryPoint, publicDir: empty, outDir: `${dir}.making`});
+  rmSync(empty, {recursive: true, force: true});
+  renameSync(`${dir}.making`, dir); // only a complete one gets the real name
+  return dir;
+}
+
 const outDir = mkdtempSync(path.join(tmpdir(), 'veditor-bundle-'));
 // Write beside the final file and rename at the end, so a cancelled render never leaves a broken video behind.
+let browser;
 const partial = job.out.replace(/(\.[^.]+)$/, '.partial$1');
 try {
   say(0, 'Preparing the graphics');
-  const serveUrl = await bundle({entryPoint: path.join(here, 'src', 'index.ts'), publicDir: job.public, outDir});
+  const opening = openBrowser('chrome');
+  opening.catch(() => {}); // reported below, where it is awaited
+  let serveUrl = outDir;
+  if (process.env.STUDIO_CACHE) {
+    link(await prepared(process.env.STUDIO_CACHE), outDir);
+    link(job.public, path.join(outDir, 'public'));
+  } else {
+    serveUrl = await bundle({entryPoint, publicDir: job.public, outDir});
+  }
+  const puppeteerInstance = (browser = await opening);
   const inputProps = JSON.parse(readFileSync(job.props, 'utf8'));
-  const composition = await selectComposition({serveUrl, id: job.composition, inputProps});
+  const composition = await selectComposition({serveUrl, id: job.composition, inputProps, puppeteerInstance});
   let last = -1;
   await renderMedia({
     serveUrl,
+    puppeteerInstance,
     composition,
     inputProps,
     codec: 'h264',
@@ -41,10 +87,11 @@ try {
   });
   renameSync(partial, job.out);
   if (job.thumb) {
-    await renderStill({serveUrl, composition, inputProps, output: job.thumb, frame: Math.floor(Math.min(composition.fps * 2.5, composition.durationInFrames * 0.4)), imageFormat: 'jpeg', scale: 0.5, overwrite: true});
+    await renderStill({serveUrl, puppeteerInstance, composition, inputProps, output: job.thumb, frame: Math.floor(Math.min(composition.fps * 2.5, composition.durationInFrames * 0.4)), imageFormat: 'jpeg', scale: 0.5, overwrite: true});
   }
   say(1, 'Done');
 } finally {
+  await browser?.close({silent: true}).catch(() => {});
   rmSync(outDir, {recursive: true, force: true});
   rmSync(partial, {force: true});
 }

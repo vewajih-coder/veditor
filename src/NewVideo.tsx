@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
-import {call, formats, modes, toggled} from './api';
+import {call, formats, lookAbout, modes, toggled} from './api';
 import {useApp} from './App';
+import {LookSelect, VoiceSelect} from './ProjectView';
 import {Button, Dialog, Field, Pills} from './ui';
 
 export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
@@ -8,10 +9,14 @@ export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
   const [name, setName] = useState('');
   const [mode, setMode] = useState('topic');
   const [shape, setShape] = useState(['16:9']);
+  // Only asked for when Settings says so.
+  const {defaultLook, defaultVoice} = found.settings;
+  const [look, setLook] = useState(defaultLook);
+  const [voice, setVoice] = useState(defaultVoice);
+  const spoken = mode !== 'footage';
   const [busy, setBusy] = useState(false);
   const make = async () => {
     setBusy(true);
-    const {defaultLook: look, defaultVoice: voice} = found.settings;
     const e = await attempt(() => call.create({name, mode, formats: shape, look, voice, minutes: null}));
     setBusy(false);
     if (e) {
@@ -37,9 +42,11 @@ export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
           </div>
         </div>
         <Pills label="Format" options={formats} on={shape} toggle={(id) => setShape(toggled(shape, id))} />
+        {!defaultLook && <Field label="Look" hint={lookAbout(look) || 'Colours, fonts and how things move.'}><LookSelect ask="Choose a look" value={look} set={setLook} /></Field>}
+        {!defaultVoice && spoken && <Field label="Voice"><VoiceSelect ask="Choose a voice" value={voice} set={setVoice} /></Field>}
         <div className="actions">
           <Button look="quiet" onClick={close}>Cancel</Button>
-          <Button look="main" type="submit" disabled={busy || !name.trim() || !shape.length}>Create project</Button>
+          <Button look="main" type="submit" disabled={busy || !name.trim() || !shape.length || !look || (spoken && !voice)}>Create project</Button>
         </div>
       </form>
     </Dialog>

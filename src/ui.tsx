@@ -93,13 +93,13 @@ export const Note: React.FC<{icon?: IconName; children: React.ReactNode}> = ({ic
   <div className={`note ${icon === 'warn' ? 'warn' : ''}`}><Icon name={icon} /><span>{children}</span></div>
 );
 
-export type Item = {id: string; title: string; sub: string; image?: string; colour?: string; badge?: IconName};
+export type Item = {id: string; title: string; sub: string; image?: string; colour?: string; badge?: IconName; tip?: string};
 /** A list of cards on the left, the chosen one in full on the right. */
 export const MasterDetail: React.FC<{label: string; items: Item[]; on?: string; choose: (id: string) => void; children: React.ReactNode}> = ({label, items, on, choose, children}) => (
   <div className="master">
     <ul className="list" aria-label={label}>
       {items.map((i) => (
-        <li key={i.id}>
+        <li key={i.id} title={i.tip}>
           <button type="button" className={`item ${on === i.id ? 'on' : ''}`} aria-current={on === i.id ? 'true' : undefined} onClick={() => choose(i.id)}>
             <span className="item-thumb" style={{background: i.colour}}>
               {i.image ? <img src={i.image} alt="" loading="lazy" /> : <Icon name="mic" />}
@@ -114,7 +114,7 @@ export const MasterDetail: React.FC<{label: string; items: Item[]; on?: string; 
   </div>
 );
 
-/** The big card at the top of a detail page: words on the left, the picture fading in from the right. */
+/** The big card at the top of a detail page: words on the left, the picture on the right. */
 export const DetailHero: React.FC<{image?: string; status: React.ReactNode; title: string; about: string; children: React.ReactNode}> = ({image, status, title, about, children}) => (
   <section className="detail-hero">
     {image && <img src={image} alt="" />}

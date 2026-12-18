@@ -1,12 +1,13 @@
 import {open as pick} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
-import {call, type Check, type Settings} from './api';
+import {call, lookAbout, type Check, type Settings} from './api';
 import {useApp} from './App';
+import {CleanupPanel} from './Cleanup';
 import {FolderRows} from './Folders';
 import {LookSelect, VoiceSelect} from './ProjectView';
 import {Button, Icon, Panel, Row, Switch, type IconName} from './ui';
 
-const PARTS: [string, IconName][] = [['General', 'gear'], ['Folders', 'folder'], ['Tools', 'list'], ['Voices', 'mic'], ['Models', 'download'], ['Claude', 'spark'], ['Rendering', 'chip'], ['Updates', 'refresh']];
+const PARTS: [string, IconName][] = [['General', 'gear'], ['Folders', 'folder'], ['Storage', 'trash'], ['Tools', 'list'], ['Voices', 'mic'], ['Models', 'download'], ['Claude', 'spark'], ['Rendering', 'chip'], ['Updates', 'refresh']];
 
 /** Live answers from the same checks as System check, with their Fix button. */
 const CheckRows: React.FC<{rows: [string, string][]}> = ({rows}) => {
@@ -70,7 +71,7 @@ export const SettingsView: React.FC = () => {
           {part === 'General' && (
             <>
               <Panel title="General" about="What a new video starts with.">
-                <Row label="Default look" help="You can change it in each project."><LookSelect value={s.defaultLook} set={(defaultLook) => set({defaultLook})} /></Row>
+                <Row label="Look" help={lookAbout(s.defaultLook) || 'You choose one for every new video.'}><LookSelect ask="Ask me each time" value={s.defaultLook} set={(defaultLook) => set({defaultLook})} /></Row>
               </Panel>
               <Panel title="If something goes wrong" about="Logs stay on this PC. Nothing is sent anywhere.">
                 <Row label="Diagnostics" help="Tool versions, recent tasks and the last log lines."><Button disabled={copying} onClick={() => void copy()}>{copying ? 'Collecting' : 'Copy diagnostics'}</Button></Row>
@@ -79,6 +80,7 @@ export const SettingsView: React.FC = () => {
             </>
           )}
           {part === 'Folders' && <FolderRows />}
+          {part === 'Storage' && <div className="storage"><CleanupPanel /></div>}
           {part === 'Tools' && (
             <Panel title="Tools" about="Found automatically. Change one only if it moved.">
               {path('Engine folder', 'engineDir', found.engine)}
@@ -88,7 +90,7 @@ export const SettingsView: React.FC = () => {
           )}
           {part === 'Voices' && (
             <Panel title="Voices" about="The AI voices that read your scripts.">
-              <Row label="Default voice" help="Listen to each one on the Voices page."><VoiceSelect value={s.defaultVoice} set={(defaultVoice) => set({defaultVoice})} /></Row>
+              <Row label="Voice for new videos" help="Listen to each one on the Voices page."><VoiceSelect ask="Ask me each time" value={s.defaultVoice} set={(defaultVoice) => set({defaultVoice})} /></Row>
             </Panel>
           )}
           {part === 'Models' && (

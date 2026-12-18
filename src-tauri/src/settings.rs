@@ -39,10 +39,13 @@ pub struct Settings {
     pub media_dir: String,
     /// Empty: the Hugging Face folder other tools on this PC also use.
     pub models_dir: String,
+    /// His cloned voices. Empty: `_VEditor/my-voices` in the projects folder.
+    pub voices_dir: String,
     pub engine_dir: String,
     pub python: String,
     pub node: String,
     pub claude: String,
+    /// Empty: ask for each new video.
     pub default_look: String,
     pub default_voice: String,
     pub use_gpu: bool,
@@ -62,12 +65,13 @@ impl Default for Settings {
             fonts_dir: String::new(),
             media_dir: String::new(),
             models_dir: String::new(),
+            voices_dir: String::new(),
             engine_dir: String::new(),
             python: String::new(),
             node: String::new(),
             claude: String::new(),
-            default_look: "amber-night".into(),
-            default_voice: "am_michael".into(),
+            default_look: String::new(),
+            default_voice: String::new(),
             use_gpu: true,
             other_projects: vec![],
             last_project: String::new(),
@@ -128,6 +132,12 @@ pub fn suggested_projects() -> PathBuf {
 }
 
 impl Settings {
+    /// For the test videos, which never ask.
+    pub fn look_and_voice(&self) -> (String, String) {
+        let or = |s: &str, other: &str| if s.is_empty() { other.to_string() } else { s.to_string() };
+        (or(&self.default_look, "amber-night"), or(&self.default_voice, "am_michael"))
+    }
+
     pub fn projects(&self) -> Result<PathBuf, String> {
         match self.projects_dir.as_str() {
             "" => Err("Choose your projects folder first, in Settings, Folders.".into()),
@@ -138,6 +148,13 @@ impl Settings {
     /// The app's own corner of the projects folder: test video, voices, looks, temporary render files.
     pub fn own(&self) -> Result<PathBuf, String> {
         Ok(self.projects()?.join(OWN))
+    }
+
+    pub fn voices(&self) -> Result<PathBuf, String> {
+        match self.voices_dir.as_str() {
+            "" => Ok(self.own()?.join("my-voices")),
+            p => Ok(PathBuf::from(p)),
+        }
     }
 
     pub fn fonts(&self) -> PathBuf {

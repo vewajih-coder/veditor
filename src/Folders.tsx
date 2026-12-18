@@ -57,7 +57,7 @@ export const FolderRows: React.FC = () => {
     const n = `${r.moved} project${r.moved === 1 ? '' : 's'} moved.`;
     say(r.left.length ? `${n} ${r.left.length} could not be moved, probably open in another program. They still open from the old folder.` : move ? n : 'New videos go into the new folder.');
   };
-  const row = (label: string, key: keyof Pick<Settings, 'outputDir' | 'fontsDir' | 'mediaDir' | 'modelsDir'>, auto: string, help: string) => (
+  const row = (label: string, key: keyof Pick<Settings, 'outputDir' | 'fontsDir' | 'mediaDir' | 'modelsDir' | 'voicesDir'>, auto: string, help: string) => (
     <Row label={label} help={<><span className="path-text">{s[key] || auto}</span><br />{help}</>}>
       {s[key] && <Button look="quiet" onClick={() => void change({[key]: ''})}>Use default</Button>}
       <Button aria-label={`Change ${label}`} onClick={() => void chooseFolder(label, s[key]).then((v) => { if (v) void change({[key]: v}); })}>Change</Button>
@@ -76,7 +76,8 @@ export const FolderRows: React.FC = () => {
         {row('Fonts folder', 'fontsDir', found.fonts, 'Opens first when you choose fonts for a look. Used from phase 3.')}
         {row('Inspiration and media', 'mediaDir', 'Not chosen', 'Opens first when you add pictures, videos and examples. Used from phase 3.')}
       </Panel>
-      <Panel title="Models">
+      <Panel title="Voices and models">
+        {row('Voices folder', 'voicesDir', found.voices ?? '', 'Your cloned voices. Used from phase 3.')}
         {row('Models folder', 'modelsDir', found.models, 'The speech and voice models. A new folder starts empty, so they download again.')}
       </Panel>
       {next && (

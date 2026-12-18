@@ -13,7 +13,8 @@
     "test": "npm run test:engine && npm run test:rust",
     "test:engine": "node --test engine/src/look.test.ts",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
-    "test:app": "node scripts/test-app.mjs"
+    "test:app": "node scripts/test-app.mjs",
+    "measure": "node scripts/measure.mjs"
   },
   "dependencies": {
     "@fontsource/poppins": "^5.3.1",

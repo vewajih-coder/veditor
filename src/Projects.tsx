@@ -2,11 +2,12 @@ import {open as choose} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
 import {ago, call, fileUrl, length, lookImage, lookName, modeOf, stageOf, useProjects, type Entry} from './api';
 import {useApp} from './App';
+import {CleanupDialog} from './Cleanup';
 import {Bar, Button, Confirm, DetailHero, MasterDetail, Note, Pill, Segments} from './ui';
 
 const picture = (e: Entry) => (e.thumb ? fileUrl(e.thumb, e.project.modified) : lookImage(e.project.look));
 
-const Detail: React.FC<{e: Entry; remove: () => void}> = ({e, remove}) => {
+const Detail: React.FC<{e: Entry; remove: () => void; clean: () => void}> = ({e, remove, clean}) => {
   const {openProject, jobs, attempt} = useApp();
   const p = e.project;
   const [shape, setShape] = useState(p.formats[0]);
@@ -32,6 +33,7 @@ const Detail: React.FC<{e: Entry; remove: () => void}> = ({e, remove}) => {
           <Button look="main" onClick={() => void openProject(e.path)}>Open project</Button>
           <Button look="quiet" icon="play" disabled={!video} aria-pressed={watching} onClick={() => setWatching(!watching)}>{watching ? 'Hide video' : 'Watch'}</Button>
           <Button look="quiet" icon="folder" onClick={() => void attempt(() => call.reveal(e.path))}>Show folder</Button>
+          <Button look="quiet" icon="spark" onClick={clean}>Clean up</Button>
           <Button look="quiet" icon="trash" onClick={remove}>Remove</Button>
         </div>
       </DetailHero>
@@ -56,6 +58,7 @@ export const Projects: React.FC = () => {
   const [list, refresh] = useProjects();
   const [on, setOn] = useState(pick);
   const [removing, setRemoving] = useState<Entry>();
+  const [cleaning, setCleaning] = useState<Entry>();
   const shown = list?.find((e) => e.path === on) ?? list?.[0];
   const openOther = async () => {
     const path = await choose({directory: true, title: 'Open a project folder'});
@@ -83,9 +86,10 @@ export const Projects: React.FC = () => {
           on={shown.path}
           choose={setOn}
         >
-          <Detail key={shown.path} e={shown} remove={() => setRemoving(shown)} />
+          <Detail key={shown.path} e={shown} remove={() => setRemoving(shown)} clean={() => setCleaning(shown)} />
         </MasterDetail>
       )}
+      {cleaning && <CleanupDialog name={cleaning.project.name} project={cleaning.path} close={() => setCleaning(undefined)} done={refresh} />}
       {removing && (
         <Confirm
           title={`Remove ${removing.project.name}?`}

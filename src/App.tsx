@@ -1,18 +1,22 @@
 import {listen} from '@tauri-apps/api/event';
 import {getCurrentWindow} from '@tauri-apps/api/window';
-import React, {createContext, useCallback, useContext, useEffect, useRef, useState} from 'react';
+import React, {createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState} from 'react';
 import mark from '../src-tauri/icons/128x128.png';
 import {call, modeOf, stageOf, type Entry, type Found, type Job, type Settings} from './api';
 import {Welcome} from './Folders';
 import {Home} from './Home';
-import {Looks, Media, Voices} from './Library';
-import {NewVideo} from './NewVideo';
-import {Projects} from './Projects';
-import {ProjectView} from './ProjectView';
-import {Queue} from './Queue';
-import {SettingsView} from './SettingsView';
-import {SystemCheck} from './SystemCheck';
 import {Bar, Button, Confirm, Icon, type IconName} from './ui';
+
+// Home opens first; every other page is loaded when it is first shown.
+const Looks = lazy(() => import('./Library').then((m) => ({default: m.Looks})));
+const Media = lazy(() => import('./Library').then((m) => ({default: m.Media})));
+const Voices = lazy(() => import('./Library').then((m) => ({default: m.Voices})));
+const NewVideo = lazy(() => import('./NewVideo').then((m) => ({default: m.NewVideo})));
+const Projects = lazy(() => import('./Projects').then((m) => ({default: m.Projects})));
+const ProjectView = lazy(() => import('./ProjectView').then((m) => ({default: m.ProjectView})));
+const Queue = lazy(() => import('./Queue').then((m) => ({default: m.Queue})));
+const SettingsView = lazy(() => import('./SettingsView').then((m) => ({default: m.SettingsView})));
+const SystemCheck = lazy(() => import('./SystemCheck').then((m) => ({default: m.SystemCheck})));
 
 const PAGES = {
   home: ['Home', 'home'],
@@ -39,6 +43,7 @@ type Ctx = {
   /** Run something that may fail, and say so on screen when it does. */
   attempt: <T>(work: () => Promise<T>) => Promise<T | undefined>;
   say: (text: string) => void;
+  reloadJobs: () => Promise<void>;
 };
 const AppCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(AppCtx);
@@ -98,6 +103,7 @@ export const App: React.FC = () => {
     return () => stops.forEach((s) => void s.then((off) => off()));
   }, [attempt]);
 
+  const reloadJobs = async () => void (await attempt(async () => setJobs(await call.jobs())));
   const go = async (p: Page, item?: string) => {
     if (!(await leave.current())) return;
     setEntry(undefined);
@@ -123,7 +129,7 @@ export const App: React.FC = () => {
 
   if (!found.settings.projectsDir) {
     return (
-      <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), newVideo: () => {}, showTasks: () => {}, openProject, attempt, say}}>
+      <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), newVideo: () => {}, showTasks: () => {}, openProject, attempt, say, reloadJobs}}>
         <TitleBar page="Welcome" />
         <Welcome problem={toast?.bad ? toast.text : undefined} />
       </AppCtx.Provider>
@@ -146,7 +152,7 @@ export const App: React.FC = () => {
     );
   };
   return (
-    <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), pick, newVideo: () => setOpen('new'), showTasks: () => setOpen('tasks'), openProject, attempt, say}}>
+    <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), pick, newVideo: () => setOpen('new'), showTasks: () => setOpen('tasks'), openProject, attempt, say, reloadJobs}}>
       <TitleBar page={entry ? entry.project.name : PAGES[page][0]} />
       <div className={`shell ${small ? 'small' : ''}`}>
         <aside>
@@ -195,6 +201,7 @@ export const App: React.FC = () => {
           </div>
         </aside>
         <main key={entry?.path ?? page}>
+          <Suspense fallback={null}>
           {entry ? <ProjectView entry={entry} setEntry={setEntry} stage={stage} leave={leave} />
             : page === 'home' ? <Home />
             : page === 'projects' ? <Projects />
@@ -203,10 +210,13 @@ export const App: React.FC = () => {
             : page === 'media' ? <Media />
             : page === 'check' ? <SystemCheck />
             : <SettingsView />}
+          </Suspense>
         </main>
       </div>
-      {open === 'new' && <NewVideo close={() => setOpen(undefined)} />}
-      {open === 'tasks' && <Queue setJobs={setJobs} close={() => setOpen(undefined)} />}
+      <Suspense fallback={null}>
+        {open === 'new' && <NewVideo close={() => setOpen(undefined)} />}
+        {open === 'tasks' && <Queue setJobs={setJobs} close={() => setOpen(undefined)} />}
+      </Suspense>
       {open === 'quit' && <Confirm title="Quit while it is working?" text="The running task stops and anything waiting is dropped. Finished files stay." yes="Stop and quit" no="Keep working" onYes={() => void call.quit()} close={() => setOpen(undefined)} />}
       <div className="toasts" role="status">
         {toast && (

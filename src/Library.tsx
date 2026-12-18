@@ -15,7 +15,7 @@ export const Looks: React.FC = () => {
       <header className="page-head"><h1>Looks</h1></header>
       <MasterDetail
         label="Looks"
-        items={looks.map((l) => ({id: l.name, title: lookName(l.name), sub: l.name.startsWith('ae-') ? 'From your Premiere presets' : 'Built in', image: lookImage(l.name), badge: l.name === found.settings.defaultLook ? 'check' : undefined}))}
+        items={looks.map((l) => ({id: l.name, tip: l.about, title: lookName(l.name), sub: l.name.startsWith('ae-') ? 'From your Premiere presets' : 'Built in', image: lookImage(l.name), badge: l.name === found.settings.defaultLook ? 'check' : undefined}))}
         on={look.name}
         choose={setOn}
       >
@@ -23,10 +23,12 @@ export const Looks: React.FC = () => {
           image={lookImage(look.name)}
           status={isDefault ? <Pill tone="on">Your default</Pill> : <Pill>{yours ? 'From your Premiere presets' : 'Built in'}</Pill>}
           title={lookName(look.name)}
-          about={`${look.fonts.title} for titles, ${look.fonts.body} for everything else.`}
+          about={look.about ?? ''}
         >
+          <p className="hint">{look.fonts.title} for titles, {look.fonts.body} for everything else</p>
           <div className="toolbar">
             <Button look="main" disabled={isDefault} onClick={() => void change({defaultLook: look.name}).then((ok) => ok && say(`${lookName(look.name)} is now the default look.`))}>Use for new videos</Button>
+            {isDefault && <Button look="quiet" onClick={() => void change({defaultLook: ''}).then((ok) => ok && say('New videos will ask for a look.'))}>Ask me each time</Button>}
           </div>
         </DetailHero>
         <Panel>
