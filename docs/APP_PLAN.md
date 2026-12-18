@@ -135,12 +135,13 @@ Urdu on screen and in subtitles uses **Jameel Noori Nastaleeq** by default, righ
 in the fonts folder. When it is missing it says where to get it and has a button to pick the font file. The file is never put in git.
 Every release renders a sample line and compares it, because Nastaliq joins and stacks letters and needs taller lines than Latin text.
 
-### Video suggestions (asked for 2026-12-18, built in phase 5 with T4a)
+### Image and video suggestions (asked for 2026-12-18, sites decided 2026-12-19; built in phase 3 with the storyboard, then used by T4a)
 
-- **Suggestions are links only**: Pexels first, then Pixabay and other free-licence sites, each with a thumbnail, its source and its licence.
+- **Suggestions are links only**: Pexels first, then other free sources such as Pixabay, Unsplash (images), Coverr and Mixkit, each with a
+  thumbnail, its source and its licence. Same for images and videos.
   The app never downloads them by itself.
-- **Videos he already has**, in this project and in the media folder, are shown beside them.
-- **Drop zone and a Link videos button.** Before anything happens it says: "These files will be copied into this project's folder."
+- **Images and videos he already has**, in this project and in the media folder, are shown beside them.
+- **Drop zone and a Link files button.** Before anything happens it says: "These files will be copied into this project's folder."
 - **Copy is the default.** "Move instead of copy" removes the file from where it was, such as Downloads, only after the copy is checked,
   and asks first. Each file's original place and its link are written down.
 
