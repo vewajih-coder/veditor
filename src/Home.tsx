@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import hero from './assets/hero.svg';
+import hero from './assets/veditor/home-hero.svg';
 import {ago, call, lookName, lookOf, looks, useProjects, type Check} from './api';
 import {useApp} from './App';
 import {Bar, Button, Icon, type IconName} from './ui';

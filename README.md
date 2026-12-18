@@ -1,5 +1,5 @@
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/header/graph.svg?title=VEditor&amp;subtitle=From+an+idea+to+a+finished+video&amp;align=left&amp;font=geist-mono&amp;border=false&amp;mode=dark" /><img alt="VEditor, from an idea to a finished video" src="https://shieldcn.dev/header/graph.svg?title=VEditor&amp;subtitle=From+an+idea+to+a+finished+video&amp;align=left&amp;font=geist-mono&amp;border=false&amp;mode=light" /></picture>
+  <img src="docs/brand/top-panel.svg" width="100%" alt="VEditor, from an idea to a finished video" />
 </p>
 
 <!-- auto:badges -->
@@ -19,7 +19,7 @@ VEditor is a personal Windows app that turns a topic, a script or camera footage
 PC: the voice, the graphics and the rendering are all local. Research and writing go through your own Claude Code login.
 
 <!-- auto:status -->
-> **Version 0.1.0, updated 2026-12-18.** Phase 1 of 6, App and foundations, is in progress.
+> **Version 0.1.0, updated 2026-12-19.** Phase 3 of 6, Topic to storyboard, is in progress.
 > Anything marked with a phase below is planned, not built.
 <!-- /auto:status -->
 
@@ -33,11 +33,21 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 | **The flow** | New video, projects, a queue that runs one heavy task at a time | Research, script, storyboard, preview, notes at a timestamp, approval (phases 3 and 4) |
 | **Looks** | Ready-made looks, each with a description. Ask each time, or set one for new videos | Click to see it move, your own hex colours and fonts, changes by asking Claude (phase 3) |
 | **Voices** | 6 voices to listen to and choose from | Clone your own voice in the app, with a page to manage every clone (phase 3) |
-| **Talking head** |  | Silences and mistakes out, seamless audio, graphics on top (phase 2) |
+| **Talking head** | Silences out, retakes and mistakes marked by Claude, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file | Graphics on top (phases 3 and 4) |
 | **Tracks** |  | Titles, lists, story graphics, images and subtitles as separate tracks, with 9:16 layouts centred in the safe zones (phases 4 and 5) |
 | **Export** | 16:9 video from the sample project | 16:9 and 9:16, every version kept, an installer (phase 6) |
 | **Clean-up** | Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage |  |
 <!-- /auto:features -->
+
+## Cut a talking head recording
+
+Choose **My footage**, add the recording and open **Talking head**. VEditor works on a checked copy, so your own file is never changed.
+
+1. The pauses are already out. The sliders set what counts as silence, how long a pause may be, and the room left around speech.
+2. **Make the transcript**, then cut or put back any line. **Find mistakes with Claude** marks restarts and remarks; it sends only the text.
+3. Drag over the waveform to cut or keep any other part. Undo works on all of it.
+4. **Cut the video** makes the MP4, subtitles and a Premiere timeline. The picture is cut hard; the sound gets a Constant Power crossfade,
+   3 frames long unless you change it.
 
 ## What you need
 
@@ -83,7 +93,7 @@ temporary render files.
 npm run app          # live reload while editing
 npm run app:build    # makes the exe
 npm test             # quick tests
-npm run test:app     # drives the real window end to end, in a temp folder (needs the exe, about 4 minutes)
+npm run test:app     # builds a test copy and drives its real window end to end, in a temp folder (about 6 minutes)
 ```
 
 A pipeline task talks to the app by printing lines that start with `@@` and hold JSON: `progress`, `stage`, `result`
@@ -95,9 +105,9 @@ The marked parts of this README (badges, version, features, roadmap) are refresh
 ## Roadmap
 
 <!-- auto:roadmap -->
-1. **App and foundations** (in progress): window, projects, queue, system check, looks, voices, clean-up
-2. **Talking head** (planned): cuts, audio and graphics for camera footage
-3. **Topic to storyboard** (planned): research, script, storyboard, look editor, voice cloning
+1. **App and foundations** (done): window, projects, queue, system check, looks, voices, clean-up
+2. **Talking head** (done): cuts, retakes, seamless audio and a Premiere file for camera footage
+3. **Topic to storyboard** (in progress): research, script, storyboard, look editor, voice cloning
 4. **Tracks and preview** (planned): separate tracks, 9:16 layouts, live preview, notes and undo
 5. **Images** (planned): animated image tracks
 6. **Export** (planned): final files, installer and shortcut

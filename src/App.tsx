@@ -1,7 +1,8 @@
 import {listen} from '@tauri-apps/api/event';
 import {getCurrentWindow} from '@tauri-apps/api/window';
 import React, {createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState} from 'react';
-import mark from '../src-tauri/icons/128x128.png';
+import mark from './assets/veditor/logo.svg';
+import wordmark from './assets/veditor/wordmark.svg';
 import {call, modeOf, stageOf, type Entry, type Found, type Job, type Settings} from './api';
 import {Welcome} from './Folders';
 import {Home} from './Home';
@@ -48,11 +49,20 @@ type Ctx = {
 const AppCtx = createContext<Ctx>(null as unknown as Ctx);
 export const useApp = () => useContext(AppCtx);
 
+const stageIcons = new Map<string, IconName>([
+  ['brief', 'brief'], ['research', 'research'], ['script', 'script'], ['cleanup', 'talkingHead'],
+  ['storyboard', 'storyboard'], ['animate', 'animate'], ['export', 'exportVideo'],
+]);
+
 const TitleBar: React.FC<{page: string}> = ({page}) => {
   const w = getCurrentWindow();
   return (
     <div className="titlebar" data-tauri-drag-region>
-      <span data-tauri-drag-region><img src={mark} alt="" />VEditor<em>- {page}</em></span>
+      <span data-tauri-drag-region>
+        <img src={wordmark} alt="VEditor" draggable={false} />
+        <i aria-hidden="true" />
+        <em>{page}</em>
+      </span>
       <div>
         <button type="button" aria-label="Minimise" onClick={() => void w.minimize()}><svg viewBox="0 0 10 10"><path d="M0 5h10" /></svg></button>
         <button type="button" aria-label="Maximise" onClick={() => void w.toggleMaximize()}><svg viewBox="0 0 10 10"><path d="M.5.5h9v9h-9z" /></svg></button>
@@ -157,8 +167,12 @@ export const App: React.FC = () => {
       <div className={`shell ${small ? 'small' : ''}`}>
         <aside>
           <div className="brand">
-            <img src={mark} alt="" />
-            <span className="nav-label"><b>VEditor</b><span className="hint">v{found.version}</span></span>
+            {small ? <img src={mark} alt="VEditor" /> : (
+              <span className="nav-label">
+                <img src={wordmark} alt="VEditor" />
+                <span className="hint">v{found.version}</span>
+              </span>
+            )}
             <button type="button" className="icon-btn" aria-label={small ? 'Widen the sidebar' : 'Shrink the sidebar'} aria-expanded={!small} onClick={() => void change({sidebarCollapsed: !small})}><Icon name="menu" /></button>
           </div>
           <nav aria-label="App">
@@ -171,11 +185,16 @@ export const App: React.FC = () => {
             </div>
             {entry && mode && unfolded && !small && (
               <ol className="rail" aria-label={`Stages of ${entry.project.name}`}>
-                {mode.stages.map((id, i) => (
-                  <li key={id} className={i < reached ? 'past' : i === reached ? 'now' : ''}>
-                    <button type="button" className={`nav ${stage === id ? 'on' : ''}`} aria-current={stage === id ? 'step' : undefined} onClick={() => setStage(id)}>{stageOf(id).label}</button>
-                  </li>
-                ))}
+                {mode.stages.map((id, i) => {
+                  const icon = stageIcons.get(id);
+                  return (
+                    <li key={id} className={i < reached ? 'past' : i === reached ? 'now' : ''}>
+                      <button type="button" className={`nav ${stage === id ? 'on' : ''}`} aria-current={stage === id ? 'step' : undefined} onClick={() => setStage(id)}>
+                        {icon && <Icon name={icon} size={16} />}{stageOf(id).label}
+                      </button>
+                    </li>
+                  );
+                })}
               </ol>
             )}
             <h3>Library</h3>

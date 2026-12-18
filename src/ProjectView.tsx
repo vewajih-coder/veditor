@@ -2,7 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {call, fileUrl, formats, lookAbout, lookName, lookOf, looks, modeOf, stageOf, tracks, voices, toggled, type Entry, type Project} from './api';
 import {useApp} from './App';
 import {Head} from './Head';
-import {Button, Field, Note, Panel, Pills, Row, Switch} from './ui';
+import {Button, Field, Icon, Note, Panel, Pills, Row, Switch} from './ui';
 
 /** `ask` is the text of the empty choice, such as "Ask me each time". */
 type Choice = {value: string; set: (v: string) => void; ask?: string};
@@ -44,7 +44,7 @@ const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void}> = (
     <Field label="Look" hint={lookAbout(p.look)}><LookSelect value={p.look} set={(look) => set({look})} /></Field>
     {p.mode !== 'footage' && <Field label="Voice"><VoiceSelect value={p.voice} set={(voice) => set({voice})} /></Field>}
     <Pills label="Tracks" options={tracks.filter((t) => modeOf(p.mode).tracks.includes(t.id))} on={p.tracks} toggle={(id) => set({tracks: toggled(p.tracks, id)})} />
-    <Panel><Row label="Subtitles" help="Their font, colours, style and position come with the look editor in phase 3."><Switch label="Subtitles" on={p.captions} set={(captions) => set({captions})} /></Row></Panel>
+    <Panel><Row label={<span className="subtitle-label"><Icon name="captions" size={16} />Subtitles</span>} help="Their font, colours, style and position come with the look editor in phase 3."><Switch label="Subtitles" on={p.captions} set={(captions) => set({captions})} /></Row></Panel>
   </div>
 );
 

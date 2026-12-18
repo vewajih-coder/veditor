@@ -540,9 +540,8 @@ fn main() {
 
             let open = MenuItem::with_id(app, "open", "Open VEditor", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let icon = app.default_window_icon().cloned().ok_or("no icon")?;
             TrayIconBuilder::with_id("main")
-                .icon(icon)
+                .icon(tauri::include_image!("icons/tray.png"))
                 .menu(&Menu::with_items(app, &[&open, &quit])?)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id().as_ref() {

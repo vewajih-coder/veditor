@@ -91,7 +91,7 @@ Nothing heavy runs, and nothing renders, until the stage before it is approved.
 
 ### Urdu text (asked for 2026-12-18, built in phase 3)
 
-Urdu on screen and in subtitles uses **Jameel Noori Nastaleeq** by default, right to left. The app looks for it among the installed fonts and
+Urdu on screen and in subtitles uses **Jameel Noori Nastaleeq** by default, right to left. The default is the **Kasheeda** cut of it, decided the same day. The app looks for it among the installed fonts and
 in the fonts folder. When it is missing it says where to get it and has a button to pick the font file. The file is never put in git.
 Every release renders a sample line and compares it, because Nastaliq joins and stacks letters and needs taller lines than Latin text.
 

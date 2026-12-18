@@ -2,6 +2,20 @@ import React, {useEffect, useId, useRef} from 'react';
 
 /** Line icons on a 20 px grid. */
 const ICONS = {
+  brief: 'M7.5 4H4.5v13h11V4h-3M7.5 2.5h5V6h-5zM7.5 10l2 2 3-3.5',
+  research: 'M3 8.5a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0M12.5 12.5 17 17',
+  script: 'M4.5 2.5H12l3.5 3.6v11.4h-11zM11.5 3v4h4M7.5 10h5m-5 3.5h3',
+  talkingHead: 'M5 7a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM2.5 16c0-6 11-6 11 0M14 5.5q2 2 0 4M16 3.5q4 4 0 8',
+  storyboard: 'M4.0 4h12.0q1.5 0 1.5 1.5v9.0q0 1.5 -1.5 1.5h-12.0q-1.5 0 -1.5 -1.5v-9.0q0 -1.5 1.5 -1.5ZM8.5 4.5v11M9 10h8',
+  animate: 'M8 4 14 10 8 16 2 10zM12.5 4l5.5 6-5.5 6',
+  exportVideo: 'M3.5 11v5.5h13V11M10 12V3M6 7l4-4 4 4',
+  titles: 'M3.5 7V4h13v3M10 4v12M7 16h6',
+  imageSearch: 'M8 14.5H2.5V4h13v4M3 12l4-4 2.5 2.5M11.5 7h.01M10 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0ZM15.3 15.3l2.2 2.2',
+  imageMotion: 'M2.5 7h2m-3 3h3m-2 3h2M8 4.5h8.5q1 0 1 1v9q0 1 -1 1h-8.5q-1 0 -1 -1v-9q0 -1 1 -1ZM7 14l4-4 2.5 2.5 1.5-1.5 2.5 2.5M14 8h.01',
+  captions: 'M4.0 4h12.0q1.5 0 1.5 1.5v9.0q0 1.5 -1.5 1.5h-12.0q-1.5 0 -1.5 -1.5v-9.0q0 -1.5 1.5 -1.5ZM5.5 9.5h2m3 0h4M5.5 12.5h5m2.5 0h1.5',
+  voiceSample: 'M3 8.5v3M6.5 5v10M10 2.5v15M13.5 6v8M17 8.5v3',
+  landscape: 'M3.8 5.5h12.4q1.3 0 1.3 1.3v6.4q0 1.3 -1.3 1.3h-12.4q-1.3 0 -1.3 -1.3v-6.4q0 -1.3 1.3 -1.3Z',
+  vertical: 'M6.8 2.5h6.4q1.3 0 1.3 1.3v12.4q0 1.3 -1.3 1.3h-6.4q-1.3 0 -1.3 -1.3v-12.4q0 -1.3 1.3 -1.3Z',
   home: 'M3 9.2 10 3.5l7 5.7M5 8v8.5h10V8M8.2 16.5v-5h3.6v5',
   plus: 'M10 4v12M4 10h12',
   folder: 'M3 5.5h5l1.6 2H17v8.5H3z',
@@ -49,14 +63,24 @@ export const Field: React.FC<{label: string; hint?: string; children: React.Reac
   </label>
 );
 
+const optionIcons = new Map<string, IconName>([
+  ['16:9', 'landscape'], ['9:16', 'vertical'], ['t1', 'animate'], ['t2', 'list'],
+  ['t3', 'titles'], ['t4a', 'imageSearch'], ['t4b', 'imageMotion'], ['t5', 'voiceSample'], ['head', 'talkingHead'],
+]);
+
 /** A row of pills where one or several can be on. */
 export const Pills: React.FC<{label: string; options: {id: string; label: string}[]; on: string[]; toggle: (id: string) => void}> = ({label, options, on, toggle}) => (
   <div className="field" role="group" aria-label={label}>
     <span className="field-label">{label}</span>
     <div className="pills">
-      {options.map((o) => (
-        <button key={o.id} type="button" className={`pill ${on.includes(o.id) ? 'on' : ''}`} aria-pressed={on.includes(o.id)} onClick={() => toggle(o.id)}>{o.label}</button>
-      ))}
+      {options.map((o) => {
+        const icon = optionIcons.get(o.id);
+        return (
+          <button key={o.id} type="button" aria-pressed={on.includes(o.id)} className={on.includes(o.id) ? 'pill on' : 'pill'} onClick={() => toggle(o.id)}>
+            {icon && <Icon name={icon} size={16} />}{o.label}
+          </button>
+        );
+      })}
     </div>
   </div>
 );

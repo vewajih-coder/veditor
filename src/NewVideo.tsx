@@ -4,6 +4,12 @@ import {useApp} from './App';
 import {LookSelect, VoiceSelect} from './ProjectView';
 import {Button, Dialog, Field, Pills} from './ui';
 
+import topic from './assets/veditor/topic.svg';
+import script from './assets/veditor/script.svg';
+import footage from './assets/veditor/footage.svg';
+
+const modeArt = new Map([['topic', topic], ['script', script], ['footage', footage]]);
+
 export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
   const {found, openProject, attempt} = useApp();
   const [name, setName] = useState('');
@@ -35,6 +41,7 @@ export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
           <div className="choices">
             {modes.map((m) => (
               <button key={m.id} type="button" aria-pressed={mode === m.id} className={`choice ${mode === m.id ? 'on' : ''}`} onClick={() => setMode(m.id)}>
+                {modeArt.has(m.id) && <img src={modeArt.get(m.id)} alt="" />}
                 <b>{m.label}</b>
                 <span>{m.about}</span>
               </button>

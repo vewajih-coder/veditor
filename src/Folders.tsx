@@ -1,6 +1,6 @@
 import {open as pick} from '@tauri-apps/plugin-dialog';
 import React, {useState} from 'react';
-import mark from '../src-tauri/icons/128x128.png';
+import mark from './assets/veditor/logo.svg';
 import {call, type Settings} from './api';
 import {useApp} from './App';
 import {Button, Dialog, Panel, Row} from './ui';
