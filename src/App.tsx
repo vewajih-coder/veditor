@@ -1,0 +1,221 @@
+import {listen} from '@tauri-apps/api/event';
+import {getCurrentWindow} from '@tauri-apps/api/window';
+import React, {createContext, useCallback, useContext, useEffect, useRef, useState} from 'react';
+import mark from '../src-tauri/icons/128x128.png';
+import {call, modeOf, stageOf, type Entry, type Found, type Job, type Settings} from './api';
+import {Welcome} from './Folders';
+import {Home} from './Home';
+import {Looks, Media, Voices} from './Library';
+import {NewVideo} from './NewVideo';
+import {Projects} from './Projects';
+import {ProjectView} from './ProjectView';
+import {Queue} from './Queue';
+import {SettingsView} from './SettingsView';
+import {SystemCheck} from './SystemCheck';
+import {Bar, Button, Confirm, Icon, type IconName} from './ui';
+
+const PAGES = {
+  home: ['Home', 'home'],
+  projects: ['Projects', 'folder'],
+  looks: ['Looks', 'palette'],
+  voices: ['Voices', 'mic'],
+  media: ['Media', 'film'],
+  check: ['System check', 'pulse'],
+  settings: ['Settings', 'gear'],
+} as const satisfies Record<string, readonly [string, IconName]>;
+export type Page = keyof typeof PAGES;
+
+type Ctx = {
+  found: Found;
+  change: (s: Partial<Settings>) => Promise<boolean>;
+  setFound: (f: Found) => void;
+  jobs: Job[];
+  /** `pick` is the item to show first, such as a look or a project. */
+  go: (p: Page, pick?: string) => void;
+  pick?: string;
+  newVideo: () => void;
+  showTasks: () => void;
+  openProject: (path: string) => Promise<void>;
+  /** Run something that may fail, and say so on screen when it does. */
+  attempt: <T>(work: () => Promise<T>) => Promise<T | undefined>;
+  say: (text: string) => void;
+};
+const AppCtx = createContext<Ctx>(null as unknown as Ctx);
+export const useApp = () => useContext(AppCtx);
+
+const TitleBar: React.FC<{page: string}> = ({page}) => {
+  const w = getCurrentWindow();
+  return (
+    <div className="titlebar" data-tauri-drag-region>
+      <span data-tauri-drag-region><img src={mark} alt="" />VEditor<em>- {page}</em></span>
+      <div>
+        <button type="button" aria-label="Minimise" onClick={() => void w.minimize()}><svg viewBox="0 0 10 10"><path d="M0 5h10" /></svg></button>
+        <button type="button" aria-label="Maximise" onClick={() => void w.toggleMaximize()}><svg viewBox="0 0 10 10"><path d="M.5.5h9v9h-9z" /></svg></button>
+        <button type="button" aria-label="Close" className="close" onClick={() => void w.close()}><svg viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10" /></svg></button>
+      </div>
+    </div>
+  );
+};
+
+export const App: React.FC = () => {
+  const [found, setFound] = useState<Found>();
+  const [jobs, setJobs] = useState<Job[]>([]);
+  const [page, setPage] = useState<Page>('home');
+  const [pick, setPick] = useState<string>();
+  const [entry, setEntry] = useState<Entry>();
+  const [stage, setStage] = useState('brief');
+  const [unfolded, setUnfolded] = useState(true);
+  const [toast, setToast] = useState<{text: string; bad: boolean}>();
+  const [open, setOpen] = useState<'new' | 'tasks' | 'quit'>();
+  // Typed changes to the open project are saved before anything else is shown.
+  const leave = useRef<() => Promise<boolean>>(async () => true);
+
+  const say = useCallback((text: string) => setToast({text, bad: false}), []);
+  const attempt = useCallback(async <T,>(work: () => Promise<T>) => {
+    try {
+      return await work();
+    } catch (e) {
+      setToast({text: String(e), bad: true});
+      return undefined;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(undefined), toast.bad ? 9000 : 3500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    const merge = (j: Job) => setJobs((all) => (all.some((x) => x.id === j.id) ? all.map((x) => (x.id === j.id ? j : x)) : [...all, j]));
+    const stops = [listen<Job>('job', (e) => merge(e.payload)), listen('ask-quit', () => setOpen('quit'))];
+    void attempt(async () => {
+      const f = await call.settings();
+      setFound(f);
+      setJobs(await call.jobs());
+      if (!f.settings.checkedOnce) setPage('check');
+    });
+    return () => stops.forEach((s) => void s.then((off) => off()));
+  }, [attempt]);
+
+  const go = async (p: Page, item?: string) => {
+    if (!(await leave.current())) return;
+    setEntry(undefined);
+    setPick(item);
+    setPage(p);
+  };
+  const openProject = async (path: string) => {
+    if (!(await leave.current())) return;
+    const e = await attempt(() => call.open(path));
+    if (!e) return;
+    setEntry(e);
+    setPage('projects');
+    setUnfolded(true);
+    setStage(e.project.stage);
+  };
+  const change = async (s: Partial<Settings>) => {
+    const f = await attempt(() => call.saveSettings({...found!.settings, ...s}));
+    if (f) setFound(f);
+    return !!f;
+  };
+
+  if (!found) return <><TitleBar page="Starting" /><div className="starting">{toast?.text}</div></>;
+
+  if (!found.settings.projectsDir) {
+    return (
+      <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), newVideo: () => {}, showTasks: () => {}, openProject, attempt, say}}>
+        <TitleBar page="Welcome" />
+        <Welcome problem={toast?.bad ? toast.text : undefined} />
+      </AppCtx.Provider>
+    );
+  }
+
+  const running = jobs.find((j) => j.status === 'running');
+  const waiting = jobs.filter((j) => j.status === 'queued').length;
+  const small = found.settings.sidebarCollapsed;
+  const mode = entry && modeOf(entry.project.mode);
+  const reached = entry && mode ? mode.stages.indexOf(entry.project.stage) : -1;
+
+  const nav = (p: Page) => {
+    const [label, icon] = PAGES[p];
+    const on = page === p && !entry;
+    return (
+      <button type="button" className={`nav ${on ? 'on' : ''}`} title={small ? label : undefined} aria-label={label} aria-current={on ? 'page' : undefined} onClick={() => void go(p)}>
+        <Icon name={icon} /><span className="nav-label">{label}</span>
+      </button>
+    );
+  };
+  return (
+    <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), pick, newVideo: () => setOpen('new'), showTasks: () => setOpen('tasks'), openProject, attempt, say}}>
+      <TitleBar page={entry ? entry.project.name : PAGES[page][0]} />
+      <div className={`shell ${small ? 'small' : ''}`}>
+        <aside>
+          <div className="brand">
+            <img src={mark} alt="" />
+            <span className="nav-label"><b>VEditor</b><span className="hint">v{found.version}</span></span>
+            <button type="button" className="icon-btn" aria-label={small ? 'Widen the sidebar' : 'Shrink the sidebar'} aria-expanded={!small} onClick={() => void change({sidebarCollapsed: !small})}><Icon name="menu" /></button>
+          </div>
+          <nav aria-label="App">
+            <h3>Create</h3>
+            {nav('home')}
+            <button type="button" className="nav" title={small ? 'New video' : undefined} aria-label="New video" onClick={() => setOpen('new')}><Icon name="plus" /><span className="nav-label">New video</span></button>
+            <div className="nav-fold">
+              {nav('projects')}
+              {entry && !small && <button type="button" className={`icon-btn fold ${unfolded ? 'open' : ''}`} aria-label="Stages of the open project" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}><Icon name="down" size={16} /></button>}
+            </div>
+            {entry && mode && unfolded && !small && (
+              <ol className="rail" aria-label={`Stages of ${entry.project.name}`}>
+                {mode.stages.map((id, i) => (
+                  <li key={id} className={i < reached ? 'past' : i === reached ? 'now' : ''}>
+                    <button type="button" className={`nav ${stage === id ? 'on' : ''}`} aria-current={stage === id ? 'step' : undefined} onClick={() => setStage(id)}>{stageOf(id).label}</button>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <h3>Library</h3>
+            {nav('looks')}
+            {nav('voices')}
+            {nav('media')}
+            <h3 className="more">More</h3>
+            {nav('check')}
+            {nav('settings')}
+          </nav>
+          <button type="button" className={`tasks ${running ? 'busy' : ''}`} title={small ? 'Tasks' : undefined} aria-label="Tasks" onClick={() => setOpen('tasks')}>
+            <Icon name="clock" />
+            <span className="nav-label">
+              <span>{running ? running.title : 'Tasks'}</span>
+              <span className="hint">{running ? `${Math.round(running.progress * 100)}%${waiting ? `, ${waiting} waiting` : ''}` : 'Nothing running'}</span>
+            </span>
+            {running && <Bar value={running.progress} label={running.title} />}
+          </button>
+          <div className="utility">
+            <button type="button" className="icon-btn" title="Show the projects folder" aria-label="Show the projects folder" onClick={() => void attempt(() => call.reveal(found.settings.projectsDir))}><Icon name="folder" /></button>
+            <button type="button" className="icon-btn" title="Show logs and app data" aria-label="Show logs and app data" onClick={() => void attempt(() => call.reveal(found.home))}><Icon name="list" /></button>
+            <button type="button" className="icon-btn end" title="Quit" aria-label="Quit" onClick={() => (running || waiting ? setOpen('quit') : void leave.current().then((ok) => { if (ok) void call.quit(); }))}><Icon name="power" /></button>
+          </div>
+        </aside>
+        <main key={entry?.path ?? page}>
+          {entry ? <ProjectView entry={entry} setEntry={setEntry} stage={stage} leave={leave} />
+            : page === 'home' ? <Home />
+            : page === 'projects' ? <Projects />
+            : page === 'looks' ? <Looks />
+            : page === 'voices' ? <Voices />
+            : page === 'media' ? <Media />
+            : page === 'check' ? <SystemCheck />
+            : <SettingsView />}
+        </main>
+      </div>
+      {open === 'new' && <NewVideo close={() => setOpen(undefined)} />}
+      {open === 'tasks' && <Queue setJobs={setJobs} close={() => setOpen(undefined)} />}
+      {open === 'quit' && <Confirm title="Quit while it is working?" text="The running task stops and anything waiting is dropped. Finished files stay." yes="Stop and quit" no="Keep working" onYes={() => void call.quit()} close={() => setOpen(undefined)} />}
+      <div className="toasts" role="status">
+        {toast && (
+          <div className={`toast ${toast.bad ? 'bad' : ''}`}>
+            <span>{toast.text}</span>
+            <Button look="quiet" onClick={() => setToast(undefined)}>Close</Button>
+          </div>
+        )}
+      </div>
+    </AppCtx.Provider>
+  );
+};

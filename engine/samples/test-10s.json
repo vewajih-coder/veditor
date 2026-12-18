@@ -1,0 +1,64 @@
+{
+  "title": "Ten second test",
+  "theme": "amber-night",
+  "seconds": 10,
+  "lines": [
+    "This is V Editor.",
+    "Voice, graphics and render, all on your laptop.",
+    "If you can hear this, it works."
+  ],
+  "overlays": [
+    {
+      "type": "TitleCard",
+      "from": 0,
+      "to": 0,
+      "props": {
+        "kicker": "System check",
+        "title": "VEditor is ready",
+        "accent": "ready"
+      }
+    },
+    {
+      "type": "FlowDiagram",
+      "from": 1,
+      "to": 1,
+      "props": {
+        "from": "Script",
+        "to": "Video",
+        "boxLabel": "Your laptop",
+        "chips": [
+          {
+            "text": "Voice",
+            "at": 0.3
+          },
+          {
+            "text": "Graphics",
+            "at": 0.9
+          },
+          {
+            "text": "Render",
+            "at": 1.5
+          }
+        ]
+      }
+    },
+    {
+      "type": "Checklist",
+      "from": 2,
+      "to": 2,
+      "props": {
+        "header": "Working",
+        "items": [
+          {
+            "text": "Picture",
+            "at": 0.4
+          },
+          {
+            "text": "Sound",
+            "at": 1.0
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+{
+  "title": "Why the kettle goes quiet",
+  "theme": "amber-night",
+  "seconds": 30,
+  "lines": [
+    "A kettle is loudest just before it boils, then it goes quiet.",
+    "Three things happen first.",
+    "First, the metal base gets hotter than the water.",
+    "Steam bubbles rise into cooler water and collapse.",
+    "Each one clicks, and thousands roar.",
+    "Then all of the water reaches one hundred degrees.",
+    "Now the bubbles reach the top, and the clicking stops.",
+    "The quiet means it is ready."
+  ],
+  "overlays": [
+    {
+      "type": "TitleCard",
+      "from": 0,
+      "to": 0,
+      "props": {
+        "kicker": "Sample project",
+        "title": "Why the Kettle Goes Quiet",
+        "accent": "Quiet"
+      }
+    },
+    {
+      "type": "AgendaList",
+      "from": 1,
+      "to": 1,
+      "props": {
+        "title": "Three steps",
+        "items": [
+          "The base heats first",
+          "Bubbles collapse",
+          "The water catches up"
+        ]
+      }
+    },
+    {
+      "type": "BarCompare",
+      "from": 2,
+      "to": 2,
+      "props": {
+        "title": "Which part is hotter",
+        "bars": [
+          {
+            "label": "Water above",
+            "value": 70,
+            "color": "info"
+          },
+          {
+            "label": "Metal base",
+            "value": 110
+          }
+        ],
+        "unit": "°C"
+      }
+    },
+    {
+      "type": "FlowDiagram",
+      "from": 3,
+      "to": 3,
+      "props": {
+        "from": "Bubble",
+        "to": "Collapse",
+        "boxLabel": "Cooler water",
+        "chips": [
+          {
+            "text": "Rises",
+            "at": 0.6
+          },
+          {
+            "text": "Cools",
+            "at": 1.4
+          }
+        ]
+      }
+    },
+    {
+      "type": "CountingGrid",
+      "from": 4,
+      "to": 4,
+      "props": {
+        "total": 60,
+        "filled": 60,
+        "columns": 12,
+        "label": "clicks become a roar"
+      }
+    },
+    {
+      "type": "BigStat",
+      "from": 5,
+      "to": 5,
+      "props": {
+        "value": 100,
+        "suffix": "°C",
+        "label": "the whole kettle, not just the base",
+        "position": "center"
+      }
+    },
+    {
+      "type": "QuoteHighlight",
+      "from": 6,
+      "to": 7,
+      "props": {
+        "before": "The bubbles reach the top, so ",
+        "highlight": "the clicking stops",
+        "after": ""
+      }
+    }
+  ]
+}

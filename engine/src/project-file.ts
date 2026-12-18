@@ -1,0 +1,36 @@
+// Fields the next phases add to a project's project.json. The app already keeps fields it does not know, so a project
+// made today opens unchanged later.
+
+/** Something he gives Claude to read first when it researches and writes. Claude's own web research comes after. */
+export type Source = {
+  /** link: a web page, or a YouTube or other video. file: PDF, document, text, transcript. */
+  kind: 'link' | 'file' | 'image' | 'video' | 'folder';
+  /** The URL, or a path on this PC. Files are read where they are, never moved or changed. */
+  at: string;
+  note?: string;
+};
+
+/** A note made in the preview. Pausing fills in the time and the scene by itself. */
+export type PreviewNote = {
+  id: string;
+  at: number; // seconds
+  scene: string;
+  track: string;
+  text: string;
+  state: 'open' | 'sent' | 'applied' | 'undone';
+  /** The version this note led to. */
+  version?: number;
+};
+
+/** Every version is kept, so any approved one can be exported, not only the newest. */
+export type Version = {
+  number: number;
+  created: number;
+  /** The git snapshot inside the project. */
+  snapshot: string;
+  approved: boolean;
+  /** Finished files by format, once exported: renders/v<number>/... */
+  files: Partial<Record<'16:9' | '9:16', string>>;
+};
+
+export type LaterFields = {sources?: Source[]; previewNotes?: PreviewNote[]; versions?: Version[]};

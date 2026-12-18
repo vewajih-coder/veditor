@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0706"/><stop offset=".35" stop-color="#35140a"/><stop offset=".62" stop-color="#a8400b"/><stop offset=".8" stop-color="#ff7a00"/><stop offset="1" stop-color="#ffb05c"/>
+    </linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffd9a8" stop-opacity=".95"/><stop offset=".3" stop-color="#ff9a3d" stop-opacity=".55"/><stop offset="1" stop-color="#ff7a00" stop-opacity="0"/></radialGradient>
+    <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a2e0c"/><stop offset="1" stop-color="#c9560c"/></linearGradient>
+    <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#35150a"/><stop offset="1" stop-color="#6b2a0b"/></linearGradient>
+    <linearGradient id="near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120a07"/><stop offset="1" stop-color="#050505"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="1060" cy="520" r="520" fill="url(#glow)"/>
+  <circle cx="1060" cy="520" r="118" fill="#ffe6c4"/>
+  <!-- a bar chart seen as a skyline, three layers deep -->
+  <g fill="url(#far)" filter="url(#soft)">
+    <rect x="300" y="600" width="70" height="300" rx="12"/><rect x="388" y="560" width="70" height="340" rx="12"/><rect x="476" y="585" width="70" height="315" rx="12"/><rect x="564" y="520" width="70" height="380" rx="12"/><rect x="652" y="545" width="70" height="355" rx="12"/><rect x="740" y="480" width="70" height="420" rx="12"/><rect x="828" y="510" width="70" height="390" rx="12"/><rect x="916" y="560" width="70" height="340" rx="12"/><rect x="1130" y="540" width="70" height="360" rx="12"/><rect x="1218" y="470" width="70" height="430" rx="12"/><rect x="1306" y="500" width="70" height="400" rx="12"/><rect x="1394" y="420" width="70" height="480" rx="12"/><rect x="1482" y="455" width="70" height="445" rx="12"/>
+  </g>
+  <g fill="url(#mid)">
+    <rect x="180" y="700" width="104" height="200" rx="16"/><rect x="306" y="660" width="104" height="240" rx="16"/><rect x="432" y="690" width="104" height="210" rx="16"/><rect x="558" y="620" width="104" height="280" rx="16"/><rect x="684" y="650" width="104" height="250" rx="16"/><rect x="810" y="585" width="104" height="315" rx="16"/><rect x="1188" y="600" width="104" height="300" rx="16"/><rect x="1314" y="520" width="104" height="380" rx="16"/><rect x="1440" y="440" width="104" height="460" rx="16"/>
+  </g>
+  <path d="M232 690 358 648 484 678 610 606 736 638 862 572 1060 520 1240 586 1366 506 1492 424" fill="none" stroke="#ffe6c4" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+  <g fill="#fff6ea"><circle cx="232" cy="690" r="9"/><circle cx="610" cy="606" r="9"/><circle cx="862" cy="572" r="9"/><circle cx="1240" cy="586" r="9"/><circle cx="1492" cy="424" r="12"/></g>
+  <path d="M0 800C260 742 420 816 700 786S1180 720 1600 792V900H0Z" fill="url(#near)"/>
+</svg>

@@ -1,0 +1,79 @@
+"""Word-level transcription with faster-whisper (local, free, runs on an NVIDIA GPU)."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+LAST_DEVICE: str | None = None  # "cuda" or "cpu", set by transcribe()
+
+
+def transcribe(media: str, model: str = "large-v3", language: str | None = None) -> list[dict]:
+    """Return [{"word", "start", "end"}] in seconds for the whole file."""
+    from faster_whisper import WhisperModel  # imported here so other steps work without it
+
+    global LAST_DEVICE
+    _add_cuda_dlls()
+    for device, compute in (("cuda", "float16"), ("cpu", "int8")):
+        try:
+            wm = WhisperModel(model, device=device, compute_type=compute)
+            segments, _ = wm.transcribe(media, word_timestamps=True, language=language, vad_filter=False)
+            words = []
+            for seg in segments:  # decoding happens here, so a missing CUDA library fails here too
+                for w in seg.words or []:
+                    words.append({"word": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3)})
+            LAST_DEVICE = device
+            return words
+        except Exception as e:  # no GPU or missing CUDA libraries: slower but works
+            if device == "cpu":
+                raise
+            print(f"  Whisper on GPU failed ({type(e).__name__}: {str(e)[:120]}); using CPU")
+    return []
+
+
+def _add_cuda_dlls() -> None:
+    """On Windows, let CTranslate2 find the cuBLAS/cuDNN DLLs that ship with the CUDA PyTorch wheel."""
+    import os
+    import sys
+
+    if sys.platform != "win32":
+        return
+    try:
+        import torch
+
+        lib = Path(torch.__file__).parent / "lib"
+        if lib.is_dir():
+            os.add_dll_directory(str(lib))
+            os.environ["PATH"] = str(lib) + os.pathsep + os.environ.get("PATH", "")
+    except Exception:
+        pass
+
+
+def sentences(words: list[dict], max_gap: float = 0.7) -> list[dict]:
+    """Group words into sentences on punctuation or long pauses."""
+    out, cur = [], []
+    for i, w in enumerate(words):
+        cur.append(w)
+        nxt = words[i + 1] if i + 1 < len(words) else None
+        end = w["word"].endswith((".", "?", "!")) or (nxt and nxt["start"] - w["end"] > max_gap)
+        if end or not nxt:
+            out.append({"text": " ".join(x["word"] for x in cur), "start": cur[0]["start"], "end": cur[-1]["end"], "words": cur})
+            cur = []
+    return out
+
+
+def to_srt(words: list[dict], per_line: int = 1) -> str:
+    """Word-level SRT (the format Futurepedia feeds his graphics tool)."""
+    def ts(t: float) -> str:
+        h, r = divmod(t, 3600)
+        m, s = divmod(r, 60)
+        return f"{int(h):02}:{int(m):02}:{int(s):02},{int((s % 1) * 1000):03}"
+
+    blocks = []
+    for i in range(0, len(words), per_line):
+        g = words[i : i + per_line]
+        blocks.append(f"{len(blocks) + 1}\n{ts(g[0]['start'])} --> {ts(g[-1]['end'])}\n{' '.join(w['word'] for w in g)}\n")
+    return "\n".join(blocks)
+
+
+def save(words: list[dict], path: Path) -> None:
+    path.write_text(json.dumps(words, indent=1))

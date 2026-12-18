@@ -1,0 +1,12 @@
+"""How a background task talks to the app: one line starting with @@ followed by JSON."""
+from __future__ import annotations
+
+import json
+
+
+def step(progress: float, stage: str) -> None:
+    print("@@" + json.dumps({"progress": round(progress, 4), "stage": stage}), flush=True)
+
+
+def result(path) -> None:
+    print("@@" + json.dumps({"result": str(path)}), flush=True)

@@ -1,0 +1,25 @@
+{
+  "stages": [
+    {"id": "brief", "label": "Brief", "phase": 1, "about": "What the video is, its format, its look and its voice."},
+    {"id": "research", "label": "Research", "phase": 3, "gate": true, "about": "Claude researches the topic and hands you facts with their sources. You choose which ones the script may use."},
+    {"id": "script", "label": "Script", "phase": 3, "about": "The script, written only from the facts you approved. Edit any line, rewrite a section, or lock it."},
+    {"id": "cleanup", "label": "Talking head", "phase": 2, "about": "Takes the silences out of your footage. Hard cuts on the picture, Constant Power crossfades on the audio."},
+    {"id": "storyboard", "label": "Storyboard", "phase": 3, "gate": true, "about": "One card per scene, with a still in your look and the line spoken over it. Nothing is animated until you approve it."},
+    {"id": "animate", "label": "Animate and preview", "phase": 4, "gate": true, "about": "Watch every track before anything renders. Pin a note to a moment and only that scene changes."},
+    {"id": "export", "label": "Export", "phase": 6, "about": "The full video, any single track, captions, or a Premiere pack."}
+  ],
+  "tracks": [
+    {"id": "t1", "label": "T1 Animations"},
+    {"id": "t2", "label": "T2 Lists"},
+    {"id": "t3", "label": "T3 Titles"},
+    {"id": "t4a", "label": "T4a Image research"},
+    {"id": "t4b", "label": "T4b Image animations"},
+    {"id": "t5", "label": "T5 Voiceover"},
+    {"id": "head", "label": "Talking head"}
+  ],
+  "modes": [
+    {"id": "topic", "label": "Topic", "about": "Claude researches it and writes the script", "stages": ["brief", "research", "script", "storyboard", "animate", "export"], "tracks": ["t1", "t2", "t3", "t4a", "t4b", "t5"]},
+    {"id": "script", "label": "My script", "about": "You bring the words, with an optional fact-check", "stages": ["brief", "research", "script", "storyboard", "animate", "export"], "tracks": ["t1", "t2", "t3", "t4a", "t4b", "t5"]},
+    {"id": "footage", "label": "My footage", "about": "Your camera recording, cleaned up and animated", "stages": ["brief", "cleanup", "script", "storyboard", "animate", "export"], "tracks": ["head", "t1", "t2", "t3", "t4a", "t4b"]}
+  ]
+}

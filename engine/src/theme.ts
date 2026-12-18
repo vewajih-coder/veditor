@@ -1,0 +1,161 @@
+import {localThemes} from '../local/themes';
+import {autoEditorThemes} from '../local/themes-auto-editor';
+
+// A theme controls the whole look. Swap themes to give a topic its own identity.
+export type TitleStyle = 'tape' | 'bar' | 'underline' | 'plain' | 'frame';
+
+export type Theme = {
+  name: string;
+  colors: {
+    primary: string; // highlight / "after" / current value
+    negative: string; // "before" / bad
+    info: string; // illustrations, console, neutral callouts
+    alt: string; // a second series
+    text: string;
+    muted: string;
+    panel: string; // card background
+    scrim: string; // darkening behind overlays
+    background: string; // chapter cards / fallback background
+    tape: string; // title tape paper
+    tapeText: string;
+  };
+  fonts: {
+    display: string; // big numbers, titles
+    body: string; // quotes, card text
+    mono: string; // labels, sources, typewriter
+    title: string; // chapter / cold open titles
+    serif?: string; // italic accent words in layered type (TypeStack, captions "serif" variant)
+  };
+  /** Short-form (9:16) defaults: the client's approved caption look, saved with the brand. */
+  reel?: {
+    captionVariant?: 'caps' | 'serif' | 'native' | 'pill';
+    captionY?: number; // centre of the caption line, 0-1 of frame height (keep inside the safe zone)
+    captionSize?: number; // px at 1080x1920
+    captionMaxChars?: number; // words are grouped up to this many characters (SOP: 7)
+    emphasisColor?: string; // colour of emphasised caption words ('primary' or a hex)
+  };
+  titleStyle: TitleStyle;
+  motion: {
+    enterFrames: number; // default entry duration
+    exitFrames: number; // default exit fade
+    staggerFrames: number; // gap between related elements
+  };
+};
+
+export const themes: Record<string, Theme> = {
+  'amber-night': {
+    name: 'amber-night',
+    colors: {
+      primary: '#F5A623',
+      negative: '#FF4D4D',
+      info: '#5EC8F2',
+      alt: '#9BE15D',
+      text: '#F4F4F2',
+      muted: '#A3A3A8',
+      panel: 'rgba(16,17,22,0.82)',
+      scrim: 'rgba(0,0,0,0.35)',
+      background: '#0B0C10',
+      tape: '#D9D9D6',
+      tapeText: '#1B1C20',
+    },
+    fonts: {display: 'Barlow Condensed', body: 'Inter', mono: 'JetBrains Mono', title: 'Permanent Marker'},
+    titleStyle: 'tape',
+    motion: {enterFrames: 9, exitFrames: 3, staggerFrames: 6},
+  },
+  'mint-lab': {
+    name: 'mint-lab',
+    colors: {
+      primary: '#3DDC97',
+      negative: '#FF6B6B',
+      info: '#7AA2FF',
+      alt: '#FFD166',
+      text: '#EEF6F2',
+      muted: '#93A39B',
+      panel: 'rgba(8,20,16,0.82)',
+      scrim: 'rgba(0,10,6,0.38)',
+      background: '#07110D',
+      tape: '#3DDC97',
+      tapeText: '#062016',
+    },
+    fonts: {display: 'Space Grotesk', body: 'Inter', mono: 'IBM Plex Mono', title: 'Space Grotesk'},
+    titleStyle: 'bar',
+    motion: {enterFrames: 8, exitFrames: 3, staggerFrames: 5},
+  },
+  // Talking-head studio look: navy room, warm gold accents, framed titles.
+  'studio-gold': {
+    name: 'studio-gold',
+    colors: {
+      primary: '#F2A541',
+      negative: '#FF5C5C',
+      info: '#7FB2FF',
+      alt: '#5FD3A6',
+      text: '#F5F3EE',
+      muted: '#9AA3B5',
+      panel: 'rgba(14,20,36,0.86)',
+      scrim: 'rgba(4,8,18,0.55)',
+      background: '#0A1222',
+      tape: '#F2A541',
+      tapeText: '#0A1222',
+    },
+    fonts: {display: 'Inter', body: 'Inter', mono: 'JetBrains Mono', title: 'Inter'},
+    titleStyle: 'frame',
+    motion: {enterFrames: 8, exitFrames: 4, staggerFrames: 5},
+  },
+  // Warm dark look from the third talking-head reference: brown-black, coral accent, serif titles.
+  'warm-ink': {
+    name: 'warm-ink',
+    colors: {
+      primary: '#E8775A',
+      negative: '#D9534F',
+      info: '#8FB8DE',
+      alt: '#E9C46A',
+      text: '#F3EDE6',
+      muted: '#A89C92',
+      panel: 'rgba(32,24,20,0.88)',
+      scrim: 'rgba(10,6,4,0.5)',
+      background: '#17110E',
+      tape: '#E8775A',
+      tapeText: '#17110E',
+    },
+    fonts: {display: 'Inter', body: 'Inter', mono: 'JetBrains Mono', title: 'Playfair Display'},
+    titleStyle: 'frame',
+    motion: {enterFrames: 10, exitFrames: 4, staggerFrames: 6},
+  },
+  'paper-red': {
+    name: 'paper-red',
+    colors: {
+      primary: '#E63946',
+      negative: '#6C757D',
+      info: '#1D3557',
+      alt: '#2A9D8F',
+      text: '#FFFFFF',
+      muted: '#D6D6D6',
+      panel: 'rgba(20,20,20,0.85)',
+      scrim: 'rgba(0,0,0,0.3)',
+      background: '#121212',
+      tape: '#F1FAEE',
+      tapeText: '#E63946',
+    },
+    fonts: {display: 'Oswald', body: 'Inter', mono: 'IBM Plex Mono', title: 'Bebas Neue'},
+    titleStyle: 'underline',
+    motion: {enterFrames: 10, exitFrames: 3, staggerFrames: 7},
+  },
+  // Looks kept on this PC only (engine/local/themes.ts), such as a client's.
+  ...localThemes,
+  // The 12 looks from the Premiere Auto Editor (../presets), as "ae-<preset>" themes.
+  ...autoEditorThemes,
+};
+
+export const resolveTheme = (t: string | Partial<Theme> | undefined): Theme => {
+  if (!t) return themes['amber-night'];
+  if (typeof t === 'string') return themes[t] ?? themes['amber-night'];
+  const base = themes[t.name ?? 'amber-night'] ?? themes['amber-night'];
+  return {
+    ...base,
+    ...t,
+    colors: {...base.colors, ...(t.colors ?? {})},
+    fonts: {...base.fonts, ...(t.fonts ?? {})},
+    motion: {...base.motion, ...(t.motion ?? {})},
+    reel: {...(base.reel ?? {}), ...(t.reel ?? {})},
+  } as Theme;
+};

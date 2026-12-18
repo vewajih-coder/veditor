@@ -1,0 +1,212 @@
+//! Where the app keeps its own data, and the settings file.
+//!
+//! Only settings, logs and the window's own browser data live in `~/.veditor` (or `VEDITOR_HOME`). Everything the app
+//! makes goes into the projects folder he chose. Tools are found, never hardcoded:
+//! an empty path in the settings means "look for it".
+
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::{Path, PathBuf};
+
+pub const OWN: &str = "_VEditor";
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct WindowBox {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+    pub maximized: bool,
+}
+
+impl Default for WindowBox {
+    fn default() -> Self {
+        Self { x: i32::MIN, y: i32::MIN, width: 0, height: 0, maximized: false }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Settings {
+    /// The one folder the app works in. Empty until he chooses it on the first start.
+    pub projects_dir: String,
+    /// Empty: finished videos go into the project's own `renders` folder.
+    pub output_dir: String,
+    /// Empty: the Windows fonts folder.
+    pub fonts_dir: String,
+    /// Pictures, videos and inspiration to choose from. Read, never changed.
+    pub media_dir: String,
+    /// Empty: the Hugging Face folder other tools on this PC also use.
+    pub models_dir: String,
+    pub engine_dir: String,
+    pub python: String,
+    pub node: String,
+    pub claude: String,
+    pub default_look: String,
+    pub default_voice: String,
+    pub use_gpu: bool,
+    /// Projects opened from outside `projects_dir`.
+    pub other_projects: Vec<String>,
+    pub last_project: String,
+    pub checked_once: bool,
+    pub sidebar_collapsed: bool,
+    pub window: WindowBox,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            projects_dir: String::new(),
+            output_dir: String::new(),
+            fonts_dir: String::new(),
+            media_dir: String::new(),
+            models_dir: String::new(),
+            engine_dir: String::new(),
+            python: String::new(),
+            node: String::new(),
+            claude: String::new(),
+            default_look: "amber-night".into(),
+            default_voice: "am_michael".into(),
+            use_gpu: true,
+            other_projects: vec![],
+            last_project: String::new(),
+            checked_once: false,
+            sidebar_collapsed: false,
+            window: WindowBox::default(),
+        }
+    }
+}
+
+pub fn home() -> PathBuf {
+    match std::env::var_os("VEDITOR_HOME") {
+        Some(p) if !p.is_empty() => PathBuf::from(p),
+        _ => dirs::home_dir().unwrap_or_default().join(".veditor"),
+    }
+}
+
+/// Write a file so that a crash halfway leaves the old one in place.
+pub fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
+    let show = |e: std::io::Error| format!("Could not save {}: {e}", path.display());
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(show)?;
+    }
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    fs::write(&tmp, text).map_err(show)?;
+    fs::rename(&tmp, path).map_err(show)
+}
+
+pub fn load(dir: &Path) -> Settings {
+    let path = dir.join("settings.json");
+    let Ok(text) = fs::read_to_string(&path) else { return Settings::default() };
+    serde_json::from_str(&text).unwrap_or_else(|e| {
+        // Keep the unreadable file so nothing typed into it is lost.
+        crate::log(&format!("settings.json could not be read ({e}); using defaults"));
+        let _ = fs::rename(&path, dir.join("settings.unreadable.json"));
+        Settings::default()
+    })
+}
+
+pub fn save(dir: &Path, s: &Settings) -> Result<(), String> {
+    write_atomic(&dir.join("settings.json"), &serde_json::to_string_pretty(s).map_err(|e| e.to_string())?)
+}
+
+/// Look for `rel` in the folder of the app and in each folder above it.
+fn find_upwards(rel: &str) -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    exe.ancestors().skip(1).map(|d| d.join(rel)).find(|p| p.exists())
+}
+
+pub fn on_path(name: &str) -> Option<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(name)).find(|p| p.is_file())
+}
+
+/// Offered on the first start.
+pub fn suggested_projects() -> PathBuf {
+    dirs::video_dir().or_else(dirs::home_dir).unwrap_or_default().join("VEditor")
+}
+
+impl Settings {
+    pub fn projects(&self) -> Result<PathBuf, String> {
+        match self.projects_dir.as_str() {
+            "" => Err("Choose your projects folder first, in Settings, Folders.".into()),
+            p => Ok(PathBuf::from(p)),
+        }
+    }
+
+    /// The app's own corner of the projects folder: test video, voices, looks, temporary render files.
+    pub fn own(&self) -> Result<PathBuf, String> {
+        Ok(self.projects()?.join(OWN))
+    }
+
+    pub fn fonts(&self) -> PathBuf {
+        match self.fonts_dir.as_str() {
+            "" => PathBuf::from(std::env::var_os("WINDIR").unwrap_or("C:\\Windows".into())).join("Fonts"),
+            p => PathBuf::from(p),
+        }
+    }
+
+    /// What Hugging Face calls HF_HOME; the models are in its `hub` folder.
+    pub fn models(&self) -> PathBuf {
+        if !self.models_dir.is_empty() {
+            return PathBuf::from(&self.models_dir);
+        }
+        std::env::var_os("HF_HOME").map(PathBuf::from).unwrap_or_else(|| dirs::home_dir().unwrap_or_default().join(".cache/huggingface"))
+    }
+
+    pub fn engine(&self) -> Option<PathBuf> {
+        if !self.engine_dir.is_empty() {
+            return Some(PathBuf::from(&self.engine_dir));
+        }
+        find_upwards(r"engine\render.mjs").and_then(|p| p.parent().map(Path::to_path_buf))
+    }
+
+    pub fn python(&self) -> Option<PathBuf> {
+        if !self.python.is_empty() {
+            return Some(PathBuf::from(&self.python));
+        }
+        // The engine's own environment if it has one, else the one the existing explainer-studio folder already uses.
+        let own = self.engine().map(|e| e.join(r".venv\Scripts\python.exe")).filter(|p| p.is_file());
+        own.or_else(|| find_upwards(r"explainer-studio\pipeline\.venv\Scripts\python.exe"))
+    }
+
+    pub fn node(&self) -> Option<PathBuf> {
+        if !self.node.is_empty() {
+            return Some(PathBuf::from(&self.node));
+        }
+        on_path("node.exe")
+    }
+
+    pub fn claude(&self) -> Option<PathBuf> {
+        if !self.claude.is_empty() {
+            return Some(PathBuf::from(&self.claude));
+        }
+        on_path("claude.exe").or_else(|| dirs::home_dir().map(|h| h.join(".local/bin/claude.exe")).filter(|p| p.is_file()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn settings_round_trip_and_survive_missing_fields() {
+        let d = tempfile::tempdir().unwrap();
+        let s = Settings { default_look: "paper-red".into(), use_gpu: false, ..Default::default() };
+        save(d.path(), &s).unwrap();
+        assert_eq!(load(d.path()), s);
+        fs::write(d.path().join("settings.json"), r#"{"defaultLook":"mint-lab"}"#).unwrap();
+        let s = load(d.path());
+        assert_eq!(s.default_look, "mint-lab");
+        assert!(s.use_gpu);
+    }
+
+    #[test]
+    fn unreadable_settings_are_kept_aside() {
+        let d = tempfile::tempdir().unwrap();
+        fs::write(d.path().join("settings.json"), "{oops").unwrap();
+        assert_eq!(load(d.path()), Settings::default());
+        assert_eq!(fs::read_to_string(d.path().join("settings.unreadable.json")).unwrap(), "{oops");
+    }
+}

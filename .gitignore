@@ -1,0 +1,50 @@
+# installed or built
+node_modules/
+dist/
+target/
+src-tauri/gen/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.build/
+.cache/
+engine/out/
+
+# private to this PC
+engine/local/
+engine/public/fonts/
+*.otf
+*.ttf
+*.woff
+*.woff2
+.env
+.env.*
+*.log
+logs/
+.veditor/
+_VEditor/
+projects/
+models/
+*.safetensors
+*.pth
+*.pt
+*.onnx
+*.gguf
+
+# media
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+
+# stills of the looks: only the built-in ones
+src/assets/looks/*
+!src/assets/looks/amber-night.jpg
+!src/assets/looks/mint-lab.jpg
+!src/assets/looks/paper-red.jpg
+!src/assets/looks/studio-gold.jpg
+!src/assets/looks/warm-ink.jpg
