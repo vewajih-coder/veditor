@@ -126,9 +126,9 @@ pub fn on_path(name: &str) -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(name)).find(|p| p.is_file())
 }
 
-/// Offered on the first start.
+/// Offered on the first start: in the Documents folder of whoever is signed in, wherever Windows keeps it.
 pub fn suggested_projects() -> PathBuf {
-    dirs::video_dir().or_else(dirs::home_dir).unwrap_or_default().join("VEditor")
+    dirs::document_dir().or_else(dirs::home_dir).unwrap_or_default().join("VEditor").join("Projects")
 }
 
 impl Settings {
@@ -206,6 +206,12 @@ impl Settings {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn suggests_documents_of_the_signed_in_user() {
+        let p = suggested_projects();
+        assert!(p.is_absolute() && p.ends_with(r"VEditor\Projects") && p.starts_with(dirs::document_dir().unwrap()));
+    }
 
     #[test]
     fn settings_round_trip_and_survive_missing_fields() {

@@ -24,11 +24,12 @@ export const Welcome: React.FC<{problem?: string}> = ({problem}) => {
       <h1>Choose your projects folder</h1>
       <p className="soft">VEditor works inside this one folder. Every new video gets its own folder in it, with the research, script, images, sound and finished files. You can change it later in Settings.</p>
       {problem && <p className="problem" role="alert">{problem}</p>}
+      <p className="path-text">{found.suggestedProjects}</p>
+      {/\\OneDrive/i.test(found.suggestedProjects) && <p className="hint">Your Documents folder is in OneDrive, so videos kept there are uploaded and use your OneDrive space. Browse to a folder outside it to avoid that.</p>}
       <div className="actions left">
-        <Button look="main" className="big" disabled={busy} onClick={() => void chooseFolder('Projects folder').then(use)}>Choose a folder</Button>
-        <Button className="big" disabled={busy} onClick={() => void use(found.suggestedProjects)}>Use the suggested one</Button>
+        <Button look="main" className="big" disabled={busy} onClick={() => void use(found.suggestedProjects)}>Use this folder</Button>
+        <Button className="big" disabled={busy} onClick={() => void chooseFolder('Projects folder').then(use)}>Browse</Button>
       </div>
-      <p className="hint path-text">Suggested: {found.suggestedProjects}</p>
     </main>
   );
 };

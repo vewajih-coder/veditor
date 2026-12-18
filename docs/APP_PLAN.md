@@ -85,6 +85,25 @@ Nothing heavy runs, and nothing renders, until the stage before it is approved.
 - **Defaults.** Look, voice, subtitle style and image animation style each have "Ask me each time", which is the default (look and voice
   done in phase 1).
 
+- **Built-in looks can be changed too** (asked for later the same day, replaces "read-only" above). He edits the colours and fonts of a
+  built-in look in place. Every changed field has Restore, and so does the look as a whole. The original is never overwritten: the change is
+  kept beside it, and **Save as my own look** makes a named copy under **Custom looks**, a section of its own under Built-in looks.
+
+### Urdu text (asked for 2026-12-18, built in phase 3)
+
+Urdu on screen and in subtitles uses **Jameel Noori Nastaleeq** by default, right to left. The app looks for it among the installed fonts and
+in the fonts folder. When it is missing it says where to get it and has a button to pick the font file. The file is never put in git.
+Every release renders a sample line and compares it, because Nastaliq joins and stacks letters and needs taller lines than Latin text.
+
+### Video suggestions (asked for 2026-12-18, built in phase 5 with T4a)
+
+- **Suggestions are links only**: Pexels first, then Pixabay and other free-licence sites, each with a thumbnail, its source and its licence.
+  The app never downloads them by itself.
+- **Videos he already has**, in this project and in the media folder, are shown beside them.
+- **Drop zone and a Link videos button.** Before anything happens it says: "These files will be copied into this project's folder."
+- **Copy is the default.** "Move instead of copy" removes the file from where it was, such as Downloads, only after the copy is checked,
+  and asks first. Each file's original place and its link are written down.
+
 ### Research sources (asked for 2026-12-18, built in phase 3)
 
 In the Source step, for Topic and for My script: add links (web pages, YouTube and other videos), files (PDF, documents,
@@ -174,7 +193,7 @@ Premiere XML with Constant Power on the audio edits only. (The old pipeline's 6-
 
 Settings has a Folders section, each with a folder picker:
 
-- **Projects folder.** Required, chosen on the first start. The app works only inside it. Changing it later asks whether
+- **Projects folder.** Required, chosen on the first start, which suggests `VEditor\Projects` in the Documents folder of whoever is signed in. The app works only inside it. Changing it later asks whether
   to move the existing projects or leave them. A move never overwrites: a taken name gets a number, a project that is
   in use stays where it was and still opens, and across drives the copy is checked before the old one goes to the Recycle Bin.
 - **Exports folder.** Default: each project's own `renders` folder (phase 6).
