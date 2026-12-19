@@ -49,6 +49,10 @@ class Unreadable(RuntimeError):
     """It answered, but not in the form that was asked for."""
 
 
+class NoSuchOption(RuntimeError):
+    """This Claude Code is older than the restricted mode."""
+
+
 class Blocked(RuntimeError):
     """This provider can not work right now: not installed, signed out, or at its limit. The other one may."""
 
@@ -100,9 +104,17 @@ def ready(who: str) -> bool:
     return r.returncode == 0 and ('"loggedIn": true' in r.stdout if who == "claude" else "logged in" in (r.stdout + r.stderr).lower())
 
 
+_confined = True  # Claude Code's restricted mode: files only from the working folder
+
+
 def _ask_cli(system: str, user: str, **kw) -> str:
+    global _confined
     try:
         return _run_cli(system, user, MODEL, **kw)
+    except NoSuchOption:
+        # An older Claude Code. Reading outside the folder is refused there too, because nobody is there to allow it.
+        _confined = False
+        return _ask_cli(system, user, **kw)
     except RuntimeError as e:
         if "does not support this model" not in str(e):
             raise
@@ -140,6 +152,8 @@ def _run_cli(system: str, user: str, model: str, *, effort: str, max_tokens: int
         cmd = [exe, "-p", "--output-format", "stream-json", "--verbose", "--model", model, "--effort", effort,
                "--system-prompt-file", sp, "--no-session-persistence", "--setting-sources", "",
                "--strict-mcp-config", "--disable-slash-commands", "--tools", ",".join(tools)]
+        if _confined:
+            cmd.append("--restricted")
         if web:
             cmd += ["--allowedTools", "WebSearch,WebFetch"]  # Read needs no permission inside the working folder, and has none outside it
         env = {**os.environ, "CLAUDE_CODE_MAX_OUTPUT_TOKENS": str(max_tokens)}
@@ -162,6 +176,8 @@ def _run_cli(system: str, user: str, model: str, *, effort: str, max_tokens: int
                         on(what)
             errors.seek(0)
             wrong = errors.read() or "".join(other)
+    if out is None and _confined and "--restricted" in wrong and "unknown option" in wrong:
+        raise NoSuchOption(wrong)
     if out is None:
         raise problem(wrong, "claude", "Claude stopped without an answer. ")
     if out.get("is_error") or r.returncode != 0:

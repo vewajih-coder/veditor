@@ -32,6 +32,12 @@ def file_stamp(path: str) -> str:
     return f"{f.name} {f.stat().st_size} {int(f.stat().st_mtime)}" if f.is_file() else path
 
 
+def inside(root: Path, src) -> str:
+    """A linked file of this project, or nothing: a scene can not bring in any other file or an address."""
+    f = (root / str(src)).resolve()
+    return str(f) if f.is_relative_to(root.resolve()) and f.is_file() else ""
+
+
 def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out: Path, *, media_root: Path | None = None, span=(0.0, 1.0)) -> dict[str, dict[str, str]]:
     """Draw every scene that has no picture yet. Returns {scene id: {format: file name}}."""
     theme, palette = looks.saved(theme), looks.saved(palette or None)
@@ -43,8 +49,8 @@ def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out:
         for turn, s in enumerate(scenes):
             turn = s.get("turn", turn)
             props = json.loads(json.dumps(s["props"]))
-            if props.get("src") and media_root and not Path(props["src"]).is_absolute():
-                props["src"] = str(media_root / props["src"])
+            if props.get("src") and media_root:
+                props["src"] = inside(media_root, props["src"])
             said = s.get("text", "")
             long = max(1.0, s["end"] - s["start"])
             key = json.dumps([engine, theme, palette, subtitles, s["type"], props, file_stamp(props.get("src") or ""), said, round(long, 2), turn % 12], sort_keys=True)

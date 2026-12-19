@@ -422,7 +422,7 @@ EACH = {"items": ("text",), "bars": ("label", "value"), "points": ("value",), "s
 
 def usable(kind, props, types: set[str], lines: list[dict]) -> tuple[str, dict]:
     """The graphic as asked when it is complete, else the plain sentence, so one bad answer never leaves an empty scene."""
-    props = props if isinstance(props, dict) else {}
+    props = {k: v for k, v in props.items() if k != "src"} if isinstance(props, dict) else {}  # only he links files, never the answer
     ok = kind in types and all(props.get(k) not in (None, "", [], {}) for k in TYPES[kind]["needs"])
     if ok and kind in MANY:
         key, least, most = MANY[kind]
@@ -506,6 +506,8 @@ def redo(project: Path, name: str) -> None:
     for i, s in enumerate(b["scenes"]):
         new = by_first.get(s["lines"][0])
         if s.get("note", "").strip() and new:
+            if new["type"] == "image" and s["props"].get("src") and new["props"].get("search") == s["props"].get("search"):
+                new["props"] |= {k: s["props"][k] for k in ("src", "kind") if k in s["props"]}  # the same picture: the one he linked stays
             b["scenes"][i] = {**new, "id": s["id"], "lines": s["lines"], "text": s["text"], "start": s["start"], "end": s["end"], "asked": s["note"], "before": {k: s[k] for k in ("type", "props", "idea", "track")}}
     b["approved"] = None
     write(path(project, "board", name), b)
