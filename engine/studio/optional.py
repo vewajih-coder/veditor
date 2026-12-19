@@ -1,4 +1,4 @@
-"""Engines he can add in Settings > Optional engines. Each one lives alone in STUDIO_ENGINES/<id> with its own Python
+"""Engines he can add with one button. Each one lives alone in STUDIO_ENGINES/<id> with its own Python
 environment, packages and model, so it can not change the ones that already work. Deleting the folder removes it."""
 from __future__ import annotations
 
@@ -25,6 +25,14 @@ ENGINES = {
             ("Downloading PyTorch", ["pip", "torch", "--index-url", "https://download.pytorch.org/whl/cpu"]),
             ("Downloading Kokoro and its word list", ["pip", "kokoro==0.9.4", "soundfile", SPACY]),
             ("Downloading the voices", ["-c", GET.format(repo="hexgrad/Kokoro-82M", files=["config.json", "kokoro-v1_0.pth", *[f"voices/{v}.pt" for v in VOICES]])]),
+        ],
+    },
+    # Not asked through a worker: studio/words.py starts it with workers/align.py.
+    "whisperx": {
+        "steps": [
+            ("Downloading PyTorch", ["pip", "torch==2.8.0", "torchaudio==2.8.0", "--index-url", "https://download.pytorch.org/whl/{torch}"]),
+            ("Downloading WhisperX", ["pip", "whisperx==3.8.6"]),
+            ("Downloading the English timing model", ["-c", "import whisperx; whisperx.load_align_model(language_code='en', device='cpu')"]),
         ],
     },
     "whisper-small": {
@@ -61,7 +69,7 @@ def no_card() -> bool:
 def environment(d: Path, online: bool = False) -> dict:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("PYTHON", "PIP_", "HF_", "HUGGINGFACE", "VIRTUAL_ENV"))}
     return {**env, "HF_HOME": str(d / "hf"), "PIP_CACHE_DIR": str(d / "cache"), "PIP_NO_INPUT": "1", "PIP_CONFIG_FILE": "nul", "CUDA_VISIBLE_DEVICES": "-1",
-            "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "PYTHONNOUSERSITE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "0" if online else "1"}
+            "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "PYTHONNOUSERSITE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "0" if online else "1", "TORCH_HOME": str(d / "torch")}
 
 
 def size_of(d: Path) -> int:
@@ -101,11 +109,13 @@ def install(name: str, size_gb: float) -> None:
         for text, args in steps:
             label[0] = text
             if args[0] == "pip":
+                args = [a.replace("{torch}", "cpu" if no_card() else "cu128") for a in args]
                 args = ["-m", "pip", "install", "--disable-pip-version-check", "--progress-bar", "off", "--timeout", "30", "--retries", "8", *args[1:]]
             if subprocess.run([str(py), *args], env=env).returncode:
                 raise SystemExit(f"Stopped at: {text.lower()}. Check the internet connection and press Retry.")
-        label[0] = "Trying it out"
-        check(name, py, d)
+        if "worker" in ENGINES[name]:
+            label[0] = "Trying it out"
+            check(name, py, d)
         done = True
     finally:
         stop.set()

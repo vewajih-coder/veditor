@@ -74,7 +74,7 @@ const Finder: React.FC<{slot: Slot; name: string; camera?: () => void; found?: {
   const here = folder.filter((f) => f.kind === (slot.kind === 'video' ? 'video' : 'image')).slice(0, 12);
   return (
     <div className="finder">
-      <header><b>{name}{slot.src ? 'Linked' : slot.kind === 'video' ? 'Needs a clip' : 'Needs a picture'}: {slot.search}</b>{slot.src && camera && <Button look="quiet" icon="animate" disabled={busy} onClick={camera}>Camera</Button>}<Button look="quiet" icon="research" disabled={busy} onClick={look}>{found ? 'Look again' : 'Suggest free ones'}</Button></header>
+      <header><b>{name}{slot.src ? 'Linked' : slot.kind === 'video' ? 'Needs a clip' : 'Needs a picture'}: {slot.search}</b>{slot.src && camera && <Button look="quiet" icon="camera" disabled={busy} onClick={camera}>Camera</Button>}<Button look="quiet" icon="research" disabled={busy} onClick={look}>{found ? 'Look again' : 'Suggest free ones'}</Button></header>
       {slot.src && slot.size && <p className="hint">{slot.size[0]} x {slot.size[1]} pixels.{small(slot.size) ? ' That is small for a full frame, so it may look soft. A larger one is better.' : ''}</p>}
       {found && (
         <ul className="suggestions">
@@ -135,7 +135,7 @@ const PagePicker: React.FC<{slot: Slot; busy: boolean; take: (url: string, find:
       <header><b>{slot.src ? 'Picture of the page' : 'Needs a picture of the page'}</b></header>
       <Field label="Address"><input value={url} spellCheck={false} onChange={(e) => setUrl(e.target.value)} /></Field>
       <Field label="Words to mark" hint={slot.src && slot.find && !slot.found?.length ? 'These words were not found on the page. Copy them from the page itself.' : 'Exactly as they are on the page. The camera goes to them.'}><input value={find} maxLength={300} onChange={(e) => setFind(e.target.value)} /></Field>
-      <div className="toolbar"><Button icon="imageSearch" disabled={busy || !/^https?:\/\/\S+\.\S+/.test(url)} onClick={() => take(url, find)}>{slot.src ? 'Take it again' : 'Take the picture'}</Button><Button look="quiet" icon="folder" disabled={busy} onClick={pick}>Use my own screenshot</Button></div>
+      <div className="toolbar"><Button icon="webCapture" disabled={busy || !/^https?:\/\/\S+\.\S+/.test(url)} onClick={() => take(url, find)}>{slot.src ? 'Take it again' : 'Take the picture'}</Button><Button look="quiet" icon="folder" disabled={busy} onClick={pick}>Use my own screenshot</Button></div>
       <p className="hint">Opens the page on this PC, without signing in anywhere. Check that you may show it.</p>
     </div>
   );
@@ -150,7 +150,7 @@ const SceneCard: React.FC<{s: Scene; n: number; path: string; formats: string[];
   return (
     <li className={`scene ${approved ? 'ok' : ''}`} data-scene={s.id}>
       <div className={`scene-view ${on === '9:16' ? 'tall' : ''}`}>
-        {picture ? <img src={fileUrl(`${path}\\storyboard\\${picture}`, 0)} alt={`${TYPES.get(s.type)}: ${s.idea}`} loading="lazy" /> : <Icon name="storyboard" size={28} />}
+        {picture ? <img src={fileUrl(`${path}\\storyboard\\${picture}`, 0)} alt={`${TYPES.get(s.type)}: ${s.idea}`} loading="lazy" /> : <Icon name={s.type === 'wipe' ? 'compare' : 'storyboard'} size={28} />}
         {formats.length > 1 && <Segments label="Shape" options={formats} on={on} set={setShape} />}
       </div>
       <div className="scene-words">

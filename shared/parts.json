@@ -1,0 +1,25 @@
+{
+  "about": "Every row of System check. group: where it is listed. needed: false means VEditor works without it. installs: what the Install button does, in plain words. winget and npm: where to ask for the newest version. tested: kept at the version VEditor was tested with. The speech and voice engines take their size and licence from engines.json.",
+  "parts": [
+    {"id": "gpu", "name": "Graphics card", "group": "This PC", "needed": true, "what": "Runs Whisper and the voices fast", "installs": "Opens NVIDIA's driver page. The driver brings CUDA with it, so there is nothing else to add.", "from": "nvidia.com"},
+    {"id": "disk", "name": "Disk space", "group": "This PC", "needed": true, "what": "Room for renders and downloads"},
+    {"id": "webview2", "name": "WebView2", "group": "This PC", "needed": true, "what": "Draws this window", "winget": "Microsoft.EdgeWebView2Runtime", "keeps": "Windows keeps it up to date by itself."},
+    {"id": "fonts", "name": "Fonts", "group": "This PC", "needed": true, "what": "The letters in your videos", "installs": "Fonts of the built-in styles come with Remotion. Add your own in Settings, Folders."},
+
+    {"id": "node", "name": "Node.js", "group": "Tools", "needed": true, "what": "Runs the animation engine", "winget": "OpenJS.NodeJS.LTS", "sizeGb": 0.04, "installs": "The long-term version of Node.js, for the whole PC. Windows asks for permission.", "from": "nodejs.org, through winget", "licence": "MIT"},
+    {"id": "ffmpeg", "name": "FFmpeg", "group": "Tools", "needed": true, "what": "Cuts and joins video and audio", "winget": "Gyan.FFmpeg", "sizeGb": 0.25, "installs": "The full version of FFmpeg, for your Windows account.", "from": "gyan.dev builds, through winget", "licence": "GPL 3.0"},
+    {"id": "remotion", "name": "Remotion", "group": "Tools", "needed": true, "what": "Draws and renders the animations", "npm": "remotion", "tested": true, "sizeGb": 0.4, "installs": "Remotion and the other packages of the animation engine, inside VEditor's folder.", "from": "npmjs.com", "licence": "Remotion License: free for one person and small teams"},
+    {"id": "python", "name": "Python tools", "group": "Tools", "needed": true, "what": "Runs the voice and transcript tools", "tested": true, "sizeGb": 4, "installs": "Python 3.11 when it is missing, then PyTorch, Whisper and the voice packages, in a folder of VEditor's own. A Python you already have is not changed.", "from": "python.org, pytorch.org, pypi.org", "licence": "Open source, each package its own"},
+    {"id": "git", "name": "Git", "group": "Tools", "needed": false, "what": "Claude Code uses it. VEditor itself does not", "winget": "Git.Git", "sizeGb": 0.07, "installs": "Git for Windows. Windows asks for permission.", "from": "git-scm.com, through winget", "licence": "GPL 2.0"},
+
+    {"id": "claude", "name": "Claude Code", "group": "AI, one of the two is enough", "needed": false, "what": "Plans and writes, on your own login", "npm": "@anthropic-ai/claude-code", "sizeGb": 0.25, "installs": "Opens Anthropic's own installer in a window.", "from": "claude.ai"},
+    {"id": "codex", "name": "ChatGPT (Codex)", "group": "AI, one of the two is enough", "needed": false, "what": "Plans and writes, on your own login", "npm": "@openai/codex", "sizeGb": 0.15, "installs": "Opens OpenAI's own installer in a window.", "from": "chatgpt.com"},
+
+    {"id": "whisper", "name": "Whisper", "group": "Speech and voices", "needed": true, "what": "Turns speech into timed words", "installs": "The large model."},
+    {"id": "whisperx", "name": "WhisperX", "group": "Speech and voices", "needed": false, "what": "Tightens the word timings", "tested": true, "installs": "WhisperX with its own PyTorch, in a folder of its own."},
+    {"id": "kokoro", "name": "Kokoro", "group": "Speech and voices", "needed": true, "what": "The quick built-in voices", "installs": "The model and six voices."},
+    {"id": "qwen3", "name": "Qwen3-TTS", "group": "Speech and voices", "needed": false, "what": "Clones your own voice", "installs": "The voice cloning model."},
+    {"id": "kokoro-cpu", "name": "Kokoro (CPU)", "group": "Speech and voices", "needed": false, "what": "Built-in voices without the graphics card", "tested": true, "installs": "Kokoro for the processor, in a folder of its own."},
+    {"id": "whisper-small", "name": "Whisper small (CPU)", "group": "Speech and voices", "needed": false, "what": "Transcripts without the graphics card", "tested": true, "installs": "A small model for the processor, in a folder of its own."}
+  ]
+}

@@ -8,6 +8,7 @@ mod projects;
 mod settings;
 mod storage;
 mod story;
+mod tools;
 mod words;
 
 use checks::Check;
@@ -245,6 +246,7 @@ fn pipeline(s: &Settings, kind: &str, title: &str, lane: Lane, project: Option<S
     let mut env: Vec<(String, String)> = [("PYTHONUTF8", "1"), ("PYTHONUNBUFFERED", "1"), ("PYTHONDONTWRITEBYTECODE", "1"), ("PYTHONWARNINGS", "ignore")]
         .map(|(k, v)| (k.into(), v.into()))
         .into();
+    env.push(("PATH".into(), settings::path().to_string_lossy().into_owned()));
     env.push(("STUDIO_NODE".into(), node.to_string_lossy().into_owned()));
     // An AI is only ever reached through its own program, on his own login.
     env.push(("STUDIO_LLM".into(), "cli".into()));
@@ -679,30 +681,43 @@ fn recycle_transcript(st: State<App>, id: String) -> Res<()> {
     library::recycle(&st.settings().transcripts()?, &id)
 }
 
-/// What each Fix button does. Returns a job when there is something to wait for.
+/// Install, Update and Repair on System check. Returns a job when there is something to wait for.
 #[tauri::command(async)]
-fn fix(st: State<App>, id: String) -> Res<Option<Job>> {
+fn set_up(st: State<App>, id: String, how: String) -> Res<Option<Job>> {
     let s = st.settings();
-    let open = |url: &str| tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| e.to_string());
+    let unfinished: Vec<String> = st.queue.list().into_iter().filter(|j| j.finished.is_none()).map(|j| j.kind).collect();
+    let twice = |kind: &str| if unfinished.iter().any(|k| k == kind) { Err("That one is already on its way.".to_string()) } else { Ok(()) };
     match id.as_str() {
-        "gpu" => open("https://www.nvidia.com/en-us/drivers/")?,
-        "ffmpeg" => open("https://www.gyan.dev/ffmpeg/builds/")?,
-        "node" => open("https://nodejs.org/en/download")?,
-        "remotion" => {
-            let engine = s.engine().ok_or("Choose the engine folder in Settings.")?;
-            let node = s.node().ok_or("Node.js was not found.")?;
-            let npm = node.parent().map(|d| d.join("node_modules/npm/bin/npm-cli.js")).filter(|p| p.is_file()).ok_or("npm was not found next to Node.js.")?;
-            let args = vec![npm.to_string_lossy().into_owned(), "ci".into(), "--no-audit".into(), "--no-fund".into()];
-            let spec = Spec { kind: "install-remotion".into(), title: "Install Remotion".into(), lane: Lane::Light, project: None, program: node, args, cwd: engine, env: vec![] };
-            return Ok(Some(st.queue.add(spec)));
+        "gpu" => {
+            tauri_plugin_opener::open_url("https://www.nvidia.com/en-us/drivers/", None::<&str>).map_err(|e| e.to_string())?;
+            return Ok(None);
+        }
+        "claude" | "codex" if how != "update" => {
+            connect_provider(st, id, true)?;
+            return Ok(None);
         }
         "whisper" | "kokoro" | "qwen3" => {
-            can_run(&s, &id)?;
-            return Ok(Some(st.queue.add(pipeline(&s, "fetch-model", &format!("Install {id}"), Lane::Light, None, &["fetch-model", &id])?)));
+            let e = can_run(&s, &id)?;
+            if st.queue.list().iter().any(|j| j.finished.is_none() && j.kind == "fetch-model" && j.title.ends_with(&e.name)) {
+                return Err("That one is already on its way.".into());
+            }
+            return Ok(Some(st.queue.add(pipeline(&s, "fetch-model", &format!("Install {}", e.name), Lane::Light, None, &["fetch-model", &id])?)));
         }
-        _ => return Err("Change this one in Settings.".into()),
+        "whisperx" | "kokoro-cpu" | "whisper-small" => return install_engine(st, id).map(Some),
+        _ => {}
     }
-    Ok(None)
+    twice(&format!("tool-{id}"))?;
+    // A running task may be using the tool. Other installations just wait their turn.
+    if unfinished.iter().any(|k| !k.starts_with("tool-")) {
+        return Err("Wait until the running tasks are done, then try again.".into());
+    }
+    Ok(Some(st.queue.add(tools::task(&s, &id, &how, &st.home)?)))
+}
+
+/// Asks the maker for the newest version. Only his click gets here.
+#[tauri::command(async)]
+fn newest(st: State<App>, id: String, current: String) -> Res<tools::Newest> {
+    tools::newest(&id, &current, &st.settings())
 }
 
 fn can_run(s: &Settings, id: &str) -> Res<engines::Info> {
@@ -725,7 +740,7 @@ fn list_engines(st: State<App>, only: Option<Vec<String>>) -> engines::Report {
 fn install_engine(st: State<App>, id: String) -> Res<Job> {
     let s = st.settings();
     let e = can_run(&s, &id)?;
-    if !e.optional {
+    if !e.optional && id != "whisperx" {
         return Err("That engine is not an optional one.".into());
     }
     let kind = format!("engine-{id}");
@@ -951,7 +966,7 @@ fn main() {
             save_transcript,
             recycle_transcript,
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, open_link, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

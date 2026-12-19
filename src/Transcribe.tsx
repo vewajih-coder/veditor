@@ -86,7 +86,7 @@ const Detail: React.FC<{t: Transcript; changed: () => Promise<void>}> = ({t, cha
         </div>
         <p className="hint">The folder has the words as JSON, SRT, VTT and text with time codes, and one SRT and VTT with a single word in each block.</p>
       </section>
-      {t.mediaThere ? <video ref={player} className="player small" controls src={fileUrl(t.media, t.made)} /> : <Note>The recording is not where it was, so it can not be played here.</Note>}
+      {t.mediaThere ? <video ref={player} className={`player small ${/\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i.test(t.media) ? 'sound' : ''}`} controls src={fileUrl(t.media, t.made)} /> : <Note>The recording is not where it was, so it can not be played here.</Note>}
       <section className="words">
         <header><h2>Every word</h2>{unsure.length > 0 && <Segments label="Lines" options={['All', `Not sure (${unsure.length})`]} on={shown === 'All' ? 'All' : `Not sure (${unsure.length})`} set={(s) => setShown(s === 'All' ? 'All' : 'unsure')} />}</header>
         {unsure.length > 0 && <p className="soft">Marked words are ones Whisper was not sure of. Click a line to correct it. The times stay.</p>}

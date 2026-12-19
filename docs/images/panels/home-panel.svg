@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Home">
+<title>Home</title>
+<defs>
+<linearGradient id="ve-home-panel-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-home-panel-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-home-panel-fold)" fill-rule="evenodd" d="M5 12H27V27Q27 29 25 29H19V19H13V29H7Q5 29 5 27Z"/>
+<path fill="url(#ve-home-panel-face)" fill-rule="evenodd" d="M2 14L14.5 3Q16 1.8 17.5 3L30 14Q31 15 30 16H2Q1 15 2 14Z"/>
+</svg>

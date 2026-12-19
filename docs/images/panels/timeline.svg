@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Premiere timeline">
+<title>Premiere timeline</title>
+<defs>
+<linearGradient id="ve-timeline-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-timeline-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-timeline-face)" fill-rule="evenodd" d="M3 10h11a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-11a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1ZM22 10h7a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-7a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1ZM7 20h7a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-7a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1ZM22 20h4a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1Z"/>
+<path fill="url(#ve-timeline-fold)" fill-rule="evenodd" d="M13 2H23L19.5 7V30H16.5V7Z"/>
+</svg>

@@ -8,17 +8,18 @@ import {Engines} from './Engines';
 import {FolderRows} from './Folders';
 import {LookCards} from './Looks';
 import {ProviderSettings} from './Providers';
+import {installsEnded} from './SystemCheck';
 import {SubtitleEditor, UrduFont} from './Subtitles';
 import {VoiceList} from './Voice';
 import {Button, Dialog, Icon, Panel, Row, Switch, type IconName} from './ui';
 
-const PARTS: [string, IconName][] = [['General', 'gear'], ['Folders', 'folder'], ['Storage', 'trash'], ['Tools', 'list'], ['Voices', 'mic'], ['Models', 'download'], ['Optional engines', 'plus'], ['AI provider', 'spark'], ['Rendering', 'chip'], ['Updates', 'refresh']];
+const PARTS: [string, IconName][] = [['General', 'generalPanel'], ['Folders', 'folderPaths'], ['Storage', 'storage'], ['Tools', 'tools'], ['Voices', 'voiceDefault'], ['Models', 'models'], ['Optional engines', 'engines'], ['AI provider', 'aiProvider'], ['Rendering', 'rendering'], ['Updates', 'updates']];
 
-/** Live answers from the same checks as System check, with their Fix button. */
+/** Live answers from the same checks as System check, with the way there when something is missing. */
 const CheckRows: React.FC<{rows: [string, string][]}> = ({rows}) => {
-  const {attempt, jobs, say} = useApp();
+  const {attempt, jobs, go} = useApp();
   const [found, setFound] = useState<Record<string, Check>>({});
-  const repaired = jobs.filter((j) => (j.kind === 'fetch-model' || j.kind === 'install-remotion') && j.finished).length;
+  const repaired = installsEnded(jobs);
   useEffect(() => {
     for (const [id] of rows) void attempt(() => call.check(id)).then((c) => c && setFound((f) => ({...f, [id]: c})));
   }, [repaired]);
@@ -27,7 +28,7 @@ const CheckRows: React.FC<{rows: [string, string][]}> = ({rows}) => {
     return (
       <Row key={id} label={label} help={c?.detail ?? 'Checking'}>
         {c?.ok && <span className="soft ok-mark"><Icon name="check" size={16} />Ready</span>}
-        {c?.fix && !/^(Choose|Change)/.test(c.fix) && <Button onClick={() => void attempt(() => call.fix(id)).then((j) => j && say(`${j.title} has started.`))}>{c.fix}</Button>}
+        {c?.fix && <Button onClick={() => go('check')}>Open System check</Button>}
       </Row>
     );
   });

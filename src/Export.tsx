@@ -56,7 +56,7 @@ const Made: React.FC<{e: Exported; first: boolean}> = ({e, first}) => {
           ))}
         </ul>
       )}
-      {open && credits && <Note icon="info">{e.credits ? 'Some pictures may only be used when you name their maker.' : 'Pictures and sources are listed in Credits.txt.'} <button type="button" className="link" onClick={() => void copy(credits.file)}>Copy the credits for the description</button></Note>}
+      {open && credits && <Note icon="credits">{e.credits ? 'Some pictures may only be used when you name their maker.' : 'Pictures and sources are listed in Credits.txt.'} <button type="button" className="link" onClick={() => void copy(credits.file)}>Copy the credits for the description</button></Note>}
     </section>
   );
 };
@@ -111,13 +111,13 @@ export const Export: React.FC<StageProps & {talking: string | null}> = ({p, stor
           <Panel>
             <Row label="The whole video" help="An MP4 in full quality, ready to upload."><Switch label="The whole video" on={whole} set={setWhole} /></Row>
             {whole && p.captions && <Row label="Subtitles in the picture" help="Off when you upload the SRT file instead."><Switch label="Subtitles in the picture" on={captions} set={setCaptions} /></Row>}
-            <Row label="Premiere timeline" help="Every track on its own layer and every graphic its own clip, so you can move or leave out any of them. Import the XML file. Scene changes that cover the whole picture are only in the whole video."><Switch label="Premiere timeline" on={premiere} set={setPremiere} /></Row>
+            <Row label={<span className="subtitle-label"><Icon name="timeline" size={16} />Premiere timeline</span>} help="Every track on its own layer and every graphic its own clip, so you can move or leave out any of them. Import the XML file. Scene changes that cover the whole picture are only in the whole video."><Switch label="Premiere timeline" on={premiere} set={setPremiere} /></Row>
           </Panel>
           <Pills label="Tracks as files of their own" options={used.map((t) => ({id: t, label: TRACKS[t]}))} on={separate} toggle={(t) => setAlone(toggle(alone, t))} />
           {!!separate.length && (
             <div className="field"><span className="field-label">Behind those tracks</span><div><Segments label="Behind those tracks" options={Object.values(BACKGROUND)} on={BACKGROUND[background]} set={(s) => setBackground((Object.keys(BACKGROUND) as Background[]).find((k) => BACKGROUND[k] === s)!)} /></div><span className="hint">{ABOUT[background]}</span></div>
           )}
-          <p className="hint"><Icon name="captions" size={14} /> SRT and VTT subtitles, a transcript and the credits always come with it. Earlier exports are never replaced.</p>
+          <p className="hint with-icon"><Icon name="captions" size={14} /> SRT and VTT subtitles, a transcript and the credits always come with it. Earlier exports are never replaced.</p>
         </section>
       )}
       {exportsMade.map((e, i) => <Made key={e.at} e={e} first={i === 0} />)}

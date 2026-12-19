@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="New video">
+<title>New video</title>
+<defs>
+<linearGradient id="ve-new-video-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-new-video-face)" fill-rule="evenodd" d="M6 5h20a4 4 0 0 1 4 4v14a4 4 0 0 1 -4 4h-20a4 4 0 0 1 -4 -4v-14a4 4 0 0 1 4 -4Z"/>
+<path fill="#241006" fill-rule="evenodd" d="M14 9H18V14H23V18H18V23H14V18H9V14H14Z"/>
+</svg>

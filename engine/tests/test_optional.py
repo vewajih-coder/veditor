@@ -33,7 +33,7 @@ class Optional(unittest.TestCase):
         (self.root / name / "ready.json").write_text("{}")
 
     def test_the_list_and_the_code_know_the_same_engines(self):
-        self.assertEqual({e["id"] for e in ENGINES if e["optional"]}, set(optional.ENGINES))
+        self.assertEqual({e["id"] for e in ENGINES if e["optional"]} | {"whisperx"}, set(optional.ENGINES))
         for e in ENGINES:
             self.assertTrue(all(e[k] for k in ("does", "when", "licence", "sources", "need")), e["id"])
             self.assertTrue(all(s["url"].startswith("https://") for s in e["sources"]))

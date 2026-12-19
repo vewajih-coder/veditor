@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="System check">
+<title>System check</title>
+<defs>
+<linearGradient id="ve-system-check-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-system-check-face)" fill-rule="evenodd" d="M16 1.5L28 6V15Q28 24 16 30Q4 24 4 15V6ZM8 15L11 12L14 15L21 8L24 11L14 21Z"/>
+</svg>

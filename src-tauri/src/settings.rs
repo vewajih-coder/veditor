@@ -139,8 +139,31 @@ fn find_upwards(rel: &str) -> Option<PathBuf> {
     exe.ancestors().skip(1).map(|d| d.join(rel)).find(|p| p.exists())
 }
 
+/// The Path this app started with, then the one Windows has now: a tool that was just installed is only on the second.
+pub fn path() -> std::ffi::OsString {
+    let read = |root, key: &str| {
+        use std::os::windows::ffi::OsStringExt;
+        use windows_sys::Win32::System::Registry::{RegGetValueW, RRF_RT_REG_SZ};
+        let wide = |t: &str| t.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let (key, name) = (wide(key), wide("Path"));
+        let mut text = vec![0u16; 32768];
+        let mut bytes = (text.len() * 2) as u32;
+        // Both names are zero-ended, and `bytes` is the size of `text`.
+        let error = unsafe { RegGetValueW(root, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), text.as_mut_ptr().cast(), &mut bytes) };
+        let end = text.iter().position(|c| *c == 0).unwrap_or(0);
+        (error == 0).then(|| std::ffi::OsString::from_wide(&text[..end]))
+    };
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
+    let now = [read(HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"), read(HKEY_CURRENT_USER, "Environment")];
+    let mut all: Vec<PathBuf> = vec![];
+    for one in std::env::var_os("PATH").into_iter().chain(now.into_iter().flatten()) {
+        all.extend(std::env::split_paths(&one).filter(|d| !d.as_os_str().is_empty() && !all.contains(d)).collect::<Vec<_>>());
+    }
+    std::env::join_paths(all).unwrap_or_else(|_| std::env::var_os("PATH").unwrap_or_default())
+}
+
 pub fn on_path(name: &str) -> Option<PathBuf> {
-    std::env::split_paths(&std::env::var_os("PATH")?).map(|d| d.join(name)).find(|p| p.is_file())
+    std::env::split_paths(&path()).map(|d| d.join(name)).find(|p| p.is_file())
 }
 
 /// Offered on the first start: in the Documents folder of whoever is signed in, wherever Windows keeps it.
@@ -204,8 +227,8 @@ impl Settings {
         if !self.python.is_empty() {
             return Some(PathBuf::from(&self.python));
         }
-        // The engine's own environment if it has one, else the one the existing explainer-studio folder already uses.
-        let own = self.engine().map(|e| e.join(r".venv\Scripts\python.exe")).filter(|p| p.is_file());
+        // The environment System check made, once it is whole. Else the one the existing explainer-studio folder already uses.
+        let own = self.engine().map(|e| e.join(".venv")).filter(|d| d.join("ready.json").is_file()).map(|d| d.join(r"Scripts\python.exe")).filter(|p| p.is_file());
         own.or_else(|| find_upwards(r"explainer-studio\pipeline\.venv\Scripts\python.exe"))
     }
 

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Scene notes">
+<title>Scene notes</title>
+<defs>
+<linearGradient id="ve-scene-notes-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-scene-notes-face)" fill-rule="evenodd" d="M3 4H29Q30 4 30 6V22Q30 24 28 24H15L6 30V24H4Q2 24 2 22V6Q2 4 3 4ZM8.5 10h15.0a1.5 1.5 0 0 1 1.5 1.5v0.0a1.5 1.5 0 0 1 -1.5 1.5h-15.0a1.5 1.5 0 0 1 -1.5 -1.5v-0.0a1.5 1.5 0 0 1 1.5 -1.5ZM8.5 16h9.0a1.5 1.5 0 0 1 1.5 1.5v0.0a1.5 1.5 0 0 1 -1.5 1.5h-9.0a1.5 1.5 0 0 1 -1.5 -1.5v-0.0a1.5 1.5 0 0 1 1.5 -1.5Z"/>
+</svg>

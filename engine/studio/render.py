@@ -30,7 +30,7 @@ def stage_media(project: dict, public: Path) -> dict:
         shutil.copytree(APP / "public" / "fonts", public / "fonts")
 
     def fix(p):
-        if not p or str(p).startswith(("http", "data:")):
+        if not p or str(p).startswith(("http", "data:", "art:")):
             return p
         if not Path(p).exists():
             # Already in public/ (e.g. demo/card1.jpg): keep. Anything else the plan asked for but

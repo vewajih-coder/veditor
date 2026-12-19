@@ -83,7 +83,7 @@ const Transport: React.FC<{player: PlayerRef | null; long: number}> = ({player, 
   }, [player]);
   return (
     <div className="transport">
-      <button type="button" className="icon-btn big" aria-label={playing ? 'Pause' : 'Play'} onClick={(e) => player?.toggle(e)}><Icon name={playing ? 'stop' : 'play'} size={20} /></button>
+      <button type="button" className="icon-btn big" aria-label={playing ? 'Pause' : 'Play'} onClick={(e) => player?.toggle(e)}><Icon name={playing ? 'pause' : 'play'} size={20} /></button>
       <input type="range" aria-label="Time" min={0} max={Math.max(1, Math.ceil(long * FPS) - 1)} value={frame} onChange={(e) => player?.seekTo(Number(e.target.value))} />
       <output>{fine(frame / FPS)} of {clock(long)}</output>
     </div>
@@ -137,7 +137,7 @@ const VoiceTab: React.FC<{film: Film; p: Project; locked: boolean; here: (f: str
           <li key={l.id}>
             <button type="button" className="line-time" aria-label={`Play from ${clock(l.start)}`} onClick={() => seek(l.start)}>{clock(l.start)}</button>
             <span dir="auto">{l.text}{l.trim && <em className="hint"> trimmed</em>}</span>
-            <button type="button" className="icon-btn" aria-label={`Takes and trim of: ${l.text}`} title="Takes and trim" disabled={locked} onClick={() => setEditing(l)}><Icon name="voiceSample" size={16} /></button>
+            <button type="button" className="icon-btn" aria-label={`Takes and trim of: ${l.text}`} title="Takes and trim" disabled={locked} onClick={() => setEditing(l)}><Icon name="trimTakes" size={16} /></button>
           </li>
         ))}
       </ul>
@@ -388,7 +388,7 @@ export const Animate: React.FC<StageProps> = ({p, set, story, path, go}) => {
       <StoryTask story={story} />
       <div className="toolbar spread">
         <div className="pills" role="tablist" aria-label="Tracks">
-          {[{id: 'all', label: 'Everything', icon: 'film' as IconName}, ...tabs, {id: 'notes', label: open.length ? `Notes (${open.length})` : 'Notes', icon: 'pencil' as IconName}].map((t) => (
+          {[{id: 'all', label: 'Everything', icon: 'layers' as IconName}, ...tabs, {id: 'notes', label: open.length ? `Notes (${open.length})` : 'Notes', icon: 'sceneNotes' as IconName}].map((t) => (
             <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`pill ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)}><Icon name={film.approved[t.id] ? 'check' : t.icon} size={15} />{t.label}</button>
           ))}
         </div>
@@ -417,7 +417,7 @@ export const Animate: React.FC<StageProps> = ({p, set, story, path, go}) => {
           <Transport player={player} long={film.duration} />
           <Timeline film={film} rows={tabs} on={tab} player={player} choose={setTab} seek={seek} />
           <div className="toolbar">
-            <Button icon="pencil" disabled={busy} onClick={() => startNote()}>Note at this moment</Button>
+            <Button icon="sceneNotes" disabled={busy} onClick={() => startNote()}>Note at this moment</Button>
             {formats.length > 1 && <Segments label="Shape" options={formats} on={form} set={(s) => (setShape(s), setWriting(undefined))} />}
             {tall && <Segments label="Buttons of the app over it" options={['No app', ...Object.keys(APPS)]} on={app} set={setApp} />}
           </div>
@@ -464,7 +464,7 @@ export const Animate: React.FC<StageProps> = ({p, set, story, path, go}) => {
         <StepAi p={p} story={story} />
         {written ? <Button look="main" disabled={busy || !ready} onClick={() => void story.run('revise', on)}>Change {written === 1 ? 'it' : 'them'} with {ai}</Button> : (
           <>
-            <Button look="quiet" icon="spark" disabled={busy || !ready} title="The AI looks at one picture of every scene and leaves notes where something is wrong" onClick={() => void story.run('look', on).then((ok) => ok && setTab('notes'))}>Let {ai} look it over</Button>
+            <Button look="quiet" icon="sceneReview" disabled={busy || !ready} title="The AI looks at one picture of every scene and leaves notes where something is wrong" onClick={() => void story.run('look', on).then((ok) => ok && setTab('notes'))}>Let {ai} look it over</Button>
             {!left.length ? <Button look="main" onClick={() => go('export')}>Go to export</Button>
               : !film.check ? <Button look="main" disabled={busy} onClick={() => void story.run('flash', on)}>Check for flashing</Button>
               : <Button look="main" disabled={busy} onClick={() => void approve()}>Approve {left.length === toApprove.length ? 'everything' : 'the rest'}</Button>}

@@ -148,6 +148,16 @@ pub fn has_model(s: &Settings, id: &str) -> bool {
     std::fs::read_dir(snapshots).is_ok_and(|d| d.flatten().any(|x| whole(x.path())))
 }
 
+/// Where a model comes from on Hugging Face.
+pub fn repo(id: &str) -> Option<String> {
+    file().into_iter().find(|e| e["id"] == id).and_then(|e| e["repo"].as_str().map(String::from))
+}
+
+/// Did VEditor install this engine in a folder of its own?
+pub fn own(s: &Settings, id: &str) -> bool {
+    state(&root(s).join(id)) == "ready"
+}
+
 /// Offline mode: what he chose, else on once every normal model is here.
 pub fn offline(s: &Settings) -> bool {
     s.offline.unwrap_or_else(|| file().iter().filter(|e| e["optional"] != true).all(|e| has_model(s, e["id"].as_str().unwrap_or_default())))

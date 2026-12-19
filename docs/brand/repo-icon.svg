@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+<title id="title">VEditor</title>
+<defs>
+<linearGradient id="fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+
+<linearGradient id="rim" x1=".2" y1="0" x2=".6" y2="1"><stop stop-color="#675949"/><stop offset=".53" stop-color="#372c25"/><stop offset="1" stop-color="#281b12"/></linearGradient>
+<linearGradient id="black" x1="0" y1="0" x2=".28" y2="1"><stop stop-color="#101010"/><stop offset=".64" stop-color="#020202"/><stop offset="1" stop-color="#000000"/></linearGradient>
+</defs>
+<path fill="url(#rim)" d="M64 0 C91 0 105 1 116 12 S128 37 128 64 127 105 116 116 91 128 64 128 23 127 12 116 0 91 0 64 1 23 12 12 37 0 64 0Z"/>
+<path fill="url(#black)" transform="translate(1.25 1.25) scale(.98046875)" d="M64 0 C91 0 105 1 116 12 S128 37 128 64 127 105 116 116 91 128 64 128 23 127 12 116 0 91 0 64 1 23 12 12 37 0 64 0Z"/>
+<g id="veditor-mark" transform="translate(64 66.5) scale(0.76) translate(-64 -64)">
+<path fill="url(#fold)" d="M47 108 4.5 19.5Q2 14 8 14H32Q37 14 39 18L65 73 53 108Z"/>
+<path fill="url(#face)" d="M47 108 89 18Q91 14 96 14H120Q126 14 123.5 19.5L81.5 109Q79 114 73 114H56Q49.8 114 47 108Z"/>
+<path fill="#ff8b09" d="M55 17.8Q55 12.6 59.5 15.1L77 24.7Q81.4 27.2 77 29.7L59.5 39.6Q55 42.1 55 36.9Z"/>
+</g>
+</svg>

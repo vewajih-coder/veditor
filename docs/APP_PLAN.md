@@ -44,6 +44,12 @@ Nothing heavy runs, and nothing renders, until the stage before it is approved.
 
 0. **System check.** GPU and VRAM, disk, FFmpeg, Node, Python environment, Remotion, Whisper, Kokoro,
    Qwen3-TTS, Claude Code signed in. OK / Fix rows. A "Make a 10-second test video" button.
+   - Asked for 2026-12-19, done 2026-12-20: every part with its version and place, Install when it is missing, Check for updates (one or all),
+     Update and Repair. The rows are `shared/parts.json`; the work is `src-tauri/src/tools.rs` and `tools.ps1`. Sources: winget (Node.js, FFmpeg,
+     Git, Python), npm (Remotion), pip and Hugging Face, and the installers of Anthropic and OpenAI. Each runs as a task with progress and a log.
+   - Remotion and the Python packages are kept at the tested versions. The Python tools go into `engine/.venv`, never into the environment of
+     the older explainer-studio folder; until that one is whole, the older one is used.
+   - The graphics driver has no list to ask, so its row opens NVIDIA's page. WebView2 is kept up to date by Windows.
 1. **Home.** Project cards, New video, Settings.
 2. **New video** asks only for the name, the source (Topic / Script or transcript / My footage), the direction, the format and the length.
    Look and voice are chosen once, in the project's **Brief** (asked for 2026-12-18, done).

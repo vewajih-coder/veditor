@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Tasks">
+<title>Tasks</title>
+<defs>
+<linearGradient id="ve-task-queue-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-task-queue-face)" fill-rule="evenodd" d="M7 3h18a4 4 0 0 1 4 4v18a4 4 0 0 1 -4 4h-18a4 4 0 0 1 -4 -4v-18a4 4 0 0 1 4 -4Z"/>
+<path fill="#241006" fill-rule="evenodd" d="M6 11L8 9L10 11L14 7L16 9L10 15ZM19.5 10h4.0a1.5 1.5 0 0 1 1.5 1.5v0.0a1.5 1.5 0 0 1 -1.5 1.5h-4.0a1.5 1.5 0 0 1 -1.5 -1.5v-0.0a1.5 1.5 0 0 1 1.5 -1.5ZM8.5 19h4.0a1.5 1.5 0 0 1 1.5 1.5v0.0a1.5 1.5 0 0 1 -1.5 1.5h-4.0a1.5 1.5 0 0 1 -1.5 -1.5v-0.0a1.5 1.5 0 0 1 1.5 -1.5ZM19.5 19h4.0a1.5 1.5 0 0 1 1.5 1.5v0.0a1.5 1.5 0 0 1 -1.5 1.5h-4.0a1.5 1.5 0 0 1 -1.5 -1.5v-0.0a1.5 1.5 0 0 1 1.5 -1.5Z"/>
+</svg>

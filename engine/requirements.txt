@@ -1,0 +1,10 @@
+# What System check installs into engine/.venv, after PyTorch. Exact versions are in constraints.txt.
+faster-whisper
+kokoro
+qwen-tts
+huggingface_hub
+soundfile
+numpy
+scipy
+pillow
+https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl

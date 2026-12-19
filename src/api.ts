@@ -60,7 +60,9 @@ export type Found = {
   offline: boolean;
 };
 
-export type Check = {id: string; ok: boolean; detail: string; fix: string | null; fit: Fit | null};
+export type Check = {id: string; ok: boolean; installed: boolean; detail: string; path: string | null; fix: string | null; fit: Fit | null};
+/** What the maker of a part offers now. `can`: the Update button can do it. */
+export type Newest = {id: string; current: string; latest: string; newer: boolean; can: boolean; note: string};
 
 export type Project = {
   name: string;
@@ -240,7 +242,9 @@ export const call = {
   saveSettings: (settings: Settings) => invoke<Found>('save_settings', {settings}),
   setProjectsDir: (path: string, moveExisting: boolean) => invoke<{found: Found; moved: number; left: string[]}>('set_projects_dir', {path, moveExisting}),
   check: (id: string) => invoke<Check>('run_check', {id}),
-  fix: (id: string) => invoke<Job | null>('fix', {id}),
+  /** how: install, update or repair */
+  setUp: (id: string, how: string) => invoke<Job | null>('set_up', {id, how}),
+  newest: (id: string, current: string) => invoke<Newest>('newest', {id, current}),
   projects: async () => (await invoke<Entry[]>('list_projects')).map(atStage),
   create: (input: Pick<Project, 'name' | 'mode' | 'formats' | 'look' | 'voice' | 'minutes' | 'direction' | 'vertical'>) => invoke<Entry>('create_project', {input}),
   open: async (path: string) => atStage(await invoke<Entry>('open_project', {path})),
@@ -265,7 +269,6 @@ export const call = {
   keepRecording: (sound: ArrayBuffer) => invoke<string>('keep_recording', sound),
   cloneVoice: (name: string, parts: Part[]) => invoke<Job>('clone_voice', {name, parts}),
   engines: (only?: string[]) => invoke<EngineReport>('list_engines', {only}),
-  installEngine: (id: string) => invoke<Job>('install_engine', {id}),
   removeEngine: (id: string) => invoke<void>('remove_engine', {id}),
   sample: () => invoke<Job>('make_sample_project'),
   junk: () => invoke<Junk[]>('list_junk'),

@@ -15,6 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from . import optional
 from .head import read, write
 from .progress import result, step
 
@@ -135,7 +136,9 @@ def lines_of(words: list[dict]) -> list[dict]:
 # ---- exact times
 
 def whisperx_python() -> Path | None:
-    """The Python of the WhisperX on this PC, from the command that starts it."""
+    """The Python of the WhisperX on this PC: the one System check installed, else the one behind its command."""
+    if own := optional.python("whisperx"):
+        return own
     cmd = shutil.which("whisperx-transcribe.cmd") or Path.home() / ".local" / "bin" / "whisperx-transcribe.cmd"
     if not Path(cmd).is_file():
         return None
@@ -154,6 +157,8 @@ def align(wav: Path, segments: list[dict], language: str) -> list[list[dict] | N
         ask, answer = Path(tmp) / "ask.json", Path(tmp) / "answer.json"
         ask.write_text(json.dumps({"media": str(wav), "language": language, "segments": [{k: s[k] for k in ("text", "start", "end")} for s in segments]}), encoding="utf-8")
         env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PYTHON")}
+        if own := optional.python("whisperx") and optional.home("whisperx"):
+            env["TORCH_HOME"] = str(own / "torch")
         r = subprocess.run([str(py), str(Path(__file__).parent / "workers" / "align.py"), str(ask), str(answer)], capture_output=True, text=True, encoding="utf-8", errors="replace", env={**env, "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"})
         if not answer.is_file():
             print("WhisperX did not align:", r.stderr.strip()[-600:])

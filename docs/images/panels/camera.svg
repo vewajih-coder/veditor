@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Camera">
+<title>Camera</title>
+<defs>
+<linearGradient id="ve-camera-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-camera-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-camera-face)" fill-rule="evenodd" d="M4 8H9L11.5 4H20.5L23 8H28Q30 8 30 10V25Q30 27 28 27H4Q2 27 2 25V10Q2 8 4 8ZM9 17a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z"/>
+<path fill="url(#ve-camera-fold)" fill-rule="evenodd" d="M12 17a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z"/>
+</svg>

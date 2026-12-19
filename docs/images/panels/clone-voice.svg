@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Clone voice">
+<title>Clone voice</title>
+<defs>
+<linearGradient id="ve-clone-voice-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-clone-voice-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-clone-voice-fold)" fill-rule="evenodd" d="M2 2H11V5H5V11H2ZM21 2H30V11H27V5H21ZM30 21V30H21V27H27V21ZM11 30H2V21H5V27H11Z"/>
+<path fill="url(#ve-clone-voice-face)" fill-rule="evenodd" d="M10 12h0a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-0a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2ZM16 7h0a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-0a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2ZM22 10h0a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-0a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2Z"/>
+</svg>

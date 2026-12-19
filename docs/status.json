@@ -2,7 +2,7 @@
   "note": "The README's feature table and roadmap are made from this file by scripts/readme.mjs on every commit. status: done, now or next.",
   "features": [
     {"name": "The flow", "now": "Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene, then a moving preview with notes at a moment and a spot, and every version kept", "later": ""},
-    {"name": "Styles", "now": "48 animation styles with their own movement, and colours and fonts that fit any of them. Six have graphics only they have, such as cut-outs and yarn or missions and a garage, and the storyboard is planned with those. Make your own by hand or by asking, with versions", "later": "Own graphics for the other styles"},
+    {"name": "Styles", "now": "48 animation styles with their own movement, and colours and fonts that fit any of them. Six have graphics only they have, such as cut-outs and yarn or missions and a garage, and the storyboard is planned with those. Make your own by hand or by asking, with versions", "later": "Every style draws every kind of animation, and new animations made for a project can be kept"},
     {"name": "Voices", "now": "6 built-in voices, and your own voice cloned from 6 seconds or more of reading in English or Urdu. It speaks English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow", "later": "Speaking Urdu"},
     {"name": "Talking head", "now": "Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face", "later": ""},
     {"name": "Transcribe", "now": "Any video or audio file to a transcript with a time for every word, made on this PC", "later": ""},
@@ -12,6 +12,7 @@
     {"name": "Images", "now": "Photos and clips with a camera that moves to what matters and marks it, several sharing the frame, before and after, and web pages that scroll to the words that prove a fact. Free ones are suggested as links, and small ones are pointed out", "later": ""},
     {"name": "Export", "now": "Any approved version in 16:9 and 9:16, in a folder of its own that is never replaced. Single tracks with a transparent background (ProRes 4444 or WebM), a Premiere timeline with every track on its own layer, and the credits. Measured again for fast flashing", "later": ""},
     {"name": "Engines", "now": "For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet", "later": ""},
+    {"name": "System check", "now": "Every part VEditor uses with its version, its place and whether it fits this PC. Install, Update and Repair buttons that use the makers' own sources, and a check for updates", "later": ""},
     {"name": "Clean-up", "now": "Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage", "later": ""}
   ],
   "phases": [

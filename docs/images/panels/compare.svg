@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Before and after">
+<title>Before and after</title>
+<defs>
+<linearGradient id="ve-compare-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-compare-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-compare-fold)" fill-rule="evenodd" d="M4 6h6a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2Z"/>
+<path fill="url(#ve-compare-face)" fill-rule="evenodd" d="M20 6H28Q30 6 30 8V24Q30 26 28 26H20ZM14.5 2H17.5V30H14.5Z"/>
+</svg>

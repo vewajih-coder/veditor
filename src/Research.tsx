@@ -50,7 +50,7 @@ export const Marks: React.FC<{ids: string[]; facts: Fact[]}> = ({ids, facts}) =>
 
 const READABLE = ['pdf', 'docx', 'txt', 'md', 'srt', 'vtt', 'csv', 'html', 'rtf', 'jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'mov', 'mkv', 'webm', 'mp3', 'wav', 'm4a'];
 const KIND = (at: string): Source['kind'] => (/\.(jpe?g|png|webp|gif)$/i.test(at) ? 'image' : /\.(mp4|mov|mkv|webm|mp3|wav|m4a)$/i.test(at) ? 'video' : 'file');
-const ICON = {link: 'research', file: 'script', image: 'imageSearch', video: 'film', folder: 'folder', note: 'pencil'} as const;
+const ICON = {link: 'webCapture', file: 'sources', image: 'imageSearch', video: 'film', folder: 'folder', note: 'pencil'} as const;
 
 /** What to read first. Files stay where they are. */
 export const Sources: React.FC<{list: Source[]; set: (l: Source[]) => void; read?: ResearchData['read']}> = ({list, set, read}) => {
@@ -81,7 +81,7 @@ export const Sources: React.FC<{list: Source[]; set: (l: Source[]) => void; read
         );
       })}
       <div className="idea-add">
-        <Button icon="script" onClick={() => void choose({title: 'Files to read', multiple: true, defaultPath, filters: [{name: 'Documents, pictures and recordings', extensions: READABLE}]}).then((l) => l && add(l.map((at) => ({kind: KIND(at), at}))))}>Files</Button>
+        <Button icon="sources" onClick={() => void choose({title: 'Files to read', multiple: true, defaultPath, filters: [{name: 'Documents, pictures and recordings', extensions: READABLE}]}).then((l) => l && add(l.map((at) => ({kind: KIND(at), at}))))}>Files</Button>
         <Button icon="folder" onClick={() => void choose({title: 'A folder to read', directory: true, defaultPath}).then((at) => at && add([{kind: 'folder', at}]))}>Folder</Button>
         <input aria-label="Paste a link or type a note" placeholder="Paste a link, or type what you know" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTyped()} />
         <Button disabled={!typed} onClick={addTyped}>{isLink ? 'Add link' : 'Add note'}</Button>

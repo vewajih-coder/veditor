@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Voices">
+<title>Voices</title>
+<defs>
+<linearGradient id="ve-voice-library-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-voice-library-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path d="M5 16V13A11 11 0 0 1 27 13V17" fill="none" stroke="url(#ve-voice-library-fold)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<path fill="url(#ve-voice-library-face)" fill-rule="evenodd" d="M5 13h2a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3ZM25 13h2a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3Z"/>
+<path fill="url(#ve-voice-library-fold)" fill-rule="evenodd" d="M14 13h0a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-0a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1ZM18 10h0a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-0a1 1 0 0 1 -1 -1v-12a1 1 0 0 1 1 -1Z"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="All tracks">
+<title>All tracks</title>
+<defs>
+<linearGradient id="ve-layers-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-layers-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-layers-fold)" fill-rule="evenodd" d="M2 20L16 27L30 20V24L16 31L2 24Z"/>
+<path fill="url(#ve-layers-face)" fill-rule="evenodd" d="M2 13L16 20L30 13V17L16 24L2 17ZM1 9L16 1L31 9L16 17Z"/>
+</svg>

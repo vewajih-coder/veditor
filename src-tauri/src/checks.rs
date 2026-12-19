@@ -5,7 +5,7 @@ use crate::jobs::quiet;
 use crate::settings::{on_path, Settings};
 use serde::Serialize;
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -13,14 +13,21 @@ use std::time::{Duration, Instant};
 pub struct Check {
     pub id: String,
     pub ok: bool,
+    /// Found on this PC, even when it still needs something, such as signing in.
+    pub installed: bool,
     pub detail: String,
-    /// Label of the Fix button. What it does is decided in `main.rs`, never by the screen.
+    /// Where it is.
+    pub path: Option<String>,
+    /// Label of its button. What it does is decided in `main.rs`, never by the screen.
     pub fix: Option<String>,
     /// For a speech or voice engine: whether it can run on this PC.
     pub fit: Option<engines::Fit>,
 }
 
-pub const ALL: [&str; 11] = ["gpu", "disk", "ffmpeg", "node", "python", "remotion", "whisper", "whisperx", "kokoro", "qwen3", "ai"];
+/// In the order of the screen: the same as shared/parts.json.
+pub const ALL: [&str; 17] = [
+    "gpu", "disk", "webview2", "fonts", "node", "ffmpeg", "remotion", "python", "git", "claude", "codex", "whisper", "whisperx", "kokoro", "qwen3", "kokoro-cpu", "whisper-small",
+];
 
 /// What was found, or what is wrong plus the label of its Fix button.
 type Answer = Result<String, (String, Option<&'static str>)>;
@@ -67,13 +74,13 @@ pub fn ask_all(program: &Path, args: &[&str], seconds: u64) -> Result<(bool, Str
 
 /// A speech or voice model: its Python package and its downloaded file.
 fn model(s: &Settings, package: &str, name: &str, id: &str) -> Answer {
-    let py = s.python().ok_or(("Needs the Python environment first".to_string(), Some("Choose Python")))?;
+    let py = s.python().ok_or(("Needs the Python environment first".to_string(), Some("Set up Python")))?;
     let code = format!("from importlib.metadata import version; print(version('{package}'))");
-    let v = ask(&py, &["-c", &code], 60).map_err(|_| (format!("{package} is not installed in the Python environment"), Some("Choose Python")))?;
+    let v = ask(&py, &["-c", &code], 60).map_err(|_| (format!("{package} is not installed in the Python environment"), Some("Set up Python")))?;
     if crate::engines::has_model(s, id) {
         Ok(format!("{name}, {package} {v}"))
     } else {
-        Err((format!("{name} isn't installed on this PC"), Some("Install model")))
+        Err((format!("{name} isn't installed on this PC"), Some("Install")))
     }
 }
 
@@ -81,39 +88,96 @@ pub fn run(id: &str, s: &Settings) -> Check {
     let answer = match id {
         "gpu" => gpu(s),
         "disk" => disk(s),
+        "webview2" => webview2(),
+        "fonts" => fonts(s),
         "ffmpeg" => match (on_path("ffmpeg.exe"), on_path("ffprobe.exe")) {
             (Some(p), Some(_)) => ask(&p, &["-version"], 15)
-                .map(|o| format!("Version {}", o.split_whitespace().nth(2).unwrap_or("unknown")))
-                .map_err(|e| (e, Some("Get FFmpeg"))),
-            _ => Err(("FFmpeg was not found".into(), Some("Get FFmpeg"))),
+                .map(|o| format!("Version {}", o.split_whitespace().nth(2).and_then(|v| v.split('-').next()).unwrap_or("unknown")))
+                .map_err(|e| (e, Some("Repair"))),
+            _ => Err(("FFmpeg was not found".into(), Some("Install"))),
+        },
+        "git" => match on_path("git.exe") {
+            Some(p) => ask(&p, &["--version"], 15).map(|o| format!("Version {}", o.trim_start_matches("git version ").replace(".windows", ""))).map_err(|e| (e, Some("Repair"))),
+            None => Err(("Git was not found".into(), Some("Install"))),
         },
         "node" => node(s),
         "python" => python(s),
         "remotion" => remotion(s).map_err(|e| (e, Some(if s.engine().is_some() { "Install" } else { "Choose folder" }))),
         "whisper" => model(s, "faster-whisper", "Whisper large-v3", "whisper"),
-        "whisperx" => on_path("whisperx-transcribe.cmd")
-            .or_else(|| dirs::home_dir().map(|h| h.join(".local/bin/whisperx-transcribe.cmd")).filter(|p| p.is_file()))
-            .map(|_| "Installed".to_string())
-            .ok_or(("The whisperx-transcribe command was not found. Whisper's own word timings are used instead".into(), None)),
+        "whisperx" => match whisperx(s) {
+            Some(_) => Ok("Installed".to_string()),
+            None => Err(("Not installed. Whisper's own word timings are used instead".into(), Some("Install"))),
+        },
+        "kokoro-cpu" | "whisper-small" => {
+            if engines::own(s, id) { Ok("Installed".into()) } else { Err(("Not installed".into(), Some("Install"))) }
+        }
         "kokoro" => model(s, "kokoro", "Kokoro 82M", "kokoro"),
         "qwen3" => model(s, "qwen-tts", "Qwen3-TTS 1.7B", "qwen3"),
-        "ai" => ai(s),
+        "claude" | "codex" => match provider(id, s) {
+            Some(p) if p.signed_in => Ok(p.detail),
+            Some(p) if p.installed => Err((p.detail, Some("Sign in"))),
+            _ => Err(("Not installed".into(), Some("Install"))),
+        },
         _ => Err((format!("Unknown check: {id}"), None)),
     };
     let (ok, detail, fix) = match answer {
         Ok(d) => (true, d, None),
         Err((d, fix)) => (false, d, fix.map(String::from)),
     };
-    Check { id: id.into(), ok, detail, fix, fit: None }
+    let installed = ok || matches!(fix.as_deref(), Some("Sign in" | "Repair" | "Update"));
+    let path = if installed { place(id, s).map(|p| p.to_string_lossy().into_owned()) } else { None };
+    Check { id: id.into(), ok, installed, detail, path, fix, fit: None }
+}
+
+/// The WhisperX VEditor installed itself, else the one behind the whisperx-transcribe command.
+fn whisperx(s: &Settings) -> Option<PathBuf> {
+    if engines::own(s, "whisperx") {
+        return Some(engines::root(s).join("whisperx"));
+    }
+    on_path("whisperx-transcribe.cmd").or_else(|| dirs::home_dir().map(|h| h.join(".local").join("bin").join("whisperx-transcribe.cmd")).filter(|p| p.is_file()))
+}
+
+fn place(id: &str, s: &Settings) -> Option<PathBuf> {
+    match id {
+        "disk" => s.projects().ok(),
+        "fonts" => Some(s.fonts()),
+        "node" => s.node(),
+        "ffmpeg" => on_path("ffmpeg.exe"),
+        "git" => on_path("git.exe"),
+        "remotion" => s.engine().map(|e| e.join("node_modules").join("remotion")),
+        "python" => s.python(),
+        "claude" => s.claude(),
+        "codex" => s.codex(),
+        "whisperx" => whisperx(s),
+        "kokoro-cpu" | "whisper-small" => Some(engines::root(s).join(id)),
+        _ => engines::repo(id).map(|r| s.models().join("hub").join(format!("models--{}", r.replace('/', "--")))),
+    }
+}
+
+fn webview2() -> Answer {
+    const KEY: &str = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+    let places = [format!(r"HKLM\SOFTWARE\WOW6432Node\{KEY}"), format!(r"HKLM\SOFTWARE\{KEY}"), format!(r"HKCU\Software\{KEY}")];
+    let found = places.iter().find_map(|k| ask(Path::new("reg.exe"), &["query", k, "/v", "pv"], 10).ok()?.split_whitespace().last().map(String::from));
+    // This window is drawn by it, so it is here in any case.
+    Ok(found.map(|v| format!("Version {v}")).unwrap_or("Working".into()))
+}
+
+fn fonts(s: &Settings) -> Answer {
+    let count = |d: &Path| std::fs::read_dir(d).map(|d| d.flatten().filter(|f| f.path().extension().is_some_and(|e| ["ttf", "otf", "ttc"].iter().any(|x| e.eq_ignore_ascii_case(x)))).count()).unwrap_or(0);
+    let n = count(&s.fonts());
+    if n == 0 {
+        return Err(("No fonts were found in the fonts folder".into(), Some("Change folder")));
+    }
+    Ok(format!("{n} font files in your fonts folder"))
 }
 
 fn gpu(s: &Settings) -> Answer {
-    let out = ask(Path::new("nvidia-smi"), &["--query-gpu=name,memory.total,memory.used", "--format=csv,noheader,nounits"], 15)
+    let out = ask(Path::new("nvidia-smi"), &["--query-gpu=name,memory.total,memory.used,driver_version", "--format=csv,noheader,nounits"], 15)
         .map_err(|_| ("No NVIDIA graphics card answered".to_string(), Some("Get driver")))?;
     let f: Vec<&str> = out.lines().next().unwrap_or("").split(',').map(str::trim).collect();
     let gb = |i: usize| f.get(i).and_then(|x| x.parse::<f64>().ok()).unwrap_or(0.0) / 1024.0;
     let off = if s.use_gpu { "" } else { ". Switched off in Settings" };
-    Ok(format!("{}, {:.0} GB memory, {:.1} GB free now{off}", f[0], gb(1), gb(1) - gb(2)))
+    Ok(format!("{}, {:.0} GB memory, {:.1} GB free now, driver {}{off}", f[0], gb(1), gb(1) - gb(2), f.get(3).unwrap_or(&"unknown")))
 }
 
 fn disk(s: &Settings) -> Answer {
@@ -127,9 +191,9 @@ fn disk(s: &Settings) -> Answer {
 }
 
 fn node(s: &Settings) -> Answer {
-    let fix = Some("Get Node.js");
-    let exe = s.node().ok_or(("Node.js was not found".to_string(), fix))?;
-    let v = ask(&exe, &["--version"], 15).map_err(|e| (e, fix))?;
+    let exe = s.node().ok_or(("Node.js was not found".to_string(), Some("Install")))?;
+    let fix = Some("Update");
+    let v = ask(&exe, &["--version"], 15).map_err(|e| (e, Some("Repair")))?;
     let v = v.trim_start_matches('v');
     let major: u32 = v.split('.').next().and_then(|m| m.parse().ok()).unwrap_or(0);
     if major >= 20 {
@@ -140,8 +204,8 @@ fn node(s: &Settings) -> Answer {
 }
 
 fn python(s: &Settings) -> Answer {
-    let fix = Some("Choose Python");
-    let exe = s.python().ok_or(("The pipeline's Python environment was not found".to_string(), fix))?;
+    let exe = s.python().ok_or(("Not installed".to_string(), Some("Install")))?;
+    let fix = Some("Repair");
     let code = "import sys, torch; print('Python %d.%d, PyTorch %s' % (*sys.version_info[:2], torch.__version__)); print(torch.cuda.is_available())";
     let out = ask(&exe, &["-c", code], 90).map_err(|e| (e, fix))?;
     let mut lines = out.lines();
@@ -204,15 +268,6 @@ pub fn providers(s: &Settings) -> Vec<Provider> {
     })
 }
 
-fn ai(s: &Settings) -> Answer {
-    let all = providers(s);
-    let on: Vec<String> = all.iter().filter(|p| p.signed_in).map(|p| format!("{}: {}", p.name, p.detail.to_lowercase())).collect();
-    if on.is_empty() {
-        return Err(("Neither Claude Code nor ChatGPT is connected".into(), Some("Connect")));
-    }
-    Ok(on.join(". "))
-}
-
 /// Free space on the drive that holds `path`, which may not exist yet.
 pub fn free_space(path: &Path) -> Result<u64, String> {
     let there = path.ancestors().find(|p| p.is_dir()).ok_or(format!("The drive for {} was not found", path.display()))?;
@@ -241,7 +296,7 @@ mod tests {
             codex: "C:/nowhere/codex.exe".into(),
             ..Default::default()
         };
-        for id in ["node", "python", "remotion", "whisper", "kokoro", "qwen3", "ai"] {
+        for id in ["node", "python", "remotion", "whisper", "kokoro", "qwen3", "claude", "codex"] {
             let c = run(id, &s);
             assert!(!c.ok && c.fix.is_some() && !c.detail.is_empty(), "{c:?}");
         }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Storage">
+<title>Storage</title>
+<defs>
+<linearGradient id="ve-storage-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-storage-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-storage-face)" fill-rule="evenodd" d="M2 18L6 5H26L30 18Z"/>
+<path fill="url(#ve-storage-fold)" fill-rule="evenodd" d="M4 20h24a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-24a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2Z"/>
+<path fill="#fff4df" fill-rule="evenodd" d="M23.5 24a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0ZM7 23h5a1 1 0 0 1 1 1v0a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-0a1 1 0 0 1 1 -1Z"/>
+</svg>

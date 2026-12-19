@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Transcribe">
+<title>Transcribe</title>
+<defs>
+<linearGradient id="ve-transcribe-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-transcribe-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-transcribe-face)" fill-rule="evenodd" d="M4.75 6.5h0.0a1.75 1.75 0 0 1 1.75 1.75v3.5a1.75 1.75 0 0 1 -1.75 1.75h-0.0a1.75 1.75 0 0 1 -1.75 -1.75v-3.5a1.75 1.75 0 0 1 1.75 -1.75ZM10.25 4.0h0.0a1.75 1.75 0 0 1 1.75 1.75v8.5a1.75 1.75 0 0 1 -1.75 1.75h-0.0a1.75 1.75 0 0 1 -1.75 -1.75v-8.5a1.75 1.75 0 0 1 1.75 -1.75ZM15.75 1.0h0.0a1.75 1.75 0 0 1 1.75 1.75v14.5a1.75 1.75 0 0 1 -1.75 1.75h-0.0a1.75 1.75 0 0 1 -1.75 -1.75v-14.5a1.75 1.75 0 0 1 1.75 -1.75ZM21.25 5.0h0.0a1.75 1.75 0 0 1 1.75 1.75v6.5a1.75 1.75 0 0 1 -1.75 1.75h-0.0a1.75 1.75 0 0 1 -1.75 -1.75v-6.5a1.75 1.75 0 0 1 1.75 -1.75ZM26.75 7.0h0.0a1.75 1.75 0 0 1 1.75 1.75v2.5a1.75 1.75 0 0 1 -1.75 1.75h-0.0a1.75 1.75 0 0 1 -1.75 -1.75v-2.5a1.75 1.75 0 0 1 1.75 -1.75Z"/>
+<path fill="url(#ve-transcribe-fold)" fill-rule="evenodd" d="M4.5 21h23.0a1.5 1.5 0 0 1 1.5 1.5v0.0a1.5 1.5 0 0 1 -1.5 1.5h-23.0a1.5 1.5 0 0 1 -1.5 -1.5v-0.0a1.5 1.5 0 0 1 1.5 -1.5ZM4.5 26h14.0a1.5 1.5 0 0 1 1.5 1.5v0.0a1.5 1.5 0 0 1 -1.5 1.5h-14.0a1.5 1.5 0 0 1 -1.5 -1.5v-0.0a1.5 1.5 0 0 1 1.5 -1.5Z"/>
+</svg>

@@ -22,7 +22,7 @@ const useEngines = (ids?: string[]): [EngineReport | undefined, () => Promise<vo
 /** The one button that does everything: Install, then progress with Cancel, then Retry with the reason when it failed. */
 const InstallButton: React.FC<{e: Engine}> = ({e}) => {
   const {attempt, jobs} = useApp();
-  const job = [...jobs].reverse().find((j) => j.kind === `engine-${e.id}` || (j.kind === 'fetch-model' && j.title === `Install ${e.id}`));
+  const job = [...jobs].reverse().find((j) => j.kind === `engine-${e.id}` || (j.kind === 'fetch-model' && j.title === `Install ${e.name}`));
   if (job && !job.finished) {
     return (
       <>
@@ -31,13 +31,13 @@ const InstallButton: React.FC<{e: Engine}> = ({e}) => {
       </>
     );
   }
-  const can = e.state !== 'ready' && (e.optional || /isn't installed/.test(e.detail));
+  const can = e.state !== 'ready' && /isn't installed|^Not installed/.test(e.detail);
   if (!can) return null;
   const failed = job?.status === 'failed';
   return (
     <>
       {failed && <span className="install-problem" role="alert">{job.error}</span>}
-      <Button icon="download" disabled={e.fit.level === 'no'} title={e.fit.level === 'no' ? `${e.fit.title}. ${e.fit.why}` : undefined} onClick={() => void attempt<unknown>(() => (e.optional ? call.installEngine(e.id) : call.fix(e.id)))}>
+      <Button icon="download" disabled={e.fit.level === 'no'} title={e.fit.level === 'no' ? `${e.fit.title}. ${e.fit.why}` : undefined} onClick={() => void attempt(() => call.setUp(e.id, 'install'))}>
         {failed ? 'Retry' : 'Install'}
       </Button>
     </>
@@ -107,7 +107,7 @@ export const Engines: React.FC<{optional: boolean}> = ({optional}) => {
             <dt>Licence</dt><dd>{e.licence}</dd>
             <dt>Comes from</dt><dd>{e.sources.map((s) => <span key={s.url} className="source">{s.label}<code>{s.url.replace('https://', '')}</code></span>)}</dd>
           </dl>
-          {e.untested && <Note>Not tested on this PC yet.</Note>}
+          {e.untested && e.state !== 'ready' && <Note>Not tested on this PC yet.</Note>}
           <footer>
             {!jobs.some((j) => j.kind === `engine-${e.id}` && !j.finished) && <span className="hint">{e.detail}</span>}
             {e.optional && e.state === 'ready' && <Button look="quiet" icon="trash" onClick={() => setRemoving(e.id)}>Remove</Button>}

@@ -22,14 +22,14 @@ const Transcribe = lazy(() => import('./Transcribe').then((m) => ({default: m.Tr
 const SystemCheck = lazy(() => import('./SystemCheck').then((m) => ({default: m.SystemCheck})));
 
 const PAGES = {
-  home: ['Home', 'home'],
-  projects: ['Projects', 'folder'],
-  transcribe: ['Transcribe', 'captions'],
-  looks: ['Styles', 'palette'],
-  voices: ['Voices', 'mic'],
-  media: ['Media', 'film'],
-  check: ['System check', 'pulse'],
-  settings: ['Settings', 'gear'],
+  home: ['Home', 'homePanel'],
+  projects: ['Projects', 'projectShelf'],
+  transcribe: ['Transcribe', 'transcribe'],
+  looks: ['Styles', 'stylesPanel'],
+  voices: ['Voices', 'voiceLibrary'],
+  media: ['Media', 'mediaLibrary'],
+  check: ['System check', 'systemCheck'],
+  settings: ['Settings', 'preferences'],
 } as const satisfies Record<string, readonly [string, IconName]>;
 export type Page = keyof typeof PAGES;
 
@@ -213,7 +213,7 @@ export const App: React.FC = () => {
           <nav aria-label="App">
             <h3>Create</h3>
             {nav('home')}
-            <button type="button" className="nav" title={small ? 'New video' : undefined} aria-label="New video" onClick={() => setOpen('new')}><Icon name="plus" /><span className="nav-label">New video</span></button>
+            <button type="button" className="nav" title={small ? 'New video' : undefined} aria-label="New video" onClick={() => setOpen('new')}><Icon name="newVideo" /><span className="nav-label">New video</span></button>
             <div className="nav-fold">
               {nav('projects')}
               {entry && !small && <button type="button" className={`icon-btn fold ${unfolded ? 'open' : ''}`} aria-label="Stages of the open project" aria-expanded={unfolded} onClick={() => setUnfolded(!unfolded)}><Icon name="down" size={16} /></button>}
@@ -242,7 +242,7 @@ export const App: React.FC = () => {
             {nav('settings')}
           </nav>
           <button type="button" className={`tasks ${running ? 'busy' : ''}`} title={small ? 'Tasks' : undefined} aria-label="Tasks" onClick={() => setOpen('tasks')}>
-            <Icon name="clock" />
+            <Icon name="taskQueue" />
             <span className="nav-label">
               <span>{running ? running.title : 'Tasks'}</span>
               <span className="hint">{running ? `${Math.round(running.progress * 100)}%${waiting ? `, ${waiting} waiting` : ''}` : 'Nothing running'}</span>

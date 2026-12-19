@@ -23,7 +23,7 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 > Anything marked with a phase below is planned, not built.
 <!-- /auto:status -->
 
-![The Projects page](docs/screenshots/projects.png)
+![The Home page](docs/screenshots/home.png)
 
 ## What it does
 
@@ -31,7 +31,7 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 | | Today | Planned |
 |---|---|---|
 | **The flow** | Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene, then a moving preview with notes at a moment and a spot, and every version kept |  |
-| **Styles** | 48 animation styles with their own movement, and colours and fonts that fit any of them. Six have graphics only they have, such as cut-outs and yarn or missions and a garage, and the storyboard is planned with those. Make your own by hand or by asking, with versions | Own graphics for the other styles |
+| **Styles** | 48 animation styles with their own movement, and colours and fonts that fit any of them. Six have graphics only they have, such as cut-outs and yarn or missions and a garage, and the storyboard is planned with those. Make your own by hand or by asking, with versions | Every style draws every kind of animation, and new animations made for a project can be kept |
 | **Voices** | 6 built-in voices, and your own voice cloned from 6 seconds or more of reading in English or Urdu. It speaks English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow | Speaking Urdu |
 | **Talking head** | Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face |  |
 | **Transcribe** | Any video or audio file to a transcript with a time for every word, made on this PC |  |
@@ -41,8 +41,21 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 | **Images** | Photos and clips with a camera that moves to what matters and marks it, several sharing the frame, before and after, and web pages that scroll to the words that prove a fact. Free ones are suggested as links, and small ones are pointed out |  |
 | **Export** | Any approved version in 16:9 and 9:16, in a folder of its own that is never replaced. Single tracks with a transparent background (ProRes 4444 or WebM), a Premiere timeline with every track on its own layer, and the credits. Measured again for fast flashing |  |
 | **Engines** | For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet |  |
+| **System check** | Every part VEditor uses with its version, its place and whether it fits this PC. Install, Update and Repair buttons that use the makers' own sources, and a check for updates |  |
 | **Clean-up** | Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage |  |
 <!-- /auto:features -->
+
+## A look around
+
+<table>
+<tr><td width="50%"><b><img src="docs/images/panels/new-video.svg" width="22" alt="" /> New video</b><br /><img src="docs/screenshots/new-video.png" alt="The New video window" /><br />A topic, a script, a timed transcript or your own footage.</td><td width="50%"><b><img src="docs/images/panels/general-panel.svg" width="22" alt="" /> Brief</b><br /><img src="docs/screenshots/brief.png" alt="The Brief of a project" /><br />Style, colours, voice, subtitles and tracks of one video.</td></tr>
+<tr><td width="50%"><b><img src="docs/images/panels/styles-panel.svg" width="22" alt="" /> Styles</b><br /><img src="docs/screenshots/styles.png" alt="The Styles page with its cards" /><br />Point at a card and it plays, so you see how the style does things.</td><td width="50%"><b><img src="docs/images/panels/clone-voice.svg" width="22" alt="" /> Voices</b><br /><img src="docs/screenshots/voices.png" alt="The Voices page with the voice cloner" /><br />Record a few lines and your own voice reads the scripts.</td></tr>
+<tr><td width="50%"><b><img src="docs/images/panels/transcribe.svg" width="22" alt="" /> Transcribe</b><br /><img src="docs/screenshots/transcribe.png" alt="A transcript with a time for every word" /><br />Every word of a recording with its time, made on this PC.</td><td width="50%"><b><img src="docs/images/panels/scene-review.svg" width="22" alt="" /> Storyboard</b><br /><img src="docs/screenshots/storyboard.png" alt="A storyboard with one still per scene" /><br />One card per scene. Approve it, or write what to change.</td></tr>
+<tr><td width="50%"><b><img src="docs/images/panels/scene-notes.svg" width="22" alt="" /> Preview with notes</b><br /><img src="docs/screenshots/preview.png" alt="The moving preview with a note on a spot" /><br />Click a spot and write what should change there.</td><td width="50%"><b><img src="docs/images/panels/timeline.svg" width="22" alt="" /> Export</b><br /><img src="docs/screenshots/export.png" alt="The Export page with finished files" /><br />The whole video, single tracks, and a Premiere timeline.</td></tr>
+<tr><td width="50%"><b><img src="docs/images/panels/system-check.svg" width="22" alt="" /> System check</b><br /><img src="docs/screenshots/system-check.png" alt="System check with versions and updates" /><br />What is installed, its version, and buttons to install, update or repair.</td><td width="50%"><b><img src="docs/images/panels/preferences.svg" width="22" alt="" /> Settings</b><br /><img src="docs/screenshots/settings.png" alt="The Settings page" /><br />Folders, tools, models, AI and rendering.</td></tr>
+</table>
+
+The pictures come from the app's own test, with made-up projects.
 
 ## From a topic to a finished video
 
@@ -102,12 +115,14 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
 - Node.js, Rust with the Microsoft C++ build tools, Python and ffmpeg
 - Claude Code or Codex (ChatGPT), signed in
 
-**System check** in the app shows what is missing.
+**System check** in the app shows every part with its version and place. What is missing has an **Install** button, and **Check for updates** asks
+the makers for newer versions. Nothing is downloaded before you press a button, and anything from 1 GB asks once more. Remotion and the Python
+tools stay at the versions VEditor was tested with ([engine/constraints.txt](engine/constraints.txt)).
 
 ## Run it from source
 
-This repository does not hold everything. The Python environment, licensed fonts and private looks stay on the PC they belong to, so a
-fresh copy builds and opens, but needs that Python environment (chosen in Settings) before it can make a video.
+Licensed fonts and private looks stay on the PC they belong to. The Python tools are not in the repository either: after the first start,
+**Install** on the System check page makes them in `engine/.venv` (about 4 GB).
 
 ```powershell
 npm install
@@ -122,7 +137,7 @@ Then open `src-tauri\target\release\veditor.exe` and choose the folder your proj
 | Folder | What it is |
 |---|---|
 | `src/` | The screens (React) |
-| `src-tauri/src/` | The shell (Rust): `settings.rs`, `projects.rs`, `jobs.rs` (the queue), `checks.rs`, `engines.rs` (what runs on this PC), `library.rs` (own looks and voices), `main.rs` (window, tray, commands) |
+| `src-tauri/src/` | The shell (Rust): `settings.rs`, `projects.rs`, `jobs.rs` (the queue), `checks.rs`, `tools.rs` and `tools.ps1` (install, update, repair), `engines.rs` (what runs on this PC), `library.rs` (own looks and voices), `main.rs` (window, tray, commands) |
 | `engine/` | The app's own copy of the general graphics and the Python pipeline. `explainer-studio` next door is not used or changed, except that its Python environment (`pipeline\.venv`) is run from where it is |
 | `shared/modes.json` | Kinds of video, their stages and tracks. Add a mode here |
 | `shared/platforms.json`, `shared/engines.json` | Lengths per platform, and every speech and voice engine with its needs, licence and source |

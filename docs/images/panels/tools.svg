@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Tools">
+<title>Tools</title>
+<defs>
+<linearGradient id="ve-tools-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-tools-face)" fill-rule="evenodd" d="M18 2Q10 4 12 13L3 22A4.6 4.6 0 0 0 10 29L19 20Q31 22 30 9L23 14L18 9L23 2ZM5.4 25a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z"/>
+</svg>

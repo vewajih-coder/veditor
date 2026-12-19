@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Rendering">
+<title>Rendering</title>
+<defs>
+<linearGradient id="ve-rendering-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-rendering-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-rendering-fold)" fill-rule="evenodd" d="M10 1h1a1 1 0 0 1 1 1v28a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-28a1 1 0 0 1 1 -1ZM15.5 1h1a1 1 0 0 1 1 1v28a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-28a1 1 0 0 1 1 -1ZM21 1h1a1 1 0 0 1 1 1v28a1 1 0 0 1 -1 1h-1a1 1 0 0 1 -1 -1v-28a1 1 0 0 1 1 -1ZM2 9h28a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-28a1 1 0 0 1 -1 -1v-1a1 1 0 0 1 1 -1ZM2 14.5h28a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-28a1 1 0 0 1 -1 -1v-1a1 1 0 0 1 1 -1ZM2 20h28a1 1 0 0 1 1 1v1a1 1 0 0 1 -1 1h-28a1 1 0 0 1 -1 -1v-1a1 1 0 0 1 1 -1Z"/>
+<path fill="url(#ve-rendering-face)" fill-rule="evenodd" d="M8 5h16a3 3 0 0 1 3 3v16a3 3 0 0 1 -3 3h-16a3 3 0 0 1 -3 -3v-16a3 3 0 0 1 3 -3Z"/>
+<path fill="#241006" fill-rule="evenodd" d="M13 10L22 16L13 22Z"/>
+</svg>

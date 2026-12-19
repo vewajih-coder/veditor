@@ -2,6 +2,38 @@ import React, {useEffect, useId, useRef} from 'react';
 
 /** Line icons on a 20 px grid. */
 const ICONS = {
+  homePanel: 'M2.5 9.5 10 3l7.5 6.5M4.5 8v9H8v-5h4v5h3.5V8',
+  newVideo: 'M4.5 4.5h11a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2h-11a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2ZM7 10h6M10 7v6',
+  projectShelf: 'M3 6V4h5l2 2h7v2M2.5 8.5h15l-1.5 8H4Z',
+  transcribe: 'M3 6v2M6 4v6M9 2.5v9M12 5v4M15 6v2M3 14h14M3 17h9',
+  stylesPanel: 'M3 7 13.5 3l3.5 10-10.5 4zM5 12l5-1.8M6 8.5l6-2M13 13l.1-.1',
+  voiceLibrary: 'M4 8.5V7a6 6 0 0 1 12 0v1.5M3 9h3v6H3zM14 9h3v6h-3zM15 15q0 2-3 2h-2',
+  mediaLibrary: 'M4.0 6.5h12.0a1.5 1.5 0 0 1 1.5 1.5v7.0a1.5 1.5 0 0 1 -1.5 1.5h-12.0a1.5 1.5 0 0 1 -1.5 -1.5v-7.0a1.5 1.5 0 0 1 1.5 -1.5ZM5 3.5h10M8.5 9.5l4 2-4 2z',
+  systemCheck: 'M10 2.5l6.5 2.7V10q0 4.6-6.5 7.5Q3.5 14.6 3.5 10V5.2Z M7 9.8l2 2 4-4',
+  preferences: 'M3 5h2m4 0h8M3 10h8m4 0h2M3 15h2m4 0h8M5.3 5a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0ZM11.3 10a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0ZM5.3 15a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0Z',
+  taskQueue: 'M4.5 4h11.0a1.5 1.5 0 0 1 1.5 1.5v9.0a1.5 1.5 0 0 1 -1.5 1.5h-11.0a1.5 1.5 0 0 1 -1.5 -1.5v-9.0a1.5 1.5 0 0 1 1.5 -1.5ZM6 8l1 1 2-2M12 8h2M6 12h2M12 12h2',
+  generalPanel: 'M4.0 3.5h12.0a1.5 1.5 0 0 1 1.5 1.5v10.0a1.5 1.5 0 0 1 -1.5 1.5h-12.0a1.5 1.5 0 0 1 -1.5 -1.5v-10.0a1.5 1.5 0 0 1 1.5 -1.5ZM3 8h14M8 8v8.5',
+  folderPaths: 'M2.5 5h5l2 2h8v9h-15zM7 11.5h6M11 9.5l2 2-2 2',
+  storage: 'M3 12l2.5-8h9l2.5 8M3 12h14v4H3zM14 14h.01M6 14h2',
+  tools: 'M11 4a4 4 0 0 0-1.5 5L3 15.5 4.5 17l6.5-6.5A4 4 0 0 0 16.5 6l-3 2-2.2-2 2-3z',
+  voiceDefault: 'M2.5 8v4M6 5v10M9.5 3v14M13 7v6M16.5 9v2',
+  models: 'M10 2.5 17 6.5v7L10 17.5 3 13.5v-7zM3 6.5l7 4 7-4M10 10.5v7',
+  engines: 'M4 4h5a2 2 0 1 1 4 0h3v5a2 2 0 1 0 0 4v3h-5a2 2 0 1 0-4 0H4v-4a2 2 0 1 0 0-4z',
+  aiProvider: 'M9 2.5Q9.8 8.3 15.5 9Q9.8 9.7 9 15.5Q8.2 9.7 2.5 9Q8.2 8.3 9 2.5ZM15.5 13v4.5M13.25 15.25h4.5',
+  rendering: 'M6.0 4.5h8.0a1.5 1.5 0 0 1 1.5 1.5v8.0a1.5 1.5 0 0 1 -1.5 1.5h-8.0a1.5 1.5 0 0 1 -1.5 -1.5v-8.0a1.5 1.5 0 0 1 1.5 -1.5ZM8 2v2.5M12 2v2.5M8 15.5V18M12 15.5V18M2 8h2.5M2 12h2.5M15.5 8H18M15.5 12H18M9 8l3 2-3 2z',
+  updates: 'M16.5 7a7 7 0 1 0 .3 5M13 7h3.5V3.5M10 13V7m-2 2 2-2 2 2',
+  cloneVoice: 'M3 6V3h3M14 3h3v3M3 14v3h3M17 14v3h-3M6 9v2M10 6v8M14 8v4',
+  trimTakes: 'M2.5 5.5a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0ZM2.5 14.5a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0ZM7 7l10 9M7 13l10-9',
+  sceneNotes: 'M3 4h14v10H9l-5 3v-3H3zM6.5 7.5h7M6.5 10.5H11',
+  sceneReview: 'M2 10q8-12 16 0-8 12-16 0ZM7.2 10a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0Z',
+  sources: 'M10 6Q6 3 2.5 4v11q4-1 7.5 1 3.5-2 7.5-1V4Q14 3 10 6Zv10',
+  compare: 'M10 2.5v15M7 5H3v10h4M13 5h4v10h-4M5 10h2m6 0h2',
+  camera: 'M2.5 6H6l1.5-2.5h5L14 6h3.5v10h-15ZM6.8 10.5a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0Z',
+  webCapture: 'M4.0 3.5h12.0a1.5 1.5 0 0 1 1.5 1.5v10.0a1.5 1.5 0 0 1 -1.5 1.5h-12.0a1.5 1.5 0 0 1 -1.5 -1.5v-10.0a1.5 1.5 0 0 1 1.5 -1.5ZM3 8h14M5.5 5.8h.01M8 5.8h.01M6 11h8M6 13.7h5',
+  timeline: 'M9 2.5h4L11 5zM11 5v12M2.5 7h6v3h-6zM13.5 7h4v3h-4zM5 13h3.5v3H5zM13.5 13h2.5v3h-2.5z',
+  layers: 'M2 6.5 10 2.5l8 4-8 4zM2.5 10.2 10 14l7.5-3.8M2.5 14l7.5 3.8 7.5-3.8',
+  pause: 'M6 4h2v12H6zM12 4h2v12h-2z',
+  credits: 'M4.0 4h12.0a1.5 1.5 0 0 1 1.5 1.5v9.0a1.5 1.5 0 0 1 -1.5 1.5h-12.0a1.5 1.5 0 0 1 -1.5 -1.5v-9.0a1.5 1.5 0 0 1 1.5 -1.5ZM5.5 9a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0ZM4.8 13q2.2-3 4.4 0M12 8h3M12 11.5h2',
   brief: 'M7.5 4H4.5v13h11V4h-3M7.5 2.5h5V6h-5zM7.5 10l2 2 3-3.5',
   research: 'M3 8.5a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0M12.5 12.5 17 17',
   script: 'M4.5 2.5H12l3.5 3.6v11.4h-11zM11.5 3v4h4M7.5 10h5m-5 3.5h3',
@@ -177,12 +209,12 @@ export const Dialog: React.FC<{title: string; close: () => void; children: React
   );
 };
 
-export const Confirm: React.FC<{title: string; text: string; yes: string; no?: string; onYes: () => void; close: () => void}> = ({title, text, yes, no = 'Keep it', onYes, close}) => (
+export const Confirm: React.FC<{title: string; text: string; yes: string; no?: string; /** Nothing is lost by saying yes. */ safe?: boolean; onYes: () => void; close: () => void}> = ({title, text, yes, no = 'Keep it', safe, onYes, close}) => (
   <Dialog title={title} close={close}>
     <p className="soft">{text}</p>
     <div className="actions">
       <Button look="quiet" onClick={close} autoFocus>{no}</Button>
-      <Button look="danger" onClick={() => (close(), onYes())}>{yes}</Button>
+      <Button look={safe ? 'main' : 'danger'} onClick={() => (close(), onYes())}>{yes}</Button>
     </div>
   </Dialog>
 );

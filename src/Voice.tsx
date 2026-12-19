@@ -37,7 +37,7 @@ export const usePlayer = () => {
 /** The way to a voice of his own, wherever a voice is chosen. */
 export const CloneCard: React.FC<{start: (how: How) => void}> = ({start}) => (
   <div className="clone-card">
-    <span className="clone-mark"><Icon name="mic" size={22} /></span>
+    <span className="clone-mark"><Icon name="cloneVoice" size={22} /></span>
     <div>
       <b>Clone your voice</b>
       <p className="hint">Read two or three lines in English or Urdu, 6 to 15 seconds in all, or use a recording you have. Your videos are then spoken in your voice. It stays on this PC.</p>

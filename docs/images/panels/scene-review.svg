@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="AI review">
+<title>AI review</title>
+<defs>
+<linearGradient id="ve-scene-review-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-scene-review-face)" fill-rule="evenodd" d="M1 16Q16 -5 31 16Q16 37 1 16ZM9 16a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z"/>
+<path fill="#fff4df" fill-rule="evenodd" d="M16 11 Q17 15 21 16 Q17 17 16 21 Q15 17 11 16 Q15 15 16 11Z"/>
+</svg>

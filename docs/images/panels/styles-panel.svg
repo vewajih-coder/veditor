@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Styles">
+<title>Styles</title>
+<defs>
+<linearGradient id="ve-styles-panel-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-styles-panel-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-styles-panel-fold)" fill-rule="evenodd" d="M3 10Q2 8 4 7L17 2Q19 1 20 3L27 22L10 29Z"/>
+<path fill="url(#ve-styles-panel-face)" fill-rule="evenodd" d="M13 7h13a3 3 0 0 1 3 3v16a3 3 0 0 1 -3 3h-13a3 3 0 0 1 -3 -3v-16a3 3 0 0 1 3 -3Z"/>
+<path fill="#241006" fill-rule="evenodd" d="M14 13a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM21 13a2 2 0 1 0 4 0a2 2 0 1 0 -4 0ZM15.5 19h8.0a1.5 1.5 0 0 1 1.5 1.5v0.0a1.5 1.5 0 0 1 -1.5 1.5h-8.0a1.5 1.5 0 0 1 -1.5 -1.5v-0.0a1.5 1.5 0 0 1 1.5 -1.5Z"/>
+</svg>

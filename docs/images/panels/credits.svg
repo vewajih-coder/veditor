@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Credits">
+<title>Credits</title>
+<defs>
+<linearGradient id="ve-credits-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-credits-face)" fill-rule="evenodd" d="M5 5h22a3 3 0 0 1 3 3v16a3 3 0 0 1 -3 3h-22a3 3 0 0 1 -3 -3v-16a3 3 0 0 1 3 -3ZM7.5 13a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0ZM5 22Q5 17.7 11 17.7Q17 17.7 17 22ZM19.5 11h6.0a1.5 1.5 0 0 1 1.5 1.5v0.0a1.5 1.5 0 0 1 -1.5 1.5h-6.0a1.5 1.5 0 0 1 -1.5 -1.5v-0.0a1.5 1.5 0 0 1 1.5 -1.5ZM20.5 17h4.0a1.5 1.5 0 0 1 1.5 1.5v0.0a1.5 1.5 0 0 1 -1.5 1.5h-4.0a1.5 1.5 0 0 1 -1.5 -1.5v-0.0a1.5 1.5 0 0 1 1.5 -1.5Z"/>
+</svg>

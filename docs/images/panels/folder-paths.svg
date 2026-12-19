@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Folders">
+<title>Folders</title>
+<defs>
+<linearGradient id="ve-folder-paths-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-folder-paths-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-folder-paths-fold)" fill-rule="evenodd" d="M2 6Q2 4 4 4H12L15 7H28Q30 7 30 9V22H2Z"/>
+<path fill="url(#ve-folder-paths-face)" fill-rule="evenodd" d="M5 10h22a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-22a3 3 0 0 1 -3 -3v-12a3 3 0 0 1 3 -3ZM9 17.5H18V14L24 19L18 24V20.5H9Z"/>
+</svg>

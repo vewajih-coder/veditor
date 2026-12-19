@@ -1,5 +1,7 @@
 // Drives the real app window from outside, with its own settings and projects folder in a temp directory.
 //   node scripts/test-app.mjs            everything, about 7 minutes
+//   node scripts/test-app.mjs --check    only the System check page, about a minute
+//   node scripts/test-app.mjs --pictures makes the screenshots of the README in docs/screenshots, with a made-up project
 //   node scripts/test-app.mjs --claude   also lets Claude look for mistakes in the test recording, on your own login
 // Screenshots and the temp folder are kept; their path is printed at the end.
 import assert from 'node:assert/strict';
@@ -19,6 +21,14 @@ const projects = path.join(dir, 'projects');
 const shots = path.join(dir, 'shots');
 for (const d of [home, shots]) mkdirSync(d);
 
+// Stands in for winget, so the Update button is tested without changing anything on this PC.
+const fakes = path.join(dir, 'fakes');
+mkdirSync(fakes);
+writeFileSync(path.join(fakes, 'winget.cmd'), ['@echo off', 'echo %*>>"%~dp0said.txt"', 'if not "%1"=="list" goto change',
+  'if "%3"=="Git.Git" (echo Git Git.Git 2.0 winget) else (echo X %3 1.0 99.1 winget)', 'exit /b 0',
+  ':change', 'ping -n 4 127.0.0.1 >nul', 'if "%3"=="Gyan.FFmpeg" exit /b 5', 'exit /b 0'].join('\r\n'));
+
+const PICTURES = process.argv.includes('--pictures');
 const mic = path.join(dir, 'mic.wav');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, get, seconds = 30) {
@@ -33,7 +43,7 @@ async function until(what, get, seconds = 30) {
 
 async function launch() {
   const app = spawn(EXE, [], {
-    env: {...process.env, VEDITOR_HOME: home, WEBVIEW2_USER_DATA_FOLDER: path.join(dir, 'webview'), // The microphone is a sound file, so cloning a voice is tested with the real recorder.
+    env: {...process.env, PATH: PICTURES ? process.env.PATH : `${fakes};${process.env.PATH}`, VEDITOR_HOME: home, WEBVIEW2_USER_DATA_FOLDER: path.join(dir, 'webview'), // The microphone is a sound file, so cloning a voice is tested with the real recorder.
       WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT} --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --use-fake-device-for-media-stream --use-file-for-fake-audio-capture="${mic}"`},
   });
   const target = await until('the window', async () => (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((t) => t.type === 'page' && t.url.includes('tauri')));
@@ -99,6 +109,113 @@ const passed = (t) => console.log(`ok  ${t}`);
 const PYTHON = process.env.STUDIO_PYTHON ?? path.resolve(engine, '../../explainer-studio/pipeline/.venv/Scripts/python.exe');
 const said = JSON.parse(execFileSync(PYTHON, ['../scripts/make-phrases.py', mic], {cwd: engine, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], env: {...process.env, PYTHONDONTWRITEBYTECODE: '1', PYTHONUTF8: '1'}}).trim().split('\n').pop());
 
+/** A small made-up project from start to end, photographed on every page. Nothing in it is his. */
+async function pictures() {
+  const out = path.resolve(import.meta.dirname, '../docs/screenshots');
+  const shot = async (name) => {
+    await a.js(`document.querySelector('.toast button')?.click()`);
+    await sleep(500);
+    await a.shot(name);
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(shots, `${name}.png`), '-vf', 'scale=1440:-1:flags=lanczos', path.join(out, `${name}.png`)]);
+  };
+  const button = (page) => a.js(`[...document.querySelectorAll('button.nav')].find((b) => b.getAttribute('aria-label') === ${JSON.stringify(page)} || b.innerText.trim() === ${JSON.stringify(page)}).click()`);
+  await a.click('Check for updates');
+  await until('every answer', async () => !/Asking for/.test(await a.text()), 180);
+  await shot('system-check');
+
+  const NAME = 'Why ships go the long way', here = path.join(before, NAME);
+  await button('Home');
+  await a.click('New video');
+  await a.type('dialog input', NAME);
+  await a.click('Script or transcript');
+  await a.type('dialog textarea', 'For curious people. Calm, with one clear picture per idea.');
+  await shot('new-video');
+  await a.click('Create project');
+  await until('its brief', async () => (await a.js(`document.querySelector('main h1').innerText`)) === 'Brief');
+  await a.click('Vox 1');
+  await until('the style', () => JSON.parse(readFileSync(path.join(here, 'project.json'), 'utf8')).look === 'vox');
+  await a.click('George');
+  await until('the voice', () => JSON.parse(readFileSync(path.join(here, 'project.json'), 'utf8')).voice === 'bm_george');
+  await a.js(`[...document.querySelectorAll('main h2, main h3')].find((h) => h.innerText.trim() === 'Style').scrollIntoView()`);
+  await shot('brief');
+  await a.click('Go to Script');
+  await a.type('.take textarea', 'Why do some ships go the long way round? From Singapore they can sail around the whole of Africa to reach Rotterdam. That is thousands of miles more than the short way. It is longer and slower, and sometimes it is still cheaper.');
+  await a.click('Use these words');
+  await until('what it found', async () => /Found a plain script/.test(await a.text()), 60);
+  const script = JSON.parse(readFileSync(path.join(here, 'script', 'script.json'), 'utf8'));
+  const lines = script.sections.flatMap((s) => s.lines);
+  await a.invoke('save_story', {path: here, name: 'script', data: {...script, locked: Date.now()}});
+  const scenes = [
+    ['title', 't3', {text: 'Why ships go the long way', accent: 'long way', picture: {src: 'art:ship'}}, 'The question, beside a ship cut out of a photo'],
+    ['map', 't1', {title: 'Around the Cape', places: [{name: 'Singapore', lat: 1.3, lon: 103.8, at: 0.4}, {lat: -8, lon: 80, at: 0.9}, {lat: -36.5, lon: 24, at: 1.3}, {lat: 2, lon: -13, at: 1.7}, {lat: 37, lon: -12, at: 2.1}, {name: 'Rotterdam', lat: 51.9, lon: 4.5, at: 2.5}]}, 'Red yarn from pin to pin on a paper map'],
+    ['bars', 't1', {title: 'Nautical miles, roughly', bars: [{label: 'Through Suez', value: 8300}, {label: 'Around the Cape', value: 11800}]}, 'Two strips of paper, one clearly longer'],
+    ['quote', 't1', {text: 'Longer, slower, and sometimes still cheaper', picture: {src: 'art:globe'}}, 'The answer as a cutting beside a globe'],
+  ].map(([type, track, props, idea], n) => ({id: `c00000${n + 1}`, lines: [lines[n].id], text: lines[n].text, start: n * 4, end: n * 4 + 4, type, track, props, idea, state: 'open', note: '', warn: '', stills: {}}));
+  assert.equal(lines.length, 4);
+  await a.invoke('save_story', {path: here, name: 'board', data: {made: Date.now(), approved: null, scenes}});
+  await button('Home');
+  await a.js('location.reload()').catch(() => {});
+  await until('the project', async () => (await a.text()).includes(NAME));
+  await a.click(NAME);
+  await a.click('Storyboard');
+  await a.click('Draw them again');
+  await until('the pictures', () => a.js(`(() => { const i = [...document.querySelectorAll('.scene-view img')]; return i.length === 4 && i.every((x) => x.naturalWidth > 100); })()`), 240);
+  await until('quiet', async () => !(await a.invoke('list_jobs')).some((x) => !x.finished), 120);
+  await a.js(`document.querySelector('[data-scene="c000001"]').scrollIntoView()`);
+  await shot('storyboard');
+  await a.click('Approve all');
+  await a.click('Animate and preview');
+  await a.click('Make the moving tracks');
+  await until('the preview', () => a.js(`!!document.querySelector('.screen .__remotion-player')`), 400);
+  await until('the task to end', () => a.js(`!document.querySelector('.film .gate p').innerText.startsWith('You can watch')`), 300);
+  const film = JSON.parse(readFileSync(path.join(here, 'tracks', 'film.json'), 'utf8'));
+  const frame = Math.round((film.scenes[1].end - 0.4) * 30);
+  await a.js(`(() => { const e = document.querySelector('.transport input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(e, ${frame}); e.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+  await sleep(1500);
+  await a.js(`(() => { const r = document.querySelector('.screen').getBoundingClientRect(); document.querySelector('.screen').dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: r.left + r.width * 0.44, clientY: r.top + r.height * 0.68})); })()`);
+  await a.type('.write-note textarea', 'Let the yarn go a little slower around the Cape');
+  await a.js(`document.querySelector('.screen').scrollIntoView({block: 'start'})`);
+  await shot('preview');
+  await a.click('Cancel', `document.querySelector('.write-note')`).catch(() => {});
+  await a.click('Check for flashing');
+  await until('the check', () => JSON.parse(readFileSync(path.join(here, 'tracks', 'film.json'), 'utf8')).check, 300);
+  await until('the next button', async () => /Approve everything/.test(await a.text()), 60);
+  await a.click('Approve everything');
+  await a.click('Go to export');
+  await until('the export page', async () => (await a.js(`document.querySelector('main h1').innerText`)) === 'Export');
+  await until('its choices', async () => /Premiere timeline/.test(await a.text()));
+  await shot('export');
+
+  // The recording for Transcribe is the video's own voice.
+  const heard = path.join(dir, 'A trip around the Cape.wav');
+  execFileSync('ffmpeg', ['-v', 'error', '-i', path.join(here, film.sound), heard]);
+  const words = await a.invoke('transcribe_file', {media: heard, language: 'en', names: ''});
+  await until('the transcript', async () => (await job(a, words.id)).finished, 300);
+  await button('Transcribe');
+  await until('the words', () => a.js(`document.querySelectorAll('main audio, main video').length > 0`));
+  await shot('transcribe');
+  await button('Styles');
+  await a.type('.filter input', 'vox');
+  await until('only those', () => a.js(`(() => { const n = document.querySelectorAll('.item').length; return n > 0 && n < 8; })()`));
+  await a.js(`document.querySelector('.item').click()`);
+  await sleep(4500);
+  await shot('styles');
+  await button('Voices');
+  await until('the voices', async () => /Record my voice/.test(await a.text()));
+  await shot('voices');
+  await button('Settings');
+  await a.click('Rendering');
+  await until('its answers', async () => ((await a.text()).match(/Ready/g) ?? []).length >= 3, 60);
+  await shot('settings');
+  await button('Home');
+  await until('this PC', async () => /GB memory/.test(await a.text()));
+  await shot('home');
+  assert.deepEqual(a.problems, []);
+  await a.close().catch(() => {});
+  console.log(`Screenshots are in ${out}. Kept in ${dir}`);
+  process.exit(0);
+}
+
 let a = await launch();
 try {
   // First start: it asks for the projects folder, then the check opens by itself.
@@ -108,11 +225,46 @@ try {
   await assert.rejects(a.invoke('set_projects_dir', {path: 'projects', moveExisting: false}));
   await a.invoke('set_projects_dir', {path: before, moveExisting: false});
   await a.js('location.reload()').catch(() => {});
-  await until('all checks', async () => /Everything is ready|to look at/.test(await a.text()), 120);
+  await until('all checks', async () => /Everything VEditor needs is here|to look at/.test(await a.text()), 120);
   console.log((await a.js(`[...document.querySelectorAll('.checks li')].map((l) => l.innerText.replaceAll('\\n', ' | ')).join('\\n')`)));
-  assert.equal(await a.js(`document.querySelectorAll('.checks .fit').length`), 4, 'an engine does not say whether it works on this PC');
+  assert.equal(await a.js(`document.querySelectorAll('.checks .fit').length`), 6, 'an engine does not say whether it works on this PC');
   await a.shot('1-system-check');
   passed('system check opens on first start');
+  if (PICTURES) await pictures();
+
+  // Updates: the makers are asked for real, only winget is a stand-in.
+  const row = (name) => `[...document.querySelectorAll('.checks li')].find((l) => l.querySelector('b').innerText === ${JSON.stringify(name)})`;
+  assert.match(await a.js(`${row('Node.js')}.innerText`), /Installed/);
+  await a.click('Check for updates');
+  await until('every answer', async () => /updates? ready/.test(await a.text()) && !/Asking for/.test(await a.text()), 120);
+  assert.match(await a.js(`${row('Node.js')}.innerText`), /New: 99\.1/);
+  assert.match(await a.js(`${row('Git')}.innerText`), /This is the newest version/);
+  assert.match(await a.js(`${row('Kokoro')}.innerText`), /newest version|The maker changed|New:/);
+  assert.doesNotMatch(await a.text(), /did not answer/);
+  await a.js(`${row('Node.js')}.querySelector('.turn').click()`);
+  await until('its place', async () => /node\.exe/.test(await a.js(`${row('Node.js')}.innerText`)));
+  await a.shot('1-system-check-updates');
+  await a.click('Update', row('Node.js'));
+  await a.click('Update', row('FFmpeg'));
+  await until('the progress', () => a.js(`!!${row('Node.js')}.querySelector('.bar')`));
+  await a.shot('1-system-check-updating');
+  await until('the update of Node.js', async () => (await a.invoke('list_jobs')).some((j) => j.title === 'Update Node.js' && j.status === 'done'), 60);
+  await until('the reason it failed', async () => /stopped with code 5/.test(await a.js(`${row('FFmpeg')}.innerText`)), 60);
+  const asked = readFileSync(path.join(fakes, 'said.txt'), 'utf8');
+  assert.match(asked, /upgrade --id OpenJS\.NodeJS --exact --source winget/);
+  await until('all checks again', async () => /Everything VEditor needs is here|to look at/.test(await a.text()), 120);
+  await a.js(`${row('Remotion')}.querySelector('.turn').click()`);
+  await a.click('Repair', row('Remotion'));
+  await a.shot('1-system-check-repair');
+  await a.click('Not now');
+  await assert.rejects(a.invoke('set_up', {id: 'disk', how: 'install'}), /no button/);
+  passed('updates asked for, one installed, one that failed says why, repair asks first');
+  if (process.argv.includes('--check')) {
+    assert.deepEqual(a.problems, []);
+    await a.close().catch(() => {});
+    console.log(`All passed. Kept in ${dir}`);
+    process.exit(0);
+  }
 
   await a.click('Make a 10-second test video');
   await until('progress', async () => (await a.js(`document.querySelector('.test-progress .bar')?.ariaValueNow`)) > 40, 90);
@@ -363,6 +515,9 @@ try {
   await until('the camera', () => { const p = board().scenes[1].props; return p.move === 'closer' && p.mark === 'circle' && Math.abs(p.focus[0] - 0.7) < 0.01 && p.size[0] === 1280 && p; });
   await until('it drawn', () => a.js(`(() => { const b = [...document.querySelectorAll('.finder .btn')].find((x) => x.innerText.trim() === 'Camera'); return !!b && !b.disabled; })()`), 180);
   await a.click('Home');
+  // The drawing starts a moment after the dialog closes, so it has to be quiet for a while.
+  let quiet = 0;
+  await until('its drawing to end', async () => (quiet = (await a.invoke('list_jobs')).some((x) => !x.finished) ? 0 : quiet + 1) > 12, 180);
   const several = board();
   const pic = several.scenes[1].props;
   several.scenes.push({...several.scenes[1], id: 'c000003', type: 'gallery', start: 8, end: 12, props: {pictures: [{search: 'steel kettle', caption: 'One'}, {search: 'old kettle', caption: 'Two'}]}, stills: {}}, ...(process.argv.includes('--claude') ? [{...several.scenes[1], id: 'c000004', type: 'page', start: 12, end: 16, props: {url: 'https://example.com/', find: 'for use in', caption: 'The page itself'}, stills: {}}] : []));

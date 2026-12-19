@@ -10,7 +10,7 @@
       "sources": [{"label": "faster-whisper on PyPI", "url": "https://pypi.org/project/faster-whisper"}, {"label": "Systran/faster-whisper-large-v3 on Hugging Face", "url": "https://huggingface.co/Systran/faster-whisper-large-v3"}]
     },
     {
-      "id": "whisperx", "name": "WhisperX", "optional": false, "sizeGb": 0, "need": {"vram": 4, "ram": 8, "disk": 1}, "cpu": "slow",
+      "id": "whisperx", "name": "WhisperX", "optional": false, "untested": true, "sizeGb": 4, "need": {"vram": 4, "ram": 8, "disk": 12}, "cpu": "slow",
       "does": "Moves each word's time closer to the sound.",
       "when": "Good to have. Without it, Whisper's own word times are used.",
       "licence": "BSD 2-Clause",

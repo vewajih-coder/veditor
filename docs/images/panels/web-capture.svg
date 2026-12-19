@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 32 32" role="img" aria-label="Web capture">
+<title>Web capture</title>
+<defs>
+<linearGradient id="ve-web-capture-fold" x1="0.2" y1="0" x2="0.6" y2="0.85"><stop offset="0" stop-color="#ff9a13"/><stop offset="0.5" stop-color="#ff6a00"/><stop offset="1" stop-color="#b32a00"/></linearGradient>
+<linearGradient id="ve-web-capture-face" x1="0.82" y1="0" x2="0.22" y2="1"><stop offset="0" stop-color="#ffbd39"/><stop offset="0.5" stop-color="#ff8100"/><stop offset="1" stop-color="#ff5e00"/></linearGradient>
+</defs>
+<path fill="url(#ve-web-capture-face)" fill-rule="evenodd" d="M5 4h22a3 3 0 0 1 3 3v18a3 3 0 0 1 -3 3h-22a3 3 0 0 1 -3 -3v-18a3 3 0 0 1 3 -3ZM6 13h20a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-20a1 1 0 0 1 -1 -1v-10a1 1 0 0 1 1 -1ZM5.4 8.5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0ZM10.4 8.5a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0Z"/>
+<path fill="url(#ve-web-capture-fold)" fill-rule="evenodd" d="M9 16h14a1 1 0 0 1 1 1v0.5a1 1 0 0 1 -1 1h-14a1 1 0 0 1 -1 -1v-0.5a1 1 0 0 1 1 -1ZM9 20h8a1 1 0 0 1 1 1v0.5a1 1 0 0 1 -1 1h-8a1 1 0 0 1 -1 -1v-0.5a1 1 0 0 1 1 -1Z"/>
+</svg>

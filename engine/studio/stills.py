@@ -34,6 +34,8 @@ def file_stamp(path: str) -> str:
 
 def inside(root: Path, src) -> str:
     """A linked file of this project, or nothing: a scene can not bring in any other file or an address."""
+    if str(src).startswith("art:"):  # a picture a style draws itself, not a file
+        return str(src)
     f = (root / str(src)).resolve()
     return str(f) if f.is_relative_to(root.resolve()) and f.is_file() else ""
 
