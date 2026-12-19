@@ -7,7 +7,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-const FOLDERS: [&str; 10] = ["research", "sources", "script", "storyboard", "tracks", "notes", "assets/images", "audio", "renders", "versions"];
+const FOLDERS: [&str; 11] = ["research", "sources", "script", "storyboard", "tracks", "notes", "assets/images", "assets/videos", "audio", "renders", "versions"];
 /// Minutes, for both formats.
 const LONGEST: f64 = 20.0;
 const MODES: &str = include_str!("../../shared/modes.json");

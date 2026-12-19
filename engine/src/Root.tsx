@@ -4,7 +4,8 @@ import {Explainer} from './Explainer';
 import {LookSample, SAMPLE} from './LookSample';
 import {Reel, reelEnd, type ReelProject} from './Reel';
 import {TalkingHead} from './TalkingHead';
-import {resolveTheme} from './theme';
+import {Story} from './story/Story';
+import {storyEnd, type StoryProject} from './story/types';
 import {projectEnd, type ExplainerProject, type TalkingHeadProject} from './schema';
 
 type Sized = {fps?: number; width?: number; height?: number};
@@ -12,8 +13,6 @@ const sized = (p: Sized, width: number, height: number, seconds: number) => {
   const fps = p.fps ?? 30;
   return {fps, width: p.width ?? width, height: p.height ?? height, durationInFrames: Math.ceil(seconds * fps)};
 };
-
-const LookStill: React.FC<{theme: string}> = ({theme}) => <LookSample theme={resolveTheme(theme)} />;
 
 export const Root: React.FC = () => (
   <>
@@ -26,7 +25,10 @@ export const Root: React.FC = () => (
     <Composition id="Reel" component={Reel as React.FC<any>} fps={30} width={1080} height={1920} durationInFrames={300}
       defaultProps={{mode: 'reel', overlays: []} as unknown as ReelProject}
       calculateMetadata={({props}) => sized(props as ReelProject, 1080, 1920, reelEnd(props as unknown as ReelProject))} />
+    <Composition id="Story" component={Story as React.FC<any>} fps={30} width={1920} height={1080} durationInFrames={300}
+      defaultProps={{mode: 'story', scenes: []} as unknown as StoryProject}
+      calculateMetadata={({props}) => sized(props as StoryProject, 1920, 1080, storyEnd(props as unknown as StoryProject))} />
     {/* Not a video: the picture of a look in the app (look-stills.mjs). */}
-    <Composition id="LookSample" component={LookStill} fps={SAMPLE.fps} width={SAMPLE.width} height={SAMPLE.height} durationInFrames={SAMPLE.frames} defaultProps={{theme: 'amber-night'}} />
+    <Composition id="LookSample" component={LookSample} fps={SAMPLE.fps} width={SAMPLE.width} height={SAMPLE.height} durationInFrames={SAMPLE.frames} defaultProps={{theme: 'clean'}} />
   </>
 );

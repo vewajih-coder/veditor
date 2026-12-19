@@ -1,5 +1,7 @@
+import type {ListStyle, Loop, SubtitleStyle} from './look';
 import {localAbout, localThemes} from '../local/themes';
 import {autoEditorThemes} from '../local/themes-auto-editor';
+import {cleanParts, styles, type StyleParts} from './styles';
 
 // A theme controls the whole look. Swap themes to give a topic its own identity.
 export type TitleStyle = 'tape' | 'bar' | 'underline' | 'plain' | 'frame';
@@ -38,7 +40,14 @@ export type Theme = {
   };
   /** Fonts he chose as files. `file` is a path or URL by the time it is drawn. */
   fontFiles?: {family: string; file: string}[];
+  /** The main colours as chosen, when those in `colors` were moved to be readable. Set while drawing. */
+  fills?: {primary: string; info: string; alt: string};
+  /** The animation style it is drawn in, part by part. Left out: clean motion. */
+  parts?: StyleParts;
   titleStyle: TitleStyle;
+  listStyle?: ListStyle;
+  backgroundLoop?: Loop;
+  subtitles?: SubtitleStyle;
   motion: {
     enterFrames: number; // default entry duration
     exitFrames: number; // default exit fade
@@ -157,10 +166,25 @@ export const themes: Record<string, Theme> = {
 
 for (const [name, about] of Object.entries(localAbout)) if (themes[name]) themes[name].about = about;
 
-export const resolveTheme = (t: string | Partial<Theme> | undefined): Theme => {
+/** A style with the colours and fonts it comes with. */
+export const themeOfStyle = (id: string): Theme | undefined => {
+  const s = styles[id];
+  return s && {name: s.id, about: s.about, ...s.look, parts: s.parts};
+};
+
+/** The colours and fonts of one theme on the animation style of another. */
+export const dressed = (style: Theme, set: Theme): Theme => ({
+  ...style, colors: set.colors, fonts: set.fonts, fontFiles: set.fontFiles,
+  // A strip, frame or line under the title belongs to the plain style only.
+  titleStyle: (style.parts ?? cleanParts).title === 'own' ? set.titleStyle : style.titleStyle,
+});
+
+/** `set`: other colours and fonts than the style's own. */
+export const resolveTheme = (t: string | Partial<Theme> | undefined, set?: string | Partial<Theme> | null): Theme => {
+  if (set) return dressed(resolveTheme(t), resolveTheme(set));
   if (!t) return themes['amber-night'];
-  if (typeof t === 'string') return themes[t] ?? themes['amber-night'];
-  const base = themes[t.name ?? 'amber-night'] ?? themes['amber-night'];
+  if (typeof t === 'string') return themes[t] ?? themeOfStyle(t) ?? themes['amber-night'];
+  const base = themes[t.name ?? 'amber-night'] ?? themeOfStyle(t.name!) ?? themes['amber-night'];
   return {
     ...base,
     ...t,

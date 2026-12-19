@@ -1,15 +1,18 @@
 import {open as pick} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
-import {call, lookAbout, lookName, voiceOf, type Check, type Settings} from './api';
+import {defaultSubtitles} from '../engine/src/look';
+import {call, dressedLook, lookAbout, lookName, splitLook, voiceOf, type Check, type Settings} from './api';
 import {useApp} from './App';
 import {CleanupPanel} from './Cleanup';
 import {Engines} from './Engines';
 import {FolderRows} from './Folders';
 import {LookCards} from './Looks';
+import {ProviderSettings} from './Providers';
+import {SubtitleEditor, UrduFont} from './Subtitles';
 import {VoiceList} from './Voice';
 import {Button, Dialog, Icon, Panel, Row, Switch, type IconName} from './ui';
 
-const PARTS: [string, IconName][] = [['General', 'gear'], ['Folders', 'folder'], ['Storage', 'trash'], ['Tools', 'list'], ['Voices', 'mic'], ['Models', 'download'], ['Optional engines', 'plus'], ['Claude', 'spark'], ['Rendering', 'chip'], ['Updates', 'refresh']];
+const PARTS: [string, IconName][] = [['General', 'gear'], ['Folders', 'folder'], ['Storage', 'trash'], ['Tools', 'list'], ['Voices', 'mic'], ['Models', 'download'], ['Optional engines', 'plus'], ['AI provider', 'spark'], ['Rendering', 'chip'], ['Updates', 'refresh']];
 
 /** Live answers from the same checks as System check, with their Fix button. */
 const CheckRows: React.FC<{rows: [string, string][]}> = ({rows}) => {
@@ -34,13 +37,14 @@ export const SettingsView: React.FC = () => {
   const {found, change, attempt, say, pick: first} = useApp();
   const [part, setPart] = useState(first ?? 'General');
   const [copying, setCopying] = useState(false);
-  const [choosing, setChoosing] = useState<'look' | 'voice'>();
+  const [choosing, setChoosing] = useState<'look' | 'colours' | 'subtitles' | 'voice'>();
   const s = found.settings;
   const set = (c: Partial<Settings>) => void change(c);
+  const standard = splitLook({look: s.defaultLook, palette: s.defaultPalette});
 
   /** A tool to choose. Left empty, the app finds it by itself and shows what it found. */
-  const path = (label: string, key: 'engineDir' | 'python' | 'node' | 'claude', auto?: string | null) => {
-    const isFile = ['python', 'node', 'claude'].includes(key);
+  const path = (label: string, key: 'engineDir' | 'python' | 'node' | 'claude' | 'codex', auto?: string | null) => {
+    const isFile = key !== 'engineDir';
     const choose = async () => {
       const v = await pick(isFile ? {title: label, filters: [{name: label, extensions: ['exe']}]} : {title: label, directory: true});
       if (v) set({[key]: v});
@@ -74,9 +78,12 @@ export const SettingsView: React.FC = () => {
           {part === 'General' && (
             <>
               <Panel title="General" about="What a new video starts with.">
-                <Row label={`Look: ${s.defaultLook ? lookName(s.defaultLook) : 'ask me each time'}`} help={lookAbout(s.defaultLook) || 'You choose one in each brief.'}><Button aria-label="Change the default look" onClick={() => setChoosing('look')}>Change</Button></Row>
+                <Row label={`Style: ${standard.look ? lookName(standard.look) : 'ask me each time'}`} help={lookAbout(standard.look) || 'You choose one in each brief.'}><Button aria-label="Change the default style" onClick={() => setChoosing('look')}>Change</Button></Row>
+                <Row label={`Colours and fonts: ${standard.palette ? lookName(standard.palette) : 'as the style has them'}`} help={lookAbout(standard.palette) || 'You can put others on it in each brief.'}><Button aria-label="Change the default colours and fonts" onClick={() => setChoosing('colours')}>Change</Button></Row>
+                <Row label={`Subtitles: ${s.defaultSubtitles ? 'your own' : 'as the style has them'}`} help="You can change them in each brief."><Button aria-label="Change the default subtitles" onClick={() => setChoosing('subtitles')}>Change</Button></Row>
                 <Row label={`Voice: ${s.defaultVoice ? voiceOf(s.defaultVoice)?.label ?? 'gone, choose another' : 'ask me each time'}`} help={voiceOf(s.defaultVoice)?.about ?? 'You choose one in each brief.'}><Button aria-label="Change the default voice" onClick={() => setChoosing('voice')}>Change</Button></Row>
               </Panel>
+              <UrduFont />
               <Panel title="If something goes wrong" about="Logs stay on this PC. Nothing is sent anywhere.">
                 <Row label="Diagnostics" help="Tool versions, recent tasks and the last log lines."><Button disabled={copying} onClick={() => void copy()}>{copying ? 'Collecting' : 'Copy diagnostics'}</Button></Row>
                 <Row label="App data" help={<span className="path-text">{found.home}</span>}><Button onClick={() => void attempt(() => call.reveal(found.home))}>Show folder</Button></Row>
@@ -108,7 +115,7 @@ export const SettingsView: React.FC = () => {
                 help={<>
                   <b>On:</b> voices and transcripts load only from this PC, and no model is ever downloaded on the way. They work without internet and send nothing. If one is missing, VEditor says so and shows its Install button.<br />
                   <b>Off:</b> VEditor may download a model by itself when a step needs one that is missing.<br />
-                  {s.offline === null && 'It switches itself on once every model is here. '}Claude needs the internet either way.
+                  {s.offline === null && 'It switches itself on once every model is here. '}Claude and ChatGPT need the internet either way.
                 </>}
               ><Switch label="Offline mode" on={found.offline} set={(offline) => set({offline})} /></Row>
               <Engines optional={false} />
@@ -121,11 +128,11 @@ export const SettingsView: React.FC = () => {
               <Engines optional />
             </section>
           )}
-          {part === 'Claude' && (
-            <Panel title="Claude" about="Runs through your own Claude Code login. No API key.">
-              <CheckRows rows={[['claude', 'Claude Code']]} />
+          {part === 'AI provider' && (
+            <ProviderSettings>
               {path('Claude Code program', 'claude', found.claude)}
-            </Panel>
+              {path('Codex program', 'codex', found.codex)}
+            </ProviderSettings>
           )}
           {part === 'Rendering' && (
             <Panel title="Rendering" about="One heavy task runs at a time, so the laptop stays usable.">
@@ -141,11 +148,12 @@ export const SettingsView: React.FC = () => {
         </div>
       </div>
       {choosing && (
-        <Dialog title={choosing === 'look' ? 'Look for new videos' : 'Voice for new videos'} close={() => setChoosing(undefined)} size={choosing === 'look' ? 'huge' : 'wide'}>
-          {choosing === 'look'
-            ? <LookCards ask="Ask me each time" value={s.defaultLook} set={(defaultLook) => set({defaultLook})} />
+        <Dialog title={{look: 'Style for new videos', colours: 'Colours and fonts for new videos', subtitles: 'Subtitles for new videos', voice: 'Voice for new videos'}[choosing]} close={() => setChoosing(undefined)} size={choosing === 'voice' ? 'wide' : 'huge'}>
+          {choosing === 'look' ? <LookCards ask="Ask me each time" value={standard.look} set={(defaultLook) => set({defaultLook, defaultPalette: standard.palette})} />
+            : choosing === 'colours' ? <LookCards kind="set" ask="As the style has them" value={standard.palette} set={(defaultPalette) => set({defaultLook: standard.look, defaultPalette})} />
+            : choosing === 'subtitles' ? <SubtitleEditor value={s.defaultSubtitles ?? defaultSubtitles(dressedLook(standard.look || 'clean', standard.palette))} set={(defaultSubtitles) => set({defaultSubtitles})} look={standard.look} palette={standard.palette} />
             : <VoiceList ask="Ask me each time" value={s.defaultVoice} set={(defaultVoice) => set({defaultVoice})} />}
-          <div className="actions"><Button look="main" onClick={() => setChoosing(undefined)}>Done</Button></div>
+          <div className="actions">{choosing === 'subtitles' && s.defaultSubtitles && <Button look="quiet" className="first" onClick={() => (set({defaultSubtitles: null}), setChoosing(undefined))}>As the style has them</Button>}<Button look="main" onClick={() => setChoosing(undefined)}>Done</Button></div>
         </Dialog>
       )}
     </div>

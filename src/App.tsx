@@ -6,6 +6,7 @@ import wordmark from './assets/veditor/wordmark.svg';
 import {call, loadLibrary, modeOf, stageOf, type Entry, type Found, type Job, type Settings} from './api';
 import {Welcome} from './Folders';
 import {Home} from './Home';
+import {ProviderCards} from './Providers';
 import {Bar, Button, Confirm, Icon, type IconName} from './ui';
 
 // Home opens first; every other page is loaded when it is first shown.
@@ -17,12 +18,14 @@ const Projects = lazy(() => import('./Projects').then((m) => ({default: m.Projec
 const ProjectView = lazy(() => import('./ProjectView').then((m) => ({default: m.ProjectView})));
 const Queue = lazy(() => import('./Queue').then((m) => ({default: m.Queue})));
 const SettingsView = lazy(() => import('./SettingsView').then((m) => ({default: m.SettingsView})));
+const Transcribe = lazy(() => import('./Transcribe').then((m) => ({default: m.Transcribe})));
 const SystemCheck = lazy(() => import('./SystemCheck').then((m) => ({default: m.SystemCheck})));
 
 const PAGES = {
   home: ['Home', 'home'],
   projects: ['Projects', 'folder'],
-  looks: ['Looks', 'palette'],
+  transcribe: ['Transcribe', 'captions'],
+  looks: ['Styles', 'palette'],
   voices: ['Voices', 'mic'],
   media: ['Media', 'film'],
   check: ['System check', 'pulse'],
@@ -84,6 +87,7 @@ export const App: React.FC = () => {
   const [unfolded, setUnfolded] = useState(true);
   const [toast, setToast] = useState<{text: string; bad: boolean}>();
   const [open, setOpen] = useState<'new' | 'tasks' | 'quit'>();
+  const [connecting, setConnecting] = useState(false);
   // Typed changes to the open project are saved before anything else is shown.
   const leave = useRef<() => Promise<boolean>>(async () => true);
 
@@ -104,12 +108,16 @@ export const App: React.FC = () => {
   }, [toast]);
 
   useEffect(() => {
-    const merge = (j: Job) => setJobs((all) => (all.some((x) => x.id === j.id) ? all.map((x) => (x.id === j.id ? j : x)) : [...all, j]));
+    const merge = (j: Job) => {
+      if (j.finished && j.notice) setToast({text: j.notice, bad: false});
+      setJobs((all) => (all.some((x) => x.id === j.id) ? all.map((x) => (x.id === j.id ? j : x)) : [...all, j]));
+    };
     const stops = [listen<Job>('job', (e) => merge(e.payload)), listen('ask-quit', () => setOpen('quit'))];
     void attempt(async () => {
       const first = await call.settings();
       const f = first.settings.projectsDir ? await loadLibrary() : first;
       setFound(f);
+      setConnecting(!f.settings.projectsDir);
       setJobs(await call.jobs());
       if (!f.settings.checkedOnce) setPage('check');
     });
@@ -118,7 +126,7 @@ export const App: React.FC = () => {
 
   // Setting what was found draws every screen again, with the new library behind it.
   const reloadLibrary = useCallback(async () => void (await attempt(async () => setFound(await loadLibrary()))), [attempt]);
-  const added = jobs.filter((j) => /^(clone-|engine-|fetch-model)/.test(j.kind) && j.finished).length;
+  const added = jobs.filter((j) => /^(clone-|say-|voice-|engine-|fetch-model)/.test(j.kind) && j.finished).length;
   useEffect(() => void (added && reloadLibrary()), [added, reloadLibrary]);
   const folder = found?.settings.projectsDir;
   useEffect(() => void (folder && reloadLibrary()), [folder, reloadLibrary]);
@@ -152,6 +160,23 @@ export const App: React.FC = () => {
       <AppCtx.Provider value={{found, change, setFound, jobs, go: (p, i) => void go(p, i), newVideo: () => {}, showTasks: () => {}, openProject, attempt, say, reloadJobs, reloadLibrary}}>
         <TitleBar page="Welcome" />
         <Welcome problem={toast?.bad ? toast.text : undefined} />
+      </AppCtx.Provider>
+    );
+  }
+
+  if (connecting) {
+    return (
+      <AppCtx.Provider value={{found, change, setFound, jobs, go: () => {}, newVideo: () => {}, showTasks: () => {}, openProject, attempt, say, reloadJobs, reloadLibrary}}>
+        <TitleBar page="Welcome" />
+        <main className="welcome">
+          <img src={mark} alt="" />
+          <h1>Connect your AI</h1>
+          <p className="soft">It does the research, the scripts and the storyboards. Use Claude Code, ChatGPT or both, with the login you already have. No API key is needed.</p>
+          {toast && <p className={toast.bad ? 'problem' : 'soft'} role="status">{toast.text}</p>}
+          <ProviderCards />
+          <div className="actions left"><Button look="main" className="big" onClick={() => setConnecting(false)}>Continue</Button></div>
+          <p className="hint">You can do this later in Settings. Voices, transcripts and cutting work without it.</p>
+        </main>
       </AppCtx.Provider>
     );
   }
@@ -207,6 +232,7 @@ export const App: React.FC = () => {
                 })}
               </ol>
             )}
+            {nav('transcribe')}
             <h3>Library</h3>
             {nav('looks')}
             {nav('voices')}
@@ -231,9 +257,10 @@ export const App: React.FC = () => {
         </aside>
         <main key={entry?.path ?? page}>
           <Suspense fallback={null}>
-          {entry ? <ProjectView entry={entry} setEntry={setEntry} stage={stage} leave={leave} />
+          {entry ? <ProjectView entry={entry} setEntry={setEntry} stage={stage} go={setStage} leave={leave} />
             : page === 'home' ? <Home />
             : page === 'projects' ? <Projects />
+            : page === 'transcribe' ? <Transcribe />
             : page === 'looks' ? <Looks />
             : page === 'voices' ? <Voices />
             : page === 'media' ? <Media />

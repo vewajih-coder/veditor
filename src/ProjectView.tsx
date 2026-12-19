@@ -1,47 +1,77 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {call, fileUrl, formats, lookAbout, lookName, modeOf, stageOf, toggled, tracks, type Entry, type Project} from './api';
+import {defaultSubtitles} from '../engine/src/look';
+import {call, dressedLook, fileUrl, formats, lookAbout, lookName, modeOf, splitLook, stageOf, toggled, tracks, type Entry, type Project} from './api';
 import {useApp} from './App';
 import {Head} from './Head';
 import {Lengths} from './Lengths';
 import {LookCards} from './Looks';
-import {Button, Field, Icon, Note, Panel, Pills, Row, Switch} from './ui';
+import {AiPick, useAi} from './Providers';
+import {Research} from './Research';
+import {Script} from './Script';
+import {useStory} from './story';
+import {Storyboard} from './Storyboard';
+import {SubtitleEditor, UrduFont} from './Subtitles';
+import {Button, Field, Icon, Note, Panel, Pills, Row, Segments, Switch} from './ui';
 import {VoiceList} from './Voice';
 
-const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void}> = ({p, set}) => (
-  <div className="brief">
-    <div className="form">
-      <Field label="Name"><input value={p.name} maxLength={120} onChange={(e) => set({name: e.target.value})} /></Field>
-      <Field label="Direction" hint="Tone, audience, anything Claude should know.">
-        <textarea rows={4} value={p.direction} onChange={(e) => set({direction: e.target.value})} />
-      </Field>
-      <Pills label="Format" options={formats} on={p.formats} toggle={(id) => set({formats: toggled(p.formats, id)})} />
-      {p.mode === 'topic' && <Lengths p={p} set={set} />}
-    </div>
-    <section className="brief-part">
-      <h2>Look</h2>
-      <p className="soft">{p.look ? lookAbout(p.look) || lookName(p.look) : 'Choose how this video looks. Point at one to see it move.'}</p>
-      <LookCards value={p.look} set={(look) => set({look})} />
-    </section>
-    {p.mode !== 'footage' && (
+const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next: () => void}> = ({p, set, next}) => {
+  const {both, name} = useAi(p);
+  const {look, palette} = splitLook(p);
+  const [colours, setColours] = useState(!!palette);
+  const theme = dressedLook(look || 'clean', palette);
+  const after = stageOf(modeOf(p.mode).stages[1]).label;
+  return (
+    <div className="brief">
+      <div className="form">
+        <Field label="Name"><input value={p.name} maxLength={120} onChange={(e) => set({name: e.target.value})} /></Field>
+        <Field label="Direction" hint="Tone, audience, anything the AI should know.">
+          <textarea rows={4} value={p.direction} onChange={(e) => set({direction: e.target.value})} />
+        </Field>
+        <Pills label="Format" options={formats} on={p.formats} toggle={(id) => set({formats: toggled(p.formats, id)})} />
+        {p.mode === 'topic' && <Lengths p={p} set={set} />}
+        {p.mode !== 'topic' && <Field label="Names and special words" hint="With commas between them. They are spelled this way in the transcript and the subtitles."><input value={p.names ?? ''} maxLength={400} onChange={(e) => set({names: e.target.value})} /></Field>}
+        {(both || p.ai) && <Field label="AI for this video"><AiPick label="AI for this video" value={p.ai ?? ''} set={(ai) => set({ai})} otherwise={`As in Settings (${name})`} /></Field>}
+      </div>
       <section className="brief-part">
-        <h2>Voice</h2>
-        <p className="soft">{p.voice ? 'Reads the script of this video.' : 'Choose who reads the script. Press play to hear each one.'}</p>
-        <VoiceList value={p.voice} set={(voice) => set({voice})} />
+        <h2>Style</h2>
+        <p className="soft">{look ? lookAbout(look) || lookName(look) : 'Choose how this video is drawn and moves. Point at one to see it.'}</p>
+        <LookCards value={look} set={(n) => set({look: n, palette})} />
       </section>
-    )}
-    <div className="form">
-      <Pills label="Tracks" options={tracks.filter((t) => modeOf(p.mode).tracks.includes(t.id))} on={p.tracks} toggle={(id) => set({tracks: toggled(p.tracks, id)})} />
-      <Panel><Row label={<span className="subtitle-label"><Icon name="captions" size={16} />Subtitles</span>} help="Their font, colours, style and position come in phase 3."><Switch label="Subtitles" on={p.captions} set={(captions) => set({captions})} /></Row></Panel>
+      <section className="brief-part">
+        <h2>Colours and fonts</h2>
+        <p className="soft">{palette ? `${lookName(palette)}, on the ${lookName(look || 'clean')} style.` : 'As the style has them.'}</p>
+        <div><Segments label="Colours and fonts" options={['From the style', 'Others']} on={colours ? 'Others' : 'From the style'} set={(s) => (setColours(s === 'Others'), s !== 'Others' && palette && set({look, palette: ''}))} /></div>
+        {colours && <LookCards kind="set" value={palette} set={(n) => set({look, palette: n})} />}
+      </section>
+      {p.mode !== 'footage' && (
+        <section className="brief-part">
+          <h2>Voice</h2>
+          <p className="soft">{p.voice ? 'Reads the script of this video.' : 'Choose who reads the script. Press play to hear each one. You can leave it empty when you only want the animations.'}</p>
+          <VoiceList value={p.voice} set={(voice) => set({voice})} />
+        </section>
+      )}
+      <div className="form">
+        <Pills label="Tracks" options={tracks.filter((t) => modeOf(p.mode).tracks.includes(t.id))} on={p.tracks} toggle={(id) => set({tracks: toggled(p.tracks, id)})} />
+        <Panel>
+          <Row label={<span className="subtitle-label"><Icon name="captions" size={16} />Subtitles</span>} help="Every spoken word on screen, in time with the voice."><Switch label="Subtitles" on={p.captions} set={(captions) => set({captions})} /></Row>
+          {p.captions && <Row label="How they look"><Segments label="How subtitles look" options={['From the style', 'Own for this video']} on={p.subtitles ? 'Own for this video' : 'From the style'} set={(s) => set({subtitles: s === 'From the style' ? null : p.subtitles ?? theme.subtitles ?? defaultSubtitles(theme)})} /></Row>}
+        </Panel>
+      </div>
+      {p.captions && p.subtitles && <section className="brief-part"><h2>Subtitles for this video</h2><SubtitleEditor value={p.subtitles} set={(subtitles) => set({subtitles})} look={look} palette={palette} formats={p.formats.length ? p.formats : undefined} /></section>}
+      {p.captions && <UrduFont />}
+      <footer className="gate"><p>{p.formats.length ? look ? 'You can come back and change any of this later.' : 'Choose a style first.' : 'Choose a format first.'}</p><Button look="main" disabled={!look || !p.formats.length} onClick={next}>Go to {after}</Button></footer>
     </div>
-  </div>
-);
+  );
+};
 
-export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; stage: string; leave: React.RefObject<() => Promise<boolean>>}> = ({entry, setEntry, stage, leave}) => {
+export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; stage: string; go: (stage: string) => void; leave: React.RefObject<() => Promise<boolean>>}> = ({entry, setEntry, stage, go, leave}) => {
   const {attempt, jobs} = useApp();
   const [p, setP] = useState(entry.project);
   const [state, setState] = useState<'saved' | 'unsaved' | 'problem'>('saved');
   const [problem, setProblem] = useState('');
   const draft = useRef<Project | null>(null);
+  const latest = useRef(p);
+  latest.current = p;
   const saving = useRef<Promise<boolean>>(Promise.resolve(true));
 
   // Saves run one after the other, so an older one can never land on top of a newer one.
@@ -63,7 +93,7 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
     }
   }));
   const set = (change: Partial<Project>) => {
-    const next = {...p, ...change};
+    const next = {...(draft.current ?? latest.current), ...change};
     draft.current = next;
     setP(next);
     setState('unsaved');
@@ -73,8 +103,9 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
     const t = setTimeout(() => void save(), 500);
     return () => clearTimeout(t);
   });
+  const story = useStory(entry.path, save);
   useEffect(() => {
-    leave.current = save;
+    leave.current = async () => (await story.save()) && save();
     return () => {
       leave.current = async () => true;
     };
@@ -87,6 +118,7 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
   }, [done]);
 
   const s = stageOf(stage);
+  const part = {p, set, story, path: entry.path, go};
   return (
     <div className="page">
       <header className="page-head">
@@ -98,13 +130,16 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
       </header>
       {state === 'problem' && <p className="problem" role="alert">Not saved. {problem}</p>}
       {stage === 'brief' ? (
-        <Brief p={p} set={set} />
+        <Brief p={p} set={set} next={() => go(modeOf(p.mode).stages[1])} />
       ) : (
         <>
           <p className="about">{s.about}</p>
           {stage === 'cleanup' ? (
             <Head key={entry.path} project={entry.path} started={() => p.stage === 'brief' && set({stage: 'cleanup'})} />
-          ) : stage === 'export' && entry.video ? (
+          ) : stage === 'research' ? <Research {...part} />
+          : stage === 'script' ? <Script {...part} />
+          : stage === 'storyboard' ? <Storyboard {...part} />
+          : stage === 'export' && entry.video ? (
             <>
               <video className="player" controls src={fileUrl(entry.video, done)} />
               <div className="actions left"><Button onClick={() => void attempt(() => call.reveal(entry.video!))}>Show the file</Button></div>
@@ -114,7 +149,7 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
               <Note>This step is built in phase {s.phase}.</Note>
               {stage === 'animate' && (
                 <>
-                  <Note icon="warn">Fast flashing can cause seizures in people with photosensitive epilepsy. Claude is told to stay under three flashes a second. Watch the whole video once for flashing before you publish it.</Note>
+                  <Note icon="warn">Fast flashing can cause seizures in people with photosensitive epilepsy. The AI is told to stay under three flashes a second. Watch the whole video once for flashing before you publish it.</Note>
                   <Note icon="warn">Check every number, quote, name and logo against its source. A claim on screen is yours once the video is out.</Note>
                 </>
               )}

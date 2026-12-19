@@ -7,6 +7,8 @@ mod library;
 mod projects;
 mod settings;
 mod storage;
+mod story;
+mod words;
 
 use checks::Check;
 use jobs::{Job, Lane, Queue, Spec, Status};
@@ -19,6 +21,7 @@ use std::process::Command;
 use std::sync::{Arc, Mutex};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
+use serde_json::Value;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 
 struct App {
@@ -85,6 +88,7 @@ struct Found {
     python: Option<PathBuf>,
     node: Option<PathBuf>,
     claude: Option<PathBuf>,
+    codex: Option<PathBuf>,
     checks: Vec<&'static str>,
     /// Optional engines that are installed.
     engines: Vec<String>,
@@ -104,6 +108,7 @@ fn found(home: &Path, s: Settings) -> Found {
         python: s.python(),
         node: s.node(),
         claude: s.claude(),
+        codex: s.codex(),
         checks: checks::ALL.to_vec(),
         engines: engines::installed(&s),
         offline: engines::offline(&s),
@@ -183,7 +188,15 @@ fn list_projects(st: State<App>) -> Vec<Entry> {
 
 #[tauri::command(async)]
 fn create_project(st: State<App>, input: NewProject) -> Res<Entry> {
-    let e = projects::create(&st.settings().projects()?, input)?;
+    let s = st.settings();
+    let mut e = projects::create(&s.projects()?, input)?;
+    if !s.default_palette.is_empty() || s.default_subtitles.is_some() {
+        e.project.extra.insert("palette".into(), s.default_palette.clone().into());
+        if let Some(look) = s.default_subtitles {
+            e.project.extra.insert("subtitles".into(), look);
+        }
+        e = projects::save(Path::new(&e.path), e.project)?;
+    }
     st.change(|s| s.last_project = e.path.clone())?;
     Ok(e)
 }
@@ -232,11 +245,17 @@ fn pipeline(s: &Settings, kind: &str, title: &str, lane: Lane, project: Option<S
         .map(|(k, v)| (k.into(), v.into()))
         .into();
     env.push(("STUDIO_NODE".into(), node.to_string_lossy().into_owned()));
-    // Claude is only ever reached through Claude Code, on his own login.
+    // An AI is only ever reached through its own program, on his own login.
     env.push(("STUDIO_LLM".into(), "cli".into()));
-    if let Some(claude) = s.claude() {
-        env.push(("STUDIO_CLAUDE".into(), claude.to_string_lossy().into_owned()));
+    let of_project = project.as_deref().and_then(|p| projects::read(Path::new(p)).ok()).and_then(|e| e.project.extra.get("ai").and_then(|v| v.as_str()).map(String::from)).filter(|a| !a.is_empty());
+    env.push(("STUDIO_AI".into(), of_project.unwrap_or_else(|| s.ai.clone())));
+    env.push(("STUDIO_AI_FALLBACK".into(), if s.ai_fallback { "1" } else { "0" }.into()));
+    for (name, exe) in [("STUDIO_CLAUDE", s.claude()), ("STUDIO_CODEX", s.codex())] {
+        if let Some(exe) = exe {
+            env.push((name.into(), exe.to_string_lossy().into_owned()));
+        }
     }
+    env.push(("STUDIO_TRANSCRIPTS".into(), s.transcripts()?.to_string_lossy().into_owned()));
     // Temporary render files are gigabytes on a long video, so they stay in the projects folder too.
     let temp = s.own()?.join("temp");
     std::fs::create_dir_all(&temp).map_err(|e| format!("Could not create {}: {e}", temp.display()))?;
@@ -283,6 +302,44 @@ fn save_look(st: State<App>, look: serde_json::Value) -> Res<String> {
 }
 
 #[tauri::command(async)]
+fn look_versions(st: State<App>, id: String) -> Res<Vec<Value>> {
+    library::look_versions(&st.settings().looks()?, &id)
+}
+
+/// Claude makes or changes a look from a description. The answer is only a proposal: nothing is saved here.
+#[tauri::command(async)]
+fn ask_look(st: State<App>, look: Value, bases: Value, text: String) -> Res<Job> {
+    if text.trim().is_empty() {
+        return Err("Say what you would like first.".into());
+    }
+    let s = st.settings();
+    let temp = s.own()?.join("temp");
+    std::fs::create_dir_all(&temp).map_err(|e| e.to_string())?;
+    let ask = temp.join(format!("look-{}.json", projects::now()));
+    settings::write_atomic(&ask, &serde_json::json!({"look": look, "bases": bases, "ask": text.trim()}).to_string())?;
+    Ok(st.queue.add(pipeline(&s, "look-ask", "Change a style", Lane::Light, None, &["look-ask", &ask.to_string_lossy()])?))
+}
+
+/// What Claude proposed in that task.
+#[tauri::command(async)]
+fn look_answer(st: State<App>, id: u64) -> Res<Value> {
+    let file = st.queue.get(id).filter(|j| j.kind == "look-ask").and_then(|j| j.result).ok_or("There is no answer yet.")?;
+    serde_json::from_str(&std::fs::read_to_string(file).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+}
+
+/// The file name of the Urdu font VEditor will use, or nothing when this PC has none.
+#[tauri::command(async)]
+fn urdu_font(st: State<App>) -> Res<Option<String>> {
+    let s = st.settings();
+    Ok(library::urdu_font(&s.looks()?, &s.fonts()).map(|p| p.file_name().unwrap().to_string_lossy().into_owned()))
+}
+
+#[tauri::command(async)]
+fn set_urdu_font(st: State<App>, path: String) -> Res<()> {
+    library::set_urdu_font(&st.settings().looks()?, Path::new(&path))
+}
+
+#[tauri::command(async)]
 fn recycle_look(st: State<App>, id: String) -> Res<()> {
     library::recycle(&st.settings().looks()?, &id)
 }
@@ -305,8 +362,35 @@ fn list_voices(app: AppHandle, st: State<App>) -> Res<Vec<serde_json::Value>> {
 }
 
 #[tauri::command(async)]
-fn rename_voice(st: State<App>, id: String, name: String) -> Res<()> {
-    library::rename_voice(&st.settings().voices()?, &id, &name)
+fn update_voice(st: State<App>, id: String, name: String, notes: String) -> Res<()> {
+    library::update_voice(&st.settings().voices()?, &id, &name, &notes)
+}
+
+#[tauri::command(async)]
+fn copy_voice(st: State<App>, id: String) -> Res<String> {
+    library::copy_voice(&st.settings().voices()?, &id)
+}
+
+/// Say a sentence of his in a saved voice. It becomes the voice's sample.
+#[tauri::command(async)]
+fn say_line(st: State<App>, id: String, line: String) -> Res<Job> {
+    let (id, line) = (library::safe_id(&id)?, line.trim());
+    if line.is_empty() || line.chars().count() > 400 {
+        return Err("Type a sentence of up to 400 letters.".into());
+    }
+    // "--" keeps a line that starts with a dash from being read as an option.
+    Ok(st.queue.add(pipeline(&st.settings(), &format!("say-{id}"), "Say a test sentence", Lane::Gpu, None, &["voice-say", "--", id, line])?))
+}
+
+/// One file with a voice in it, to keep or to take to another PC.
+#[tauri::command(async)]
+fn export_voice(st: State<App>, id: String, to: String) -> Res<Job> {
+    Ok(st.queue.add(pipeline(&st.settings(), "voice-export", "Save a voice as a file", Lane::Light, None, &["voice-export", library::safe_id(&id)?, &to])?))
+}
+
+#[tauri::command(async)]
+fn import_voice(st: State<App>, file: String) -> Res<Job> {
+    Ok(st.queue.add(pipeline(&st.settings(), "voice-import", "Add a voice from a file", Lane::Light, None, &["voice-import", &file])?))
 }
 
 #[tauri::command(async)]
@@ -409,6 +493,82 @@ fn run_head(st: State<App>, path: String, step: String, file: Option<String>) ->
     Ok(st.queue.add(pipeline(&s, &format!("head-{step}"), &format!("{title}, {name}"), lane, Some(path.clone()), &args)?))
 }
 
+/// A task that changes the research, script or storyboard files. Looking for pictures only writes its own list.
+fn rewriting(st: &App, path: &str) -> bool {
+    st.queue.list().iter().any(|j| j.project.as_deref() == Some(path) && j.finished.is_none() && j.kind != "story-suggest")
+}
+
+#[tauri::command(async)]
+fn read_story(path: String) -> Res<Value> {
+    story::read(Path::new(&path))
+}
+
+#[tauri::command(async)]
+fn save_story(st: State<App>, path: String, name: String, data: Value) -> Res<()> {
+    if rewriting(&st, &path) {
+        return Err("A task is changing this right now. Wait for it, or cancel it.".into());
+    }
+    story::save(Path::new(&path), &name, &data)
+}
+
+/// One step of the Research, Script and Storyboard pages. `ask` holds what he typed for it.
+#[tauri::command(async)]
+fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value) -> Res<Job> {
+    let title = match step.as_str() {
+        "take" => "Read your script",
+        "research" => "Research",
+        "dig" => "Dig deeper",
+        "script" => "Write the script",
+        "section" => "Rewrite a section",
+        "check" => "Check the facts",
+        "board" => "Make the storyboard",
+        "redo" => "Change scenes",
+        "pictures" => "Draw the pictures",
+        "suggest" => "Look for pictures and videos",
+        _ => return Err("There is no such step.".into()),
+    };
+    if !["main", "vertical", "both"].contains(&cut.as_str()) {
+        return Err("There is no such version.".into());
+    }
+    let project = projects::read(Path::new(&path))?.project;
+    let only_now = ask["ai"].as_str().filter(|a| ["claude", "codex"].contains(a)).map(String::from);
+    if st.queue.uses(&path) {
+        return Err("This project already has a task running. Wait for it, or cancel it.".into());
+    }
+    let recordings = matches!(step.as_str(), "research" | "check") && project.extra.get("sources").is_some_and(story::has_recordings)
+        || step == "take" && ask["media"].as_str().is_some_and(|m| !m.is_empty());
+    let mut spec = pipeline(&st.settings(), &format!("story-{step}"), &format!("{title}, {}", project.name), if recordings { Lane::Gpu } else { Lane::Light }, Some(path.clone()), &["story", &step, &path, &cut])?;
+    if let Some(ai) = only_now {
+        // The last one counts: this step only, not the project.
+        spec.env.push(("STUDIO_AI".into(), ai));
+    }
+    story::ask(Path::new(&path), &ask)?;
+    Ok(st.queue.add(spec))
+}
+
+/// Copy pictures and videos into the project. With `take_away` the originals go to the Recycle Bin afterwards.
+#[tauri::command(async)]
+fn add_media(path: String, files: Vec<String>, take_away: bool, link: String, licence: String, scene: String) -> Res<story::Added> {
+    story::add(Path::new(&path), &files, take_away, &link, &licence, &scene, |f| trash::delete(f).map_err(|e| e.to_string()))
+}
+
+#[tauri::command(async)]
+fn media_folder(app: AppHandle, st: State<App>) -> Vec<story::Found> {
+    let dir = PathBuf::from(st.settings().media_dir);
+    allow(&app, &dir);
+    story::in_folder(&dir)
+}
+
+/// Only web pages: a path or another kind of address could start a program.
+#[tauri::command(async)]
+fn open_link(url: String) -> Res<()> {
+    let low = url.to_lowercase();
+    if !(low.starts_with("https://") || low.starts_with("http://")) || url.contains(|c: char| c.is_control() || c.is_whitespace() || c == '"') {
+        return Err("That is not a web address.".into());
+    }
+    tauri_plugin_opener::open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
 fn junk(st: &App) -> Vec<storage::Item> {
     storage::list(&st.settings(), &st.home, |p| st.queue.uses(p), st.queue.busy())
 }
@@ -428,6 +588,75 @@ fn clean_junk(st: State<App>, paths: Vec<String>) -> storage::Cleaned {
     done
 }
 
+#[tauri::command(async)]
+fn list_providers(st: State<App>) -> Vec<checks::Provider> {
+    checks::providers(&st.settings())
+}
+
+/// Opens the maker's own sign-in or installer in a window of its own. The app sees nothing of what happens in it.
+#[tauri::command(async)]
+fn connect_provider(st: State<App>, id: String, install: bool) -> Res<()> {
+    use std::os::windows::process::CommandExt;
+    let s = st.settings();
+    let (exe, login, from): (_, &[&str], _) = match id.as_str() {
+        "claude" => (s.claude(), &["auth", "login"], "https://claude.ai/install.ps1"),
+        "codex" => (s.codex(), &["login"], "https://chatgpt.com/codex/install.ps1"),
+        _ => return Err("There is no such provider.".into()),
+    };
+    let mut c = if install {
+        let mut c = Command::new("powershell.exe");
+        c.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-NoExit", "-Command", &format!("irm {from} | iex; Write-Host; Write-Host 'You can close this window and go back to VEditor.'")]);
+        c
+    } else {
+        let mut c = Command::new(exe.ok_or("Install it first.")?);
+        c.args(login);
+        c
+    };
+    c.creation_flags(0x10); // CREATE_NEW_CONSOLE: it asks questions only he can answer
+    c.spawn().map_err(|e| format!("Could not open it: {e}"))?;
+    Ok(())
+}
+
+/// The transcripts of the Transcribe page, newest first.
+#[tauri::command(async)]
+fn list_transcripts(st: State<App>) -> Res<Vec<Value>> {
+    Ok(words::list(&st.settings().transcripts()?))
+}
+
+#[tauri::command(async)]
+fn transcribe_file(app: AppHandle, st: State<App>, media: String, language: String, names: String) -> Res<Job> {
+    let s = st.settings();
+    let from = PathBuf::from(&media);
+    if !from.is_absolute() || !from.is_file() {
+        return Err("Choose a video or sound file.".into());
+    }
+    if !["", "en", "ur"].contains(&language.as_str()) {
+        return Err("There is no such language.".into());
+    }
+    allow(&app, from.parent().unwrap());
+    let name = from.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    let root = s.transcripts()?;
+    let folder = root.join(library::new_id(&root, &name));
+    let temp = s.own()?.join("temp");
+    std::fs::create_dir_all(&temp).map_err(|e| e.to_string())?;
+    let ask = temp.join(format!("words-{}.json", projects::now()));
+    settings::write_atomic(&ask, &serde_json::json!({"folder": folder, "name": name, "media": media, "language": language, "names": names.trim()}).to_string())?;
+    Ok(st.queue.add(pipeline(&s, "transcribe", &format!("Transcribe {name}"), Lane::Gpu, None, &["words", &ask.to_string_lossy()])?))
+}
+
+/// Saves his corrections, then writes the subtitle and text files again.
+#[tauri::command(async)]
+fn save_transcript(st: State<App>, id: String, name: String, words: Value) -> Res<Job> {
+    let s = st.settings();
+    let folder = words::save(&s.transcripts()?, &id, &name, words)?;
+    Ok(st.queue.add(pipeline(&s, "transcript-files", &format!("Save {}", name.trim()), Lane::Light, None, &["words-files", &folder.to_string_lossy()])?))
+}
+
+#[tauri::command(async)]
+fn recycle_transcript(st: State<App>, id: String) -> Res<()> {
+    library::recycle(&st.settings().transcripts()?, &id)
+}
+
 /// What each Fix button does. Returns a job when there is something to wait for.
 #[tauri::command(async)]
 fn fix(st: State<App>, id: String) -> Res<Option<Job>> {
@@ -437,16 +666,6 @@ fn fix(st: State<App>, id: String) -> Res<Option<Job>> {
         "gpu" => open("https://www.nvidia.com/en-us/drivers/")?,
         "ffmpeg" => open("https://www.gyan.dev/ffmpeg/builds/")?,
         "node" => open("https://nodejs.org/en/download")?,
-        "claude" => match s.claude() {
-            None => open("https://code.claude.com/docs/en/setup")?,
-            // In its own window, because signing in asks questions only he can answer.
-            Some(exe) => {
-                use std::os::windows::process::CommandExt;
-                let mut c = Command::new(exe);
-                c.args(["auth", "login"]).creation_flags(0x10); // CREATE_NEW_CONSOLE
-                c.spawn().map_err(|e| format!("Could not open the sign-in: {e}"))?;
-            }
-        },
         "remotion" => {
             let engine = s.engine().ok_or("Choose the engine folder in Settings.")?;
             let node = s.node().ok_or("Node.js was not found.")?;
@@ -702,8 +921,14 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            list_providers,
+            connect_provider,
+            list_transcripts,
+            transcribe_file,
+            save_transcript,
+            recycle_transcript,
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, list_looks, save_look, recycle_look, add_font, installed_fonts, list_voices, rename_voice, recycle_voice, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, add_media, media_folder, open_link, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

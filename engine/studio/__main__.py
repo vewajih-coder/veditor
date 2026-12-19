@@ -267,6 +267,13 @@ def main():
     tr.add_argument("--whisper", default="large-v3")
     tr.set_defaults(fn=cmd_transcribe)
 
+    wo = sub.add_parser("words", help="the app's Transcribe page: write a recording down word by word")
+    wo.add_argument("request", help="json, see studio/words.py")
+    wo.set_defaults(fn=lambda a: __import__("studio.words", fromlist=["transcribe_page"]).transcribe_page(Path(a.request)))
+    wf = sub.add_parser("words-files", help="write the .srt, .vtt and .txt of a transcript again")
+    wf.add_argument("folder")
+    wf.set_defaults(fn=lambda a: __import__("studio.words", fromlist=["files"]).files(Path(a.folder)))
+
     ip = sub.add_parser("import-presets", help="turn ../presets/*.json (Auto Editor looks) into ae-* themes")
     ip.set_defaults(fn=cmd_import_presets)
 
@@ -286,6 +293,13 @@ def main():
     ei.add_argument("size", type=float, help="gigabytes, for the progress bar")
     ei.set_defaults(fn=lambda a: __import__("studio.optional", fromlist=["install"]).install(a.name, a.size))
 
+    ve = sub.add_parser("voice-export", help="save a voice as one file")
+    ve.add_argument("name")
+    ve.add_argument("to")
+    ve.set_defaults(fn=lambda a: __import__("studio.voices", fromlist=["export"]).export(a.name, Path(a.to)))
+    vi = sub.add_parser("voice-import", help="add a voice from such a file")
+    vi.add_argument("file")
+    vi.set_defaults(fn=lambda a: __import__("studio.voices", fromlist=["bring"]).bring(Path(a.file)))
     vs = sub.add_parser("voice-say", help="say a line in a saved voice")
     vs.add_argument("name")
     vs.add_argument("line")
@@ -309,6 +323,20 @@ def main():
     hd.add_argument("project")
     hd.add_argument("file", nargs="?")
     hd.set_defaults(fn=cmd_head)
+    st = sub.add_parser("story", help="one step of the app's Research, Script and Storyboard pages")
+    st.add_argument("step", choices=["take", "research", "dig", "script", "section", "check", "board", "redo", "pictures", "suggest"])
+    st.add_argument("project")
+    st.add_argument("cut", choices=["main", "vertical", "both"], nargs="?", default="main")
+    st.set_defaults(fn=lambda a: __import__("studio.story", fromlist=["run"]).run(Path(a.project), a.step, a.cut))
+    lk = sub.add_parser("look-ask", help="make or change a look from a description")
+    lk.add_argument("request", help="json: {look, ask}")
+    lk.set_defaults(fn=lambda a: __import__("studio.looks", fromlist=["ask"]).ask(Path(a.request)))
+    sh = sub.add_parser("scene-sheet", help="a picture of every graphic in one look")
+    sh.add_argument("--out", required=True)
+    sh.add_argument("--theme")
+    sh.add_argument("--formats", default="16:9,9:16")
+    sh.add_argument("--only", help="comma list of scene types")
+    sh.set_defaults(fn=lambda a: __import__("studio.stills", fromlist=["sheet"]).sheet(Path(a.out), a.theme, a.formats.split(","), a.only))
     fm = sub.add_parser("fetch-model", help="download a speech or voice model")
     fm.add_argument("name", choices=["whisper", "kokoro", "qwen3"])
     fm.set_defaults(fn=cmd_fetch_model)
@@ -318,6 +346,8 @@ def main():
         a.fn(a)
     except Exception as e:
         # A library that wanted to go online anyway. The details stay in the log, the app shows plain words.
+        if type(e).__name__ == "Unreadable":
+            raise SystemExit(str(e))
         if type(e).__name__ not in ("OfflineModeIsEnabled", "LocalEntryNotFoundError"):
             raise
         import traceback

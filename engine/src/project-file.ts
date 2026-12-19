@@ -4,8 +4,8 @@
 /** Something he gives Claude to read first when it researches and writes. Claude's own web research comes after. */
 export type Source = {
   /** link: a web page, or a YouTube or other video. file: PDF, document, text, transcript. */
-  kind: 'link' | 'file' | 'image' | 'video' | 'folder';
-  /** The URL, or a path on this PC. Files are read where they are, never moved or changed. */
+  kind: 'link' | 'file' | 'image' | 'video' | 'folder' | 'note';
+  /** The URL, the words of a note, or a path on this PC. Files are read where they are, never moved or changed. */
   at: string;
   note?: string;
 };
@@ -33,4 +33,4 @@ export type Version = {
   files: Partial<Record<'16:9' | '9:16', string>>;
 };
 
-export type LaterFields = {sources?: Source[]; previewNotes?: PreviewNote[]; versions?: Version[]};
+export type LaterFields = { previewNotes?: PreviewNote[]; versions?: Version[]};

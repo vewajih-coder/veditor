@@ -28,6 +28,7 @@ export const Queue: React.FC<{setJobs: (j: Job[]) => void; close: () => void}> =
               </div>
               {j.status === 'running' && <Bar value={j.progress} label={j.title} />}
               {j.missing ? <JobProblem job={j} /> : <span className="hint">{j.error ?? (j.finished && j.started ? `Took ${Math.round((j.finished - j.started) / 1000)} seconds` : j.stage)}</span>}
+              {j.notice && <span className="hint">{j.notice}</span>}
               <div className="actions left">
                 {live && <Button onClick={() => void attempt(() => call.cancel(j.id))}>Cancel</Button>}
                 {j.status === 'done' && j.project && <Button onClick={() => (close(), void openProject(j.project!))}>Open project</Button>}

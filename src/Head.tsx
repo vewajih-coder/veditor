@@ -402,13 +402,13 @@ export const Head: React.FC<{project: string; started: () => void}> = ({project,
         <header>
           <div><h2>What you said</h2><p className="soft">{sentences ? 'Press a time to hear a line. Cut any line, or put it back.' : 'Turn the speech into text, then cut by line.'}</p></div>
           <div className="actions">
-            {sentences && <Button icon="spark" disabled={busy} onClick={() => void run('takes')}>{data.takes ? 'Check again' : 'Find mistakes with Claude'}</Button>}
+            {sentences && <Button icon="spark" disabled={busy} onClick={() => void run('takes')}>{data.takes ? 'Check again' : 'Find mistakes with AI'}</Button>}
             {!sentences && <Button look="main" disabled={busy} onClick={() => void run('transcript')}>Make the transcript</Button>}
           </div>
         </header>
         {/* Only worth offering when the main one can not use a graphics card here. */}
         {!sentences && <EngineOffer id="whisper-small" show={({pc}) => !pc.gpu || !pc.useGpu} />}
-        {sentences && <p className="hint">{data.takes ? (data.takes.marks.length ? `Claude marked ${data.takes.marks.length} line${data.takes.marks.length === 1 ? '' : 's'} as a retake or a mistake and cut them. Put back any you want.` : 'Claude found no retakes or mistakes.') : 'Claude reads only the text, on your own login. The video and sound stay on this PC.'}</p>}
+        {sentences && <p className="hint">{data.takes ? (data.takes.marks.length ? `The AI marked ${data.takes.marks.length} line${data.takes.marks.length === 1 ? '' : 's'} as a retake or a mistake and cut them. Put back any you want.` : 'The AI found no retakes or mistakes.') : 'The AI reads only the text, on your own login. The video and sound stay on this PC.'}</p>}
         {sentences && (
           <ol className="lines">
             {sentences.map((s, n) => <Line key={n} n={n} s={s} off={!holding(keptTime, (s.start + s.end) / 2) && (work.removed.includes(n) || !keptTime.some(([a, b]) => a < s.end && b > s.start))} why={work.removed.includes(n) ? why.get(n) : undefined} toggle={toggle} jump={jump} />)}

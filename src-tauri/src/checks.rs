@@ -20,13 +20,23 @@ pub struct Check {
     pub fit: Option<engines::Fit>,
 }
 
-pub const ALL: [&str; 11] = ["gpu", "disk", "ffmpeg", "node", "python", "remotion", "whisper", "whisperx", "kokoro", "qwen3", "claude"];
+pub const ALL: [&str; 11] = ["gpu", "disk", "ffmpeg", "node", "python", "remotion", "whisper", "whisperx", "kokoro", "qwen3", "ai"];
 
 /// What was found, or what is wrong plus the label of its Fix button.
 type Answer = Result<String, (String, Option<&'static str>)>;
 
 /// Run a program and return what it printed, or a short reason why not.
 pub fn ask(program: &Path, args: &[&str], seconds: u64) -> Result<String, String> {
+    let (ok, text) = ask_all(program, args, seconds)?;
+    if ok {
+        return Ok(text);
+    }
+    let reason = text.lines().rev().find(|l| !l.trim().is_empty());
+    Err(reason.unwrap_or("It stopped with an error").to_string())
+}
+
+/// Whether it ended well, and everything it said.
+pub fn ask_all(program: &Path, args: &[&str], seconds: u64) -> Result<(bool, String), String> {
     let mut cmd = Command::new(program);
     cmd.args(args).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).env("PYTHONUTF8", "1").env("PYTHONDONTWRITEBYTECODE", "1");
     let mut child = quiet(&mut cmd).spawn().map_err(|e| format!("Could not start {}: {e}", program.display()))?;
@@ -50,11 +60,9 @@ pub fn ask(program: &Path, args: &[&str], seconds: u64) -> Result<String, String
         std::thread::sleep(Duration::from_millis(40));
     };
     let (out, err) = (out.join().unwrap_or_default(), err.join().unwrap_or_default());
-    if status.success() {
-        return Ok(out);
-    }
-    let reason = err.lines().rev().find(|l| !l.trim().is_empty()).or(out.lines().last());
-    Err(reason.unwrap_or("It stopped with an error").to_string())
+    // The reason of a failure is on the second stream, if anywhere.
+    let (first, second) = if status.success() { (out, err) } else { (err, out) };
+    Ok((status.success(), if first.is_empty() { second } else { first }))
 }
 
 /// A speech or voice model: its Python package and its downloaded file.
@@ -89,7 +97,7 @@ pub fn run(id: &str, s: &Settings) -> Check {
             .ok_or(("The whisperx-transcribe command was not found. Whisper's own word timings are used instead".into(), None)),
         "kokoro" => model(s, "kokoro", "Kokoro 82M", "kokoro"),
         "qwen3" => model(s, "qwen-tts", "Qwen3-TTS 1.7B", "qwen3"),
-        "claude" => claude(s),
+        "ai" => ai(s),
         _ => Err((format!("Unknown check: {id}"), None)),
     };
     let (ok, detail, fix) = match answer {
@@ -152,19 +160,57 @@ fn remotion(s: &Settings) -> Result<String, String> {
     Ok(format!("Version {}", v["version"].as_str().unwrap_or("unknown")))
 }
 
-fn claude(s: &Settings) -> Answer {
-    let get = Some("Get Claude Code");
-    let exe = s.claude().ok_or(("Claude Code was not found".to_string(), get))?;
-    let version = ask(&exe, &["--version"], 30).map_err(|e| (e, get))?;
-    let version = version.split_whitespace().next().unwrap_or("");
-    let status = ask(&exe, &["auth", "status"], 30).ok().and_then(|o| serde_json::from_str::<serde_json::Value>(&o).ok());
-    match status {
-        Some(v) if v["loggedIn"] == true => {
-            let plan = v["subscriptionType"].as_str().map(|p| format!(" on the {p} plan")).unwrap_or_default();
-            Ok(format!("Signed in{plan}, version {version}"))
+/// One AI he can connect. Whether he is signed in is what its own program says; the login itself is never looked at.
+#[derive(Clone, Debug, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Provider {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub installed: bool,
+    pub signed_in: bool,
+    pub detail: String,
+}
+
+pub fn provider(id: &str, s: &Settings) -> Option<Provider> {
+    let (id, name, exe, args): (_, _, _, &[&str]) = match id {
+        "claude" => ("claude", "Claude Code", s.claude(), &["auth", "status"]),
+        "codex" => ("codex", "ChatGPT", s.codex(), &["login", "status"]),
+        _ => return None,
+    };
+    let no = |detail: &str| Provider { id, name, installed: false, signed_in: false, detail: detail.into() };
+    let Some(exe) = exe else { return Some(no("Not installed")) };
+    let Ok(version) = ask(&exe, &["--version"], 30) else { return Some(no("Not installed")) };
+    let version = version.split_whitespace().find(|w| w.starts_with(|c: char| c.is_ascii_digit())).unwrap_or("").to_string();
+    // Claude answers in JSON, also when signed out. Codex answers in words, on either stream.
+    let (signed_in, plan) = match ask_all(&exe, args, 30) {
+        Ok((ok, text)) if id == "claude" => {
+            let v: serde_json::Value = serde_json::from_str(&text).unwrap_or_default();
+            (ok && v["loggedIn"] == true, v["subscriptionType"].as_str().map(|p| format!(" on the {p} plan")))
         }
-        _ => Err(("Claude Code is not signed in".into(), Some("Sign in"))),
+        Ok((ok, text)) => {
+            let key = text.contains("API key");
+            (ok && text.starts_with("Logged in"), key.then(|| " with an API key".to_string()))
+        }
+        Err(_) => (false, None),
+    };
+    let detail = if signed_in { format!("Signed in{}, version {version}", plan.unwrap_or_default()) } else { format!("Not signed in, version {version}") };
+    Some(Provider { id, name, installed: true, signed_in, detail })
+}
+
+pub fn providers(s: &Settings) -> Vec<Provider> {
+    std::thread::scope(|t| {
+        let all: Vec<_> = ["claude", "codex"].map(|id| t.spawn(move || provider(id, s))).into();
+        all.into_iter().filter_map(|h| h.join().ok().flatten()).collect()
+    })
+}
+
+fn ai(s: &Settings) -> Answer {
+    let all = providers(s);
+    let on: Vec<String> = all.iter().filter(|p| p.signed_in).map(|p| format!("{}: {}", p.name, p.detail.to_lowercase())).collect();
+    if on.is_empty() {
+        return Err(("Neither Claude Code nor ChatGPT is connected".into(), Some("Connect")));
     }
+    Ok(on.join(". "))
 }
 
 /// Free space on the drive that holds `path`, which may not exist yet.
@@ -192,9 +238,10 @@ mod tests {
             python: "C:/nowhere/python.exe".into(),
             node: "C:/nowhere/node.exe".into(),
             claude: "C:/nowhere/claude.exe".into(),
+            codex: "C:/nowhere/codex.exe".into(),
             ..Default::default()
         };
-        for id in ["node", "python", "remotion", "whisper", "kokoro", "qwen3", "claude"] {
+        for id in ["node", "python", "remotion", "whisper", "kokoro", "qwen3", "ai"] {
             let c = run(id, &s);
             assert!(!c.ok && c.fix.is_some() && !c.detail.is_empty(), "{c:?}");
         }

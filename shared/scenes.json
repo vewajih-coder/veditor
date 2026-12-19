@@ -1,0 +1,20 @@
+{
+  "note": "Every graphic the storyboard may use. Read by the planner (what it may ask for), by the checks, and by the app. Drawn in engine/src/story/scenes.tsx, each with its own 16:9 and 9:16 layout.",
+  "types": [
+    {"id": "title", "track": "t3", "label": "Title", "needs": ["text"], "about": "The title of the video or of a new section. props: text (2-7 words, no full stop), accent? (the one or two words of text to colour), kicker? (small line above), number? (section number)"},
+    {"id": "list", "track": "t2", "label": "List", "needs": ["items"], "about": "2-6 points, each appearing as it is said. props: title?, items:[{text (2-6 words), note?, line?}]"},
+    {"id": "number", "track": "t1", "label": "Number", "needs": ["value"], "about": "One important number counting up. props: value (a number), prefix?, suffix?, label, source?"},
+    {"id": "change", "track": "t1", "label": "Before and after", "needs": ["before", "after"], "about": "An old value becoming a new one. props: before (number), after (number), unit?, label, source?"},
+    {"id": "bars", "track": "t1", "label": "Bars", "needs": ["bars"], "about": "2-5 amounts compared on one scale. props: title, unit?, bars:[{label, value, line?}], source?"},
+    {"id": "trend", "track": "t1", "label": "Trend line", "needs": ["points"], "about": "How one value moved over time, 3-12 points. props: title, unit?, points:[{label, value}], source?"},
+    {"id": "share", "track": "t1", "label": "Share", "needs": ["value"], "about": "A part of a whole as a ring. props: value (0-100), label, source?"},
+    {"id": "count", "track": "t1", "label": "Out of", "needs": ["total", "filled"], "about": "x out of N, as small shapes filling in. N up to 100. props: total, filled, label, source?"},
+    {"id": "flow", "track": "t1", "label": "Steps", "needs": ["steps"], "about": "2-5 steps joined by arrows: a process or a cause and its effect. props: title?, steps:[{text (1-5 words), note?, line?}], loop? (true when the last leads back to the first)"},
+    {"id": "timeline", "track": "t1", "label": "Timeline", "needs": ["events"], "about": "2-6 dated events. props: title?, events:[{date, text, line?}]"},
+    {"id": "versus", "track": "t1", "label": "Side by side", "needs": ["left", "right"], "about": "Two things compared. props: title?, left:{title, points:[str]}, right:{title, points:[str]}"},
+    {"id": "quote", "track": "t1", "label": "Quote", "needs": ["text", "who"], "about": "Somebody's exact words, only from an approved fact. props: text, who, source?"},
+    {"id": "statement", "track": "t1", "label": "Statement", "needs": ["text"], "about": "The one sentence to remember, word by word. props: text (4-14 words), accent? (words to colour)"},
+    {"id": "drawing", "track": "t1", "label": "Drawing", "needs": ["parts"], "about": "Your own simple moving illustration of how something works, on a canvas 1000 wide and 1000 high (0,0 is the top left, keep 40 clear on every side). props: title?, parts:[...] drawn in order. A part: {shape: 'rect'|'circle'|'line'|'arrow'|'path'|'text'; rect: x,y,w,h,r?; circle: x,y,r; line and arrow: x,y,x2,y2; path: d (SVG path data); text: x,y,text,size? (32-64),anchor? ('start'|'middle'|'end'); fill?, stroke? (colour names: primary, secondary, tertiary, text, muted, panel, background, negative, none), width? (line width, 6-14), opacity?, enter? ('fade'|'draw'|'grow'|'rise'), line? (appears when that line is said), move? {x?, y?, rotate?, seconds, repeat: 'once'|'again'|'swing'}, copies? {n, dx?, dy?, delay (seconds between them)}}. Empty space around it is cropped, so use the canvas well. Draw real things in flat shapes, at least 5 parts, labels 44 or larger and never on top of each other."},
+    {"id": "image", "track": "t4b", "label": "Image", "needs": ["search"], "about": "A photo or a video clip that moves slowly, when seeing the real thing helps more than a graphic. props: search (2-5 plain words to look for), kind ('image' or 'video'), caption?"}
+  ]
+}

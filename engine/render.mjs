@@ -1,5 +1,6 @@
 // Renders one composition and reports progress to the app as "@@{json}" lines.
 // node render.mjs '{"composition","props","public","out","scale","concurrency","videoBitrate","span":[a,b],"thumb"}'
+// node render.mjs '{"stills","public","span"}'   stills: a json file, [{"composition","props":{},"frame","out","scale"}]
 import {createHash} from 'node:crypto';
 import {copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -50,7 +51,7 @@ async function prepared(cache) {
 const outDir = mkdtempSync(path.join(tmpdir(), 'veditor-bundle-'));
 // Write beside the final file and rename at the end, so a cancelled render never leaves a broken video behind.
 let browser;
-const partial = job.out.replace(/(\.[^.]+)$/, '.partial$1');
+const partial = job.out?.replace(/(\.[^.]+)$/, '.partial$1');
 try {
   say(0, 'Preparing the graphics');
   const opening = openBrowser('chrome');
@@ -63,6 +64,33 @@ try {
     serveUrl = await bundle({entryPoint, publicDir: job.public, outDir});
   }
   const puppeteerInstance = (browser = await opening);
+  if (job.stills) await pictures(JSON.parse(readFileSync(job.stills, 'utf8')), serveUrl, puppeteerInstance);
+  else await video(serveUrl, puppeteerInstance);
+  say(1, 'Done');
+} finally {
+  await browser?.close({silent: true}).catch(() => {});
+  rmSync(outDir, {recursive: true, force: true});
+  if (partial) rmSync(partial, {force: true});
+}
+
+/** Single frames, such as the cards of a storyboard. A few at a time: each one is a page of its own. */
+async function pictures(list, serveUrl, puppeteerInstance) {
+  let next = 0, done = 0;
+  const one = async () => {
+    while (next < list.length) {
+      const {composition: id, props: inputProps, frame, out, scale = 0.5} = list[next++];
+      const composition = await selectComposition({serveUrl, id, inputProps, puppeteerInstance});
+      mkdirSync(path.dirname(out), {recursive: true});
+      const making = out.replace(/(\.[^.]+)$/, '.partial$1');
+      await renderStill({serveUrl, puppeteerInstance, composition, inputProps, output: making, frame: Math.min(frame, composition.durationInFrames - 1), imageFormat: 'jpeg', jpegQuality: 88, scale, overwrite: true});
+      renameSync(making, out);
+      say(0.1 + (0.9 * ++done) / list.length, `Drawing picture ${done} of ${list.length}`);
+    }
+  };
+  await Promise.all([one(), one(), one()]);
+}
+
+async function video(serveUrl, puppeteerInstance) {
   const inputProps = JSON.parse(readFileSync(job.props, 'utf8'));
   const composition = await selectComposition({serveUrl, id: job.composition, inputProps, puppeteerInstance});
   let last = -1;
@@ -89,9 +117,4 @@ try {
   if (job.thumb) {
     await renderStill({serveUrl, puppeteerInstance, composition, inputProps, output: job.thumb, frame: Math.floor(Math.min(composition.fps * 2.5, composition.durationInFrames * 0.4)), imageFormat: 'jpeg', scale: 0.5, overwrite: true});
   }
-  say(1, 'Done');
-} finally {
-  await browser?.close({silent: true}).catch(() => {});
-  rmSync(outDir, {recursive: true, force: true});
-  rmSync(partial, {force: true});
 }

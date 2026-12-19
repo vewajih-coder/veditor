@@ -14,7 +14,7 @@ const ROWS: Record<string, [string, string]> = {
   whisperx: ['WhisperX', 'Tightens the word timings'],
   kokoro: ['Kokoro', 'The quick built-in voices'],
   qwen3: ['Qwen3-TTS', 'Clones your own voice'],
-  claude: ['Claude Code', 'Research, scripts and edits, on your own login'],
+  ai: ['AI provider', 'Claude Code or ChatGPT, on your own login'],
 };
 
 export const SystemCheck: React.FC = () => {
@@ -34,6 +34,7 @@ export const SystemCheck: React.FC = () => {
   }, [all]);
 
   const repair = async (c: Check) => {
+    if (c.id === 'ai') return go('settings', 'AI provider');
     if (c.fix?.startsWith('Choose') || c.fix?.startsWith('Change')) return go('settings', c.id === 'disk' ? 'Folders' : 'Tools');
     const job = await attempt(() => call.fix(c.id));
     if (job) say(`${job.title} has started.`);
@@ -65,7 +66,7 @@ export const SystemCheck: React.FC = () => {
       <section className="test">
         <div>
           <h2>Try it for real</h2>
-          <p className="soft">Speaks, draws and renders a 10-second video on this PC, in your default look. Claude is not used.</p>
+          <p className="soft">Speaks, draws and renders a 10-second video on this PC, in your default style. No AI is used.</p>
           <div className="actions left">
             <Button look="main" disabled={!!testing} onClick={() => void attempt(call.testVideo)}>Make a 10-second test video</Button>
             {testing && <Button look="quiet" onClick={() => void attempt(() => call.cancel(test.id))}>Cancel</Button>}

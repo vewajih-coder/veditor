@@ -275,7 +275,7 @@ def takes(project: Path) -> None:
     said = read(project / "script" / "transcript.json")
     if not said:
         raise SystemExit("Make the transcript first.")
-    step(0.1, "Claude is reading the transcript")
+    step(0.1, f"{llm.name()} is reading the transcript")
     res = llm.ask_json(TAKES, "\n".join(f"{i} [{s['start']:.1f}-{s['end']:.1f}] {s['text']}" for i, s in enumerate(said)), effort="medium")
     marks = {}
     for m in res.get("remove", []):

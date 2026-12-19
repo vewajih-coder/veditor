@@ -7,11 +7,12 @@ from pathlib import Path
 LAST_DEVICE: str | None = None  # "cuda" or "cpu", set by transcribe()
 
 
-def transcribe(media: str, model: str = "large-v3", language: str | None = None) -> list[dict]:
-    """Return [{"word", "start", "end"}] in seconds for the whole file."""
+def transcribe(media: str, model: str = "large-v3", language: str | None = None, *, names: str = "", on=None, heard: dict | None = None) -> list[dict]:
+    """Return [{"word", "start", "end"}] in seconds for the whole file. `names` are words it should expect. `on` gets the
+    second it has reached. `heard` is filled with the language, and then every word also says how sure it is ("p")."""
     from . import models, optional
 
-    if language in (None, "en") and optional.python("whisper-small") and optional.no_card():
+    if heard is None and language in (None, "en") and optional.python("whisper-small") and optional.no_card():
         return _small(media)
     from faster_whisper import WhisperModel  # imported here so other steps work without it
 
@@ -22,11 +23,15 @@ def transcribe(media: str, model: str = "large-v3", language: str | None = None)
     for device, compute in (("cuda", "float16"), ("cpu", "int8")):
         try:
             wm = WhisperModel(model, device=device, compute_type=compute)
-            segments, _ = wm.transcribe(media, word_timestamps=True, language=language, vad_filter=False)
+            segments, info = wm.transcribe(media, word_timestamps=True, language=language, vad_filter=False, hotwords=names or None)
             words = []
             for seg in segments:  # decoding happens here, so a missing CUDA library fails here too
                 for w in seg.words or []:
-                    words.append({"word": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3)})
+                    words.append({"word": w.word.strip(), "start": round(w.start, 3), "end": round(w.end, 3), **({"p": round(w.probability, 2)} if heard is not None else {})})
+                if on:
+                    on(seg.end)
+            if heard is not None:
+                heard["language"] = info.language
             LAST_DEVICE = device
             return words
         except Exception as e:  # no GPU or missing CUDA libraries: slower but works

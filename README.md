@@ -16,10 +16,10 @@
 <!-- /auto:badges -->
 
 VEditor is a personal Windows app that turns a topic, a script or camera footage into an edited, animated video. It runs on your own
-PC: the voice, the graphics and the rendering are all local. Research and writing go through your own Claude Code login.
+PC: the voice, the graphics and the rendering are all local. Research and writing go through your own Claude Code or ChatGPT (Codex) login.
 
 <!-- auto:status -->
-> **Version 0.1.0, updated 2026-12-19.** Phase 3 of 6, Topic to storyboard, is in progress.
+> **Version 0.1.0, updated 2026-12-19.** Phase 4 of 6, Tracks and preview, is in progress.
 > Anything marked with a phase below is planned, not built.
 <!-- /auto:status -->
 
@@ -30,30 +30,58 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 <!-- auto:features -->
 | | Today | Planned |
 |---|---|---|
-| **The flow** | New video with lengths for each platform, projects, a queue that runs one heavy task at a time | Research, script, storyboard, preview, notes at a timestamp, approval (phases 3 and 4) |
-| **Looks** | Cards that play when you point at them. Change the colours and fonts of any look, or make your own, with a live preview | Changes by asking Claude (phase 3) |
-| **Voices** | 6 built-in voices with a play button, and your own voice cloned from a short recording, in English | Urdu (phase 3) |
-| **Talking head** | Silences out, retakes and mistakes marked by Claude, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file | Graphics on top (phases 3 and 4) |
+| **The flow** | Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene | Preview, notes at a timestamp, approval (phase 4) |
+| **Styles** | 48 animation styles with their own movement, and colours and fonts that fit any of them. Make your own by hand or by asking, with versions |  |
+| **Voices** | 6 built-in voices, and your own voice cloned from a short recording, in English. Notes, a test sentence, copy, save and load | Speed, pitch and trim (phase 4), Urdu |
+| **Talking head** | Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file | Graphics on top (phase 4) |
+| **Transcribe** | Any video or audio file to a transcript with a time for every word, made on this PC |  |
+| **Subtitles** | 12 caption styles with a live sample, Urdu included | Proofreading, a transparent captions track, SRT and VTT with every export (phases 4 and 6) |
+| **AI provider** | Claude Code or ChatGPT (Codex) with your own login, per project or per step, and one steps in for the other |  |
 | **Tracks** |  | Titles, lists, story graphics, images and subtitles as separate tracks, with 9:16 layouts centred in the safe zones (phases 4 and 5) |
 | **Export** | 16:9 video from the sample project | 16:9 and 9:16, every version kept, an installer (phase 6) |
 | **Engines** | For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet |  |
 | **Clean-up** | Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage |  |
 <!-- /auto:features -->
 
+## From a topic to a storyboard
+
+1. **New video.** Give a topic, a script, a transcript with time codes, or your own footage. A transcript keeps its exact timing.
+2. **Research.** Add links, files and pictures first if you have them. The facts come back with their source, publisher and date, and say
+   whether something was measured or only claimed. Tick the ones to use, ask it to dig deeper, then approve.
+3. **Script.** Written only from the facts you approved, with a source mark on every factual line. Edit it, or rewrite one part with a note.
+4. **Storyboard.** One card per scene with a real still in your style. Approve a scene, or write what to change and only that scene is made again.
+   Suggestions for images and video are links. Nothing is downloaded: files you drop on a scene are copied into the project's folder.
+
+## Word by word transcripts
+
+Open **Transcribe**, choose a video or audio file and its language. Whisper runs on this PC. You get every word with its time, which you can
+correct and save as a transcript, SRT or VTT, or send on with **Use for animations**.
+
+## Choose your AI
+
+Claude Code or ChatGPT, through their own official programs and your own subscription. VEditor never reads or stores a login. Choose one in
+Settings, AI provider, and another one for a project or a single step. When one can't answer, the other takes over and the app says so.
+
 ## Cut a talking head recording
 
 Choose **My footage**, add the recording and open **Talking head**. VEditor works on a checked copy, so your own file is never changed.
 
 1. The pauses are already out. The sliders set what counts as silence, how long a pause may be, and the room left around speech.
-2. **Make the transcript**, then cut or put back any line. **Find mistakes with Claude** marks restarts and remarks; it sends only the text.
+2. **Make the transcript**, then cut or put back any line. **Find mistakes** marks restarts and remarks; it sends only the text.
 3. Drag over the waveform to cut or keep any other part. Undo works on all of it.
 4. **Cut the video** makes the MP4, subtitles and a Premiere timeline. The picture is cut hard; the sound gets a Constant Power crossfade,
    3 frames long unless you change it.
 
 ## Make it yours
 
-- **Looks.** Open **Looks**, choose one and press **Edit**. Paste your hex codes, choose 1 to 3 fonts and watch the sample change.
-  **Save changes** keeps it in that look, and **Restore the original** takes it back. **Save as my own look** makes a new one.
+![The 48 animation styles](docs/screenshots/styles.jpg)
+
+- **Styles.** 48 ways to animate, such as paper cut-outs, a whiteboard, pixel games or small 3D worlds. Each has its own movement, backdrop,
+  titles and scene changes. Point at a card and it plays.
+- **Colours and fonts** are separate, so any set works with any style. Paste hex codes and choose 1 to 3 fonts.
+- **Your own style.** Mix the parts by hand or describe what you want to the AI. Every change is a version you can go back to, and **Restore**
+  brings back the original.
+- **Subtitles.** 12 caption styles, with Urdu in Jameel Noori Nastaleeq when that font is on your PC.
 - **Voices.** Press **Clone your voice** and read a few lines. Clone only your own voice, or one you have permission to use.
 - **Offline mode.** In Settings, Models. Voices and transcripts then run only from this PC. A missing model is named, with an Install button next to it.
 - **Optional engines.** In Settings, with what each one does and whether your PC can run it. **Install** does everything in one click, and nothing downloads before that.
@@ -62,7 +90,7 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
 
 - Windows 11 and an NVIDIA graphics card (made and tested with 8 GB)
 - Node.js, Rust with the Microsoft C++ build tools, Python and ffmpeg
-- Claude Code, signed in
+- Claude Code or Codex (ChatGPT), signed in
 
 **System check** in the app shows what is missing.
 
@@ -88,7 +116,9 @@ Then open `src-tauri\target\release\veditor.exe` and choose the folder your proj
 | `engine/` | The app's own copy of the general graphics and the Python pipeline. `explainer-studio` next door is not used or changed, except that its Python environment (`pipeline\.venv`) is run from where it is |
 | `shared/modes.json` | Kinds of video, their stages and tracks. Add a mode here |
 | `shared/platforms.json`, `shared/engines.json` | Lengths per platform, and every speech and voice engine with its needs, licence and source |
-| `engine/src/look.ts` | The format of a look you make yourself (colours, fonts, inspiration) |
+| `engine/src/styles.ts`, `engine/src/story/` | The animation styles, and the scenes every style can draw in 16:9 and 9:16 |
+| `engine/src/look.ts` | The format of a style you make yourself (parts, colours, fonts, subtitles, inspiration) |
+| `engine/studio/` | Research, script, storyboard, transcripts and voices. `llm.py` is the only place that talks to an AI |
 | `engine/rules/motion.md` | Rules for movement, flashing and facts that every graphics prompt gets |
 | `engine/local/` | **Not in git**: private looks, the generated `ae-*` looks, writing rules for one look. `npm install` makes empty ones in a fresh copy |
 | `engine/public/fonts/` | **Not in git**: licensed font files |
@@ -116,12 +146,24 @@ The marked parts of this README (badges, version, features, roadmap) are refresh
 ## Roadmap
 
 <!-- auto:roadmap -->
-1. **App and foundations** (done): window, projects, queue, system check, looks, voices, clean-up
+1. **App and foundations** (done): window, projects, queue, system check, styles, voices, clean-up
 2. **Talking head** (done): cuts, retakes, seamless audio and a Premiere file for camera footage
-3. **Topic to storyboard** (in progress): research, script, storyboard, look editor, voice cloning
-4. **Tracks and preview** (planned): separate tracks, 9:16 layouts, live preview, notes and undo
+3. **Topic to storyboard** (done): research, script, storyboard, animation styles, AI provider, transcripts
+4. **Tracks and preview** (in progress): separate tracks, 9:16 layouts, live preview, notes and undo
 5. **Images** (planned): animated image tracks
 6. **Export** (planned): final files, installer and shortcut
 <!-- /auto:roadmap -->
 
 The full plan is in [docs/APP_PLAN.md](docs/APP_PLAN.md).
+
+## Credits
+
+- 15 styles follow the ideas in [claude-animation-skills](https://github.com/artemnovitckii/claude-animation-skills) by Artem Novitckii (MIT).
+  They are drawn again here, for 16:9 and 9:16. The app names the source of each.
+- 9 styles follow openly licensed skills in [community-video-editing-skills](https://github.com/subclip-app/community-video-editing-skills),
+  named in the app with their authors.
+- The caption styles follow [auto-captions-skill](https://github.com/social-media-skills/auto-captions-skill) (MIT), and the motion rules
+  borrow from [motion-skills](https://github.com/iart-ai/motion-skills) (MIT).
+- Map shapes: [Natural Earth](https://www.naturalearthdata.com), public domain.
+
+Style names that mention a channel, a game or a company only describe the kind of picture. None of them made or approved this app.

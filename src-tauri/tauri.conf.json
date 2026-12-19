@@ -12,7 +12,7 @@
   "app": {
     "windows": [],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data: asset: http://asset.localhost https://fonts.gstatic.com; img-src 'self' data: asset: http://asset.localhost; media-src 'self' data: blob: asset: http://asset.localhost; connect-src 'self' https://fonts.gstatic.com asset: http://asset.localhost ipc: http://ipc.localhost",
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data: asset: http://asset.localhost https://fonts.gstatic.com; img-src 'self' data: asset: http://asset.localhost https://images.pexels.com https://api.openverse.org https://assets.mixkit.co; media-src 'self' data: blob: asset: http://asset.localhost; connect-src 'self' https://fonts.gstatic.com asset: http://asset.localhost ipc: http://ipc.localhost",
       "assetProtocol": {"enable": true, "scope": []}
     }
   },

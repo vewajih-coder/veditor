@@ -13,5 +13,10 @@ def missing(model: str) -> None:
     print("@@" + json.dumps({"missing": model}), flush=True)
 
 
+def notice(text: str) -> None:
+    """Something he should know although the task goes on, such as the other AI taking over."""
+    print("@@" + json.dumps({"notice": text}), flush=True)
+
+
 def result(path) -> None:
     print("@@" + json.dumps({"result": str(path)}), flush=True)

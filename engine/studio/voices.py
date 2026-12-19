@@ -161,11 +161,76 @@ def engine_for(voice: str):
     return sample.kokoro(voice)
 
 
+FILES = {"profile.json": 100_000, "ref.txt": 100_000, "ref.wav": 200_000_000, "test.wav": 200_000_000}
+
+
+def export(name: str, to: Path) -> None:
+    """A voice as one file: a zip with its sound, its words and its name."""
+    import zipfile
+
+    from .progress import result
+
+    d = VOICES / name
+    if not (d / "ref.wav").is_file():
+        raise SystemExit("The voice was not found.")
+    part = to.with_name(to.name + ".partial")
+    with zipfile.ZipFile(part, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in FILES:
+            if (d / f).is_file():
+                z.write(d / f, f)
+    part.replace(to)
+    result(to)
+
+
+def bring(file: Path) -> None:
+    """Adds a voice from such a file. Only the four known names are read from it, never a path."""
+    import re
+    import shutil
+    import time
+    import zipfile
+
+    from .progress import result
+
+    wrong = "This is not a voice saved by VEditor."
+    try:
+        with zipfile.ZipFile(file) as z:
+            have = {i.filename: i for i in z.infolist()}
+            if "ref.wav" not in have or "profile.json" not in have or any(f in have and have[f].file_size > most for f, most in FILES.items()):
+                raise SystemExit(wrong)
+            got = {f: z.read(f) for f in FILES if f in have}
+        profile = json.loads(got["profile.json"].decode("utf-8"))
+        name = str(profile["name"]).strip()[:60]
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, zipfile.BadZipFile):
+        raise SystemExit(wrong) from None
+    if not name or got["ref.wav"][:4] != b"RIFF":
+        raise SystemExit(wrong)
+    base = "my-" + ("-".join(re.findall(r"[a-z0-9]+", name.lower()))[:40].strip("-") or "voice")
+    id_ = next(x for x in [base, *(f"{base}-{i}" for i in range(2, 1000))] if not (VOICES / x).exists())
+    d = VOICES / f".making-{id_}"
+    shutil.rmtree(d, ignore_errors=True)
+    d.mkdir(parents=True)
+    try:
+        for f, data in got.items():
+            (d / f).write_bytes(data)
+        (d / "profile.json").write_text(json.dumps({**profile, "id": id_, "name": name, "made": int(time.time() * 1000)}, ensure_ascii=False, indent=1), encoding="utf-8")
+        d.rename(VOICES / id_)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    result(VOICES / id_ / "ref.wav")
+
+
 def say(name: str, line: str) -> Path:
     from . import tts
+    from .progress import result, step
 
     ref, text = resolve(name, None)
     out = VOICES / name / "test.wav"
-    tts.narrate(tts.load("qwen3", ref=ref, ref_text=text), [line], out)
+    step(0.05, "Loading the voice engine")
+    engine = tts.load("qwen3", ref=ref, ref_text=text)
+    step(0.5, "Saying it")
+    part = out.with_name("test.partial.wav")  # a stopped task leaves the sample he had
+    tts.narrate(engine, [line], part)
+    part.replace(out)
     print(f"  Test line: {out}")
+    result(out)
     return out

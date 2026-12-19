@@ -1,10 +1,12 @@
-import React, {createContext, useContext} from 'react';
+import React, {createContext, useContext, useMemo} from 'react';
+import {spelled} from '../fonts';
 import {Theme, themes} from '../theme';
 
 const ThemeCtx = createContext<Theme>(themes['amber-night']);
-export const ThemeProvider: React.FC<{theme: Theme; children: React.ReactNode}> = ({theme, children}) => (
-  <ThemeCtx.Provider value={theme}>{children}</ThemeCtx.Provider>
-);
+export const ThemeProvider: React.FC<{theme: Theme; children: React.ReactNode}> = ({theme, children}) => {
+  const value = useMemo(() => ({...theme, fonts: Object.fromEntries(Object.entries(theme.fonts).map(([k, v]) => [k, v && spelled(v)])) as Theme['fonts']}), [theme]);
+  return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
+};
 export const useTheme = () => useContext(ThemeCtx);
 
 export type Position = 'tl' | 'tr' | 'bl' | 'br' | 'top' | 'bottom' | 'center' | 'left' | 'right' | 'panelTop' | 'panelBottom';

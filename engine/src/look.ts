@@ -2,6 +2,7 @@
 // Saved as <projects folder>/_VEditor/looks/<id>/look.json, so any project can reuse it. Font files he picks are copied to
 // _VEditor/looks/fonts. Saved ones are called "my-<something>". A changed built-in look is saved under its own name
 // ("paper-red"), next to the original, which stays in theme.ts: deleting the file brings the original back.
+import type {StyleParts} from './styles';
 import type {Theme, TitleStyle} from './theme';
 
 /** '#RRGGBB', always upper case. Use parseHex on anything typed or pasted. */
@@ -25,9 +26,41 @@ export const fontFor = (f: LookFonts, use: 'heading' | 'subheading' | 'body'): L
   return use === 'subheading' && f.count === 3 ? f.subheading : f.body;
 };
 
-export const SUBTITLE_STYLES = ['word-pop', 'karaoke', 'line', 'boxed'] as const;
+export const LIST_STYLES = {numbers: 'Numbers', checks: 'Check marks', cards: 'Cards', line: 'Side line'} as const;
+export type ListStyle = keyof typeof LIST_STYLES;
+/** What moves quietly behind the graphics. */
+export const LOOPS = {drift: 'Soft light', grid: 'Moving grid', dots: 'Dots', lines: 'Slow lines', plain: 'Plain'} as const;
+export type Loop = keyof typeof LOOPS;
+
+/** How subtitles group their words and what happens to the spoken one. Sizes are for a 9:16 frame 1080 wide. The last
+ *  eight follow the presets of auto-captions-skill (social-media-skills, MIT). `wear` is what each one starts with. */
+type Caption = {
+  label: string; about: string; words: number; chars: number; lines: 1 | 2; size: number; pause?: number;
+  /** What shows the spoken word: its colour, the colour of all words so far, a pill behind it, or nothing. */
+  lit?: 'word' | 'said' | 'pill';
+  /** Words come in as they are spoken. */
+  reveal?: boolean; pop?: boolean; caps?: boolean; lower?: boolean; weight?: number;
+  wear?: {font: string; text: string; active: string; edge: SubtitleStyle['edge']};
+};
+const heavy = (font: string, active: string) => ({font, text: '#FFFFFF', active, edge: {kind: 'outline' as const, color: '#000000'}});
+export const CAPTIONS = {
+  'word-pop': {label: 'Word pop', about: 'A few words, each one growing in as it is said.', words: 4, chars: 14, lines: 1, size: 84, lit: 'word', reveal: true, pop: true},
+  karaoke: {label: 'Karaoke', about: 'A short line that fills with colour as it is spoken.', words: 6, chars: 22, lines: 1, size: 60, lit: 'said'},
+  line: {label: 'Line', about: 'A plain line, with no colour on the spoken word.', words: 8, chars: 22, lines: 1, size: 60},
+  boxed: {label: 'Boxed', about: 'A short line on a box.', words: 6, chars: 22, lines: 1, size: 60, lit: 'word'},
+  highlight: {label: 'Highlight', about: 'One to three words with a thick outline, the spoken one in yellow. The usual look of TikTok, Reels and Shorts.', words: 3, chars: 18, lines: 1, size: 84, lit: 'word', pause: 0.3, wear: heavy('Poppins', '#FFD43B')},
+  bold: {label: 'Bold', about: 'Big, narrow capitals, one or two words at a time, the spoken one in green. For high energy.', words: 2, chars: 14, lines: 1, size: 118, lit: 'word', caps: true, weight: 400, pause: 0.25, wear: heavy('Anton', '#4ADE80')},
+  pill: {label: 'Pill', about: 'Up to four words, the spoken one on a coloured pill. Clean, and easy to put your colour on.', words: 4, chars: 22, lines: 1, size: 78, lit: 'pill', weight: 700, pause: 0.3, wear: heavy('Poppins', '#7C3AED')},
+  reveal: {label: 'Reveal', about: 'Words appear as they are said, over up to two lines. Calm and good for explainers.', words: 7, chars: 20, lines: 2, size: 72, reveal: true, weight: 700, pause: 0.4, wear: heavy('Poppins', '#FFFFFF')},
+  'two-line': {label: 'Two lines', about: 'Two short lines, the spoken word in cyan. For fast speech and longer videos.', words: 7, chars: 22, lines: 2, size: 70, lit: 'word', pause: 0.35, wear: heavy('Poppins', '#22D3EE')},
+  clean: {label: 'Clean', about: 'Whole sentences on a soft dark band, up to two lines. For YouTube and LinkedIn.', words: 14, chars: 42, lines: 2, size: 50, weight: 600, wear: {font: 'Inter', text: '#FFFFFF', active: '#FFFFFF', edge: {kind: 'box', color: '#14141A'}}},
+  minimal: {label: 'Minimal', about: 'Quiet lower-case words with a soft shadow and no outline. For calm voices.', words: 4, chars: 24, lines: 1, size: 60, lower: true, weight: 500, pause: 0.35, wear: {font: 'Inter', text: '#FFFFFF', active: '#FFFFFF', edge: {kind: 'none', color: '#000000'}}},
+  'one-word': {label: 'One word', about: 'One huge word at a time. Strong for a hook, tiring after half a minute.', words: 1, chars: 14, lines: 1, size: 150, caps: true, weight: 400, pause: 0.2, wear: heavy('Anton', '#FFFFFF')},
+} satisfies Record<string, Caption>;
+export type CaptionName = keyof typeof CAPTIONS;
+export const captionOf = (name: string): Caption => (CAPTIONS as Record<string, Caption>)[name] ?? CAPTIONS['word-pop'];
 export type SubtitleStyle = {
-  style: (typeof SUBTITLE_STYLES)[number];
+  style: CaptionName;
   font: LookFont;
   text: Hex;
   /** The word being spoken. */
@@ -39,6 +72,9 @@ export type SubtitleStyle = {
 
 /** Parts of the frame the apps cover with their own buttons and captions, as a share of the height. */
 export const SAFE = {'16:9': {top: 0.06, bottom: 0.06}, '9:16': {top: 0.13, bottom: 0.21}} as const;
+
+/** The strip kept free for subtitles, as a share of the height. */
+export const SUBTITLE_HEIGHT = {'16:9': 0.14, '9:16': 0.1} as const;
 
 /** Centre of a subtitle that is `height` tall (share of the frame), kept inside the safe zone whatever was asked for. */
 export const subtitleY = (p: SubtitleStyle['position'], format: keyof typeof SAFE, height: number): number => {
@@ -59,15 +95,21 @@ export type Look = {
   version: 1;
   id: string;
   name: string;
+  /** A whole style, or only colours and fonts to put on one. Missing in older files, see kindOf. */
+  kind?: 'style' | 'set';
   colors: {primary: Hex; secondary: Hex; tertiary: Hex; background: Hex; text: Hex};
   fonts: LookFonts;
-  /** Chosen with the subtitles, in phase 3. */
+  /** Used by every project with this look that does not choose its own. */
   subtitles?: SubtitleStyle;
   /** The built-in look that supplies everything not chosen here, such as timings. */
   base: string;
+  /** The animation style, part by part. Left out: the one of `base`. */
+  parts?: StyleParts;
   titleStyle?: TitleStyle;
-  listStyle?: string;
-  backgroundLoop?: string;
+  listStyle?: ListStyle;
+  backgroundLoop?: Loop;
+  /** In plain words, shown wherever a look is chosen. */
+  about?: string;
   inspiration: Inspiration[];
 };
 
@@ -104,7 +146,26 @@ export const contrast = (a: Hex, b: Hex) => {
   return (x + 0.05) / (y + 0.05);
 };
 
-const readableOn = (bg: Hex): Hex => (contrast('#111111', bg) >= contrast('#FFFFFF', bg) ? '#111111' : '#FFFFFF');
+export const readableOn = (bg: Hex): Hex => (contrast('#111111', bg) >= contrast('#FFFFFF', bg) ? '#111111' : '#FFFFFF');
+
+export const isDark = (bg: string) => !isHex(bg) || luminance(bg) < 0.3;
+
+const isHex = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
+/** A colour that can not be told from the background (navy on black) is moved towards the text colour until it can. */
+export const visible = (color: string, background: string, text: string, least = 2.6): string => {
+  if (![color, background, text].every(isHex)) return color;
+  let c = color;
+  for (let t = 0.1; contrast(c, background) < least && t <= 1; t += 0.1) c = mix(color, text, t);
+  return c;
+};
+/** What to write on a filled shape: the look's own background or text colour, whichever reads better. Black or white when neither does. */
+export const inkOn = (fill: string, t: Theme): string => {
+  const {background, text} = t.colors;
+  if (![fill, background, text].every(isHex)) return background;
+  const best = (list: string[]) => list.reduce((a, b) => (contrast(b, fill) > contrast(a, fill) ? b : a));
+  const own = best([background, text]);
+  return contrast(own, fill) >= 4 ? own : best([own, '#FFFFFF', '#111111']);
+};
 
 const same = (a: string, b: string) => a.toUpperCase() === b.toUpperCase();
 const COLORS = {primary: 'primary', secondary: 'info', tertiary: 'alt', background: 'background', text: 'text'} as const;
@@ -122,9 +183,13 @@ export const lookFromTheme = (t: Theme, id = t.name, name = t.name): Look => {
     : {count: 3, heading: font(title), subheading: font(display), body: font(body)};
   return {
     version: 1, id, name, base: t.name, fonts, titleStyle: t.titleStyle, inspiration: [],
+    ...chosen({parts: t.parts, listStyle: t.listStyle, backgroundLoop: t.backgroundLoop, subtitles: t.subtitles}),
     colors: {primary: t.colors.primary.toUpperCase(), secondary: t.colors.info.toUpperCase(), tertiary: t.colors.alt.toUpperCase(), background: t.colors.background.toUpperCase(), text: t.colors.text.toUpperCase()},
   };
 };
+
+/** Without what was left out, so a theme that was not changed stays exactly the same. */
+const chosen = <T extends object>(o: T): Partial<T> => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
 
 /** Colours that follow from the five (cards, quiet text, the title strip) are only worked out again when one they depend on changed. */
 export const themeFromLook = (look: Look, base: Theme): Theme => {
@@ -152,5 +217,20 @@ export const themeFromLook = (look: Look, base: Theme): Theme => {
     fonts: {...base.fonts, title: fontFor(look.fonts, 'heading').family, display: fontFor(look.fonts, 'subheading').family, body: fontFor(look.fonts, 'body').family},
     fontFiles: used.filter((f) => f.source === 'file' && f.file).map((f) => ({family: f.family, file: f.file!})),
     titleStyle: look.titleStyle ?? base.titleStyle,
+    ...chosen({listStyle: look.listStyle ?? base.listStyle, backgroundLoop: look.backgroundLoop ?? base.backgroundLoop, subtitles: look.subtitles ?? base.subtitles, parts: look.parts ?? base.parts}),
+    ...(look.about ? {about: look.about} : {}),
+  };
+};
+
+/** Subtitles that suit a look when nothing was chosen: its own text font, white with a dark edge, its main colour on the spoken word. */
+export const defaultSubtitles = (t: Theme): SubtitleStyle => {
+  const file = t.fontFiles?.find((f) => f.family === t.fonts.body)?.file;
+  return {
+    style: 'word-pop',
+    font: file ? {family: t.fonts.body, source: 'file', file} : {family: t.fonts.body, source: 'google'},
+    text: '#FFFFFF',
+    active: luminance(t.colors.primary) > 0.18 ? t.colors.primary.toUpperCase() : '#FFD400',
+    edge: {kind: 'outline', color: '#111111'},
+    position: {place: 'bottom'},
   };
 };

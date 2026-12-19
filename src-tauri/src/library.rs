@@ -7,6 +7,8 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+const VOICE_FILES: [&str; 3] = ["ref.wav", "ref.txt", "test.wav"];
+
 pub fn safe_id(id: &str) -> Result<&str, String> {
     let ok = !id.is_empty() && id.len() <= 60 && id.starts_with(|c: char| c.is_ascii_lowercase()) && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
     if ok && id != "fonts" { Ok(id) } else { Err("That name can not be used for a folder.".into()) }
@@ -53,9 +55,70 @@ pub fn save_look(root: &Path, mut look: Value) -> Result<String, String> {
     look["id"] = id.clone().into();
     look["name"] = name.into();
     look["theme"]["name"] = id.clone().into();
-    fs::create_dir_all(root.join(&id)).map_err(|e| format!("Could not save the look: {e}"))?;
-    write_atomic(&root.join(&id).join("look.json"), &serde_json::to_string_pretty(&look).map_err(|e| e.to_string())?)?;
+    let (dir, text) = (root.join(&id), serde_json::to_string_pretty(&look).map_err(|e| e.to_string())?);
+    fs::create_dir_all(&dir).map_err(|e| format!("Could not save the look: {e}"))?;
+    // The one it replaces stays in versions, so he can go back.
+    if let Ok(before) = fs::read_to_string(dir.join("look.json")).map(|t| t.trim().to_string()) {
+        if before != text.trim() {
+            fs::create_dir_all(dir.join("versions")).map_err(|e| e.to_string())?;
+            let file = (crate::projects::now()..).map(|t| dir.join(format!("versions/{t}.json"))).find(|f| !f.exists()).unwrap();
+            write_atomic(&file, &before)?;
+        }
+    }
+    write_atomic(&dir.join("look.json"), &text)?;
     Ok(id)
+}
+
+/// Earlier versions of a look, newest first: when each was replaced, and what it was.
+pub fn look_versions(root: &Path, id: &str) -> Result<Vec<Value>, String> {
+    let mut all: Vec<Value> = fs::read_dir(root.join(safe_id(id)?).join("versions"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let at: u64 = e.path().file_stem()?.to_str()?.parse().ok()?;
+            let look: Value = serde_json::from_str(&fs::read_to_string(e.path()).ok()?).ok()?;
+            Some(serde_json::json!({"at": at, "look": look}))
+        })
+        .collect();
+    all.sort_by_key(|v| std::cmp::Reverse(v["at"].as_u64()));
+    Ok(all)
+}
+
+/// The Urdu font: a file he picked, or Jameel Noori Nastaleeq from Windows or the fonts folder, Kasheeda first. Python
+/// looks in the same order (studio/looks.py).
+pub fn urdu_font(looks: &Path, windows: &Path) -> Option<PathBuf> {
+    let own = dirs::data_local_dir().map(|d| d.join("Microsoft/Windows/Fonts"));
+    let mut found: Vec<PathBuf> = [Some(looks.join("fonts")), own, Some(windows.to_path_buf())]
+        .into_iter()
+        .flatten()
+        .flat_map(|d| {
+            let mut v: Vec<_> = fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()).collect();
+            v.sort();
+            v
+        })
+        .filter(|p| matches!(p.extension().unwrap_or_default().to_string_lossy().to_lowercase().as_str(), "ttf" | "otf"))
+        .collect();
+    let name = |p: &PathBuf| p.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
+    found.retain(|p| name(p) == "urdu-font" || name(p).split_once("jameel").is_some_and(|(_, rest)| rest.contains("noori")));
+    found.sort_by_key(|p| if name(p) == "urdu-font" { 0 } else if name(p).contains("kasheeda") { 1 } else { 2 });
+    found.into_iter().next()
+}
+
+/// Keeps a copy of the font file he picked for Urdu.
+pub fn set_urdu_font(root: &Path, file: &Path) -> Result<(), String> {
+    let ext = file.extension().unwrap_or_default().to_string_lossy().to_lowercase();
+    if !["ttf", "otf"].contains(&ext.as_str()) {
+        return Err("Choose a font file: ttf or otf.".into());
+    }
+    let dir = root.join("fonts");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let part = dir.join("urdu-font.partial");
+    fs::copy(file, &part).map_err(|e| format!("Could not copy the font: {e}"))?;
+    for e in ["ttf", "otf"] {
+        let _ = fs::remove_file(dir.join(format!("urdu-font.{e}")));
+    }
+    fs::rename(&part, dir.join(format!("urdu-font.{ext}"))).map_err(|e| format!("Could not copy the font: {e}"))
 }
 
 /// Copies a font file he picked, so the look still works when the original is gone. Returns its name in looks/fonts.
@@ -86,7 +149,7 @@ pub fn add_font(root: &Path, file: &Path) -> Result<String, String> {
 /// Moves one saved look or voice to the Recycle Bin.
 pub fn recycle(root: &Path, id: &str) -> Result<(), String> {
     let dir = root.join(safe_id(id)?);
-    if !dir.join("look.json").is_file() && !dir.join("profile.json").is_file() {
+    if !dir.join("look.json").is_file() && !dir.join("profile.json").is_file() && !dir.join("transcript.json").is_file() {
         return Err("It was not found.".into());
     }
     trash::delete(&dir).map_err(|e| format!("Could not move it to the Recycle Bin: {e}"))
@@ -98,19 +161,48 @@ pub fn voices(root: &Path) -> Vec<Value> {
         .filter(|(d, v)| d.join("ref.wav").is_file() && v["name"].is_string())
         .map(|(d, mut v)| {
             v["id"] = d.file_name().unwrap().to_string_lossy().into_owned().into();
+            // Changes with every test sentence, so the window never plays an old one.
+            v["tested"] = fs::metadata(d.join("test.wav")).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|t| t.as_millis() as u64).into();
             v["sample"] = Some(d.join("test.wav")).filter(|f| f.is_file()).map(|f| f.to_string_lossy().into_owned()).into();
             v
         })
         .collect()
 }
 
-pub fn rename_voice(root: &Path, id: &str, name: &str) -> Result<(), String> {
+/// Another voice from the same recording, to change without losing the first.
+pub fn copy_voice(root: &Path, id: &str) -> Result<String, String> {
+    let from = root.join(safe_id(id)?);
+    let mut v: Value = serde_json::from_str(&fs::read_to_string(from.join("profile.json")).map_err(|_| "The voice was not found.")?).map_err(|e| e.to_string())?;
+    let name = format!("{} copy", v["name"].as_str().unwrap_or("Voice"));
+    let new = new_id(root, &name);
+    let part = root.join(format!(".making-{new}"));
+    let _ = fs::remove_dir_all(&part);
+    fs::create_dir_all(&part).map_err(|e| e.to_string())?;
+    let work = || -> Result<(), String> {
+        for f in VOICE_FILES {
+            if from.join(f).is_file() {
+                fs::copy(from.join(f), part.join(f)).map_err(|e| e.to_string())?;
+            }
+        }
+        v["id"] = new.clone().into();
+        v["name"] = name.into();
+        write_atomic(&part.join("profile.json"), &serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?)?;
+        fs::rename(&part, root.join(&new)).map_err(|e| e.to_string())
+    };
+    work().inspect_err(|_| {
+        let _ = fs::remove_dir_all(&part);
+    })?;
+    Ok(new)
+}
+
+pub fn update_voice(root: &Path, id: &str, name: &str, notes: &str) -> Result<(), String> {
     let file = root.join(safe_id(id)?).join("profile.json");
     let mut v: Value = serde_json::from_str(&fs::read_to_string(&file).map_err(|_| "The voice was not found.")?).map_err(|e| e.to_string())?;
     if name.trim().is_empty() {
         return Err("Give the voice a name.".into());
     }
     v["name"] = name.trim().into();
+    v["notes"] = notes.trim().into();
     write_atomic(&file, &serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?)
 }
 
@@ -168,6 +260,38 @@ mod tests {
     }
 
     #[test]
+    fn a_changed_look_keeps_what_it_was() {
+        let d = tempfile::tempdir().unwrap();
+        let r = d.path();
+        let id = save_look(r, look("", "One")).unwrap();
+        save_look(r, look(&id, "One")).unwrap(); // the same again is not a version
+        assert!(look_versions(r, &id).unwrap().is_empty());
+        save_look(r, look(&id, "Two")).unwrap();
+        save_look(r, look(&id, "Three")).unwrap();
+        let v = look_versions(r, &id).unwrap();
+        assert_eq!((v.len(), v[0]["look"]["name"].as_str(), v[1]["look"]["name"].as_str()), (2, Some("Two"), Some("One")));
+        assert_eq!(looks(r).len(), 1);
+        assert!(look_versions(r, "../x").is_err());
+    }
+
+    #[test]
+    fn the_urdu_font_he_picked_comes_first() {
+        let d = tempfile::tempdir().unwrap();
+        let (r, win) = (d.path().join("looks"), d.path().join("win"));
+        fs::create_dir_all(&win).unwrap();
+        for f in ["Jameel Noori Nastaleeq.ttf", "Jameel Noori Nastaleeq Kasheeda.ttf", "arial.ttf"] {
+            fs::write(win.join(f), f).unwrap();
+        }
+        // This PC may have the font for this user too, so only the kind is certain.
+        assert!(urdu_font(&r, &win).unwrap().to_string_lossy().contains("Kasheeda"));
+        let mine = d.path().join("Mehr.otf");
+        fs::write(&mine, "mine").unwrap();
+        set_urdu_font(&r, &mine).unwrap();
+        assert_eq!(urdu_font(&r, &win).unwrap(), r.join("fonts").join("urdu-font.otf"));
+        assert!(set_urdu_font(&r, Path::new("x.exe")).is_err() && mine.is_file());
+    }
+
+    #[test]
     fn fonts_are_copied_once() {
         let d = tempfile::tempdir().unwrap();
         let (a, b) = (d.path().join("in/Mine.ttf"), d.path().join("in2/Mine.ttf"));
@@ -191,10 +315,15 @@ mod tests {
         fs::write(v.join("profile.json"), r#"{"name": "Me", "seconds": 12}"#).unwrap();
         assert!(voices(d.path()).is_empty());
         fs::write(v.join("ref.wav"), "x").unwrap();
-        rename_voice(d.path(), "my-me", " Wider ").unwrap();
+        update_voice(d.path(), "my-me", " Wider ", "calm").unwrap();
         let all = voices(d.path());
         assert_eq!((all[0]["id"].as_str(), all[0]["name"].as_str(), all[0]["seconds"].as_i64()), (Some("my-me"), Some("Wider"), Some(12)));
-        assert!(rename_voice(d.path(), "my-me", " ").is_err());
+        assert!(update_voice(d.path(), "my-me", " ", "").is_err());
+        assert_eq!(all[0]["notes"], "calm");
+        assert_eq!(copy_voice(d.path(), "my-me").unwrap(), "my-wider-copy");
+        let all = voices(d.path());
+        assert_eq!((all.len(), all[1]["name"].as_str(), all[1]["id"].as_str()), (2, Some("Wider copy"), Some("my-wider-copy")));
+        assert!(copy_voice(d.path(), "my-gone").is_err());
     }
 
     #[test]

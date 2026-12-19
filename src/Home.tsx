@@ -1,7 +1,8 @@
 import React, {useEffect, useState} from 'react';
 import hero from './assets/veditor/home-hero.svg';
-import {ago, call, lookAbout, lookName, lookOf, looks, useProjects, type Check} from './api';
+import {ago, call, lookAbout, lookName, lookOf, namesOf, useProjects, type Check} from './api';
 import {useApp} from './App';
+import {ProviderCards, useProviders} from './Providers';
 import {Bar, Button, Icon, type IconName} from './ui';
 
 const NEXT: [IconName, string][] = [
@@ -13,6 +14,7 @@ const NEXT: [IconName, string][] = [
 export const Home: React.FC = () => {
   const {jobs, go, newVideo, showTasks, openProject, attempt} = useApp();
   const [list] = useProjects();
+  const {list: ais} = useProviders();
   const [system, setSystem] = useState<Check[]>([]);
   useEffect(() => {
     void attempt(() => Promise.all(['gpu', 'disk'].map(call.check))).then((c) => c && setSystem(c));
@@ -39,10 +41,10 @@ export const Home: React.FC = () => {
             </span>
           </div>
           <div>
-            <b>Looks</b>
+            <b>Styles</b>
             <span className="chips">
-              {looks().slice(0, 6).map((l) => (
-                <button key={l.name} type="button" className="chip" title={lookAbout(l.name)} onClick={() => go('looks', l.name)}><i style={{background: lookOf(l.name).colors.primary}} />{lookName(l.name)}</button>
+              {namesOf('style').slice(0, 6).map((n) => (
+                <button key={n} type="button" className="chip" title={lookAbout(n)} onClick={() => go('looks', n)}><i style={{background: lookOf(n).colors.primary}} />{lookName(n)}</button>
               ))}
             </span>
           </div>
@@ -59,6 +61,12 @@ export const Home: React.FC = () => {
           ))}
           {!tasks.length && <p className="soft">Nothing rendered since you opened the app.</p>}
         </section>
+        {ais && (ais.some((a) => a.signedIn) ? (
+          <section className="side-card">
+            <header><h2>AI provider</h2><Button look="quiet" onClick={() => go('settings', 'AI provider')}>Change</Button></header>
+            {ais.map((a) => <div key={a.id} className="side-line"><Icon name={a.signedIn ? 'check' : 'spark'} /><span>{a.name}: {a.signedIn ? 'connected' : a.installed ? 'not signed in' : 'not installed'}</span></div>)}
+          </section>
+        ) : <section className="side-card"><header><h2>Connect your AI</h2></header><ProviderCards /></section>)}
         <section className="side-card">
           <header><h2>This PC</h2><Button look="quiet" onClick={() => go('check')}>System check</Button></header>
           {system.map((c) => <div key={c.id} className="side-line"><Icon name={!c.ok ? 'warn' : c.id === 'gpu' ? 'chip' : 'folder'} /><span>{c.detail}</span></div>)}

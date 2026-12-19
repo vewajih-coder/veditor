@@ -45,8 +45,17 @@ pub struct Settings {
     pub python: String,
     pub node: String,
     pub claude: String,
+    pub codex: String,
+    /// Which AI does the thinking: "claude" or "codex" (ChatGPT). Empty: Claude.
+    pub ai: String,
+    /// The other one takes over when the chosen one is at its limit or signed out.
+    pub ai_fallback: bool,
     /// Empty: ask for each new video.
     pub default_look: String,
+    /// Other colours and fonts on that style. Empty: its own.
+    pub default_palette: String,
+    /// How subtitles look in new videos. Empty: as the style has them.
+    pub default_subtitles: Option<serde_json::Value>,
     pub default_voice: String,
     pub use_gpu: bool,
     /// Models load only from this PC and none is downloaded on the way. Empty: on as soon as they are all here.
@@ -72,7 +81,12 @@ impl Default for Settings {
             python: String::new(),
             node: String::new(),
             claude: String::new(),
+            codex: String::new(),
+            ai: String::new(),
+            ai_fallback: true,
             default_look: String::new(),
+            default_palette: String::new(),
+            default_subtitles: None,
             default_voice: String::new(),
             use_gpu: true,
             offline: None,
@@ -138,7 +152,7 @@ impl Settings {
     /// For the test videos, which never ask.
     pub fn look_and_voice(&self) -> (String, String) {
         let or = |s: &str, other: &str| if s.is_empty() { other.to_string() } else { s.to_string() };
-        (or(&self.default_look, "amber-night"), or(&self.default_voice, "am_michael"))
+        (or(&self.default_look, "clean"), or(&self.default_voice, "am_michael"))
     }
 
     pub fn projects(&self) -> Result<PathBuf, String> {
@@ -207,6 +221,19 @@ impl Settings {
             return Some(PathBuf::from(&self.claude));
         }
         on_path("claude.exe").or_else(|| dirs::home_dir().map(|h| h.join(".local/bin/claude.exe")).filter(|p| p.is_file()))
+    }
+
+    /// Codex, the program ChatGPT works through.
+    pub fn codex(&self) -> Option<PathBuf> {
+        if !self.codex.is_empty() {
+            return Some(PathBuf::from(&self.codex));
+        }
+        let own = dirs::data_local_dir().map(|d| d.join(r"Programs\OpenAI\Codex\bin\codex.exe")).filter(|p| p.is_file());
+        on_path("codex.exe").or(own).or_else(|| on_path("codex.cmd"))
+    }
+
+    pub fn transcripts(&self) -> Result<PathBuf, String> {
+        Ok(self.own()?.join("transcripts"))
     }
 }
 

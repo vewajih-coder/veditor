@@ -1,0 +1,235 @@
+import {getCurrentWebview} from '@tauri-apps/api/webview';
+import {open as choose} from '@tauri-apps/plugin-dialog';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
+import scenesFile from '../shared/scenes.json';
+import {call, fileUrl, splitLook, type FoundMedia} from './api';
+import {useApp} from './App';
+import {useAi} from './Providers';
+import {StepAi, StoryTask, type StageProps} from './Research';
+import {clock, cutsOf, fileOf, type Board, type CutName, type Scene, type Suggestion} from './story';
+import {Button, Confirm, Dialog, Icon, Note, Pill, Segments, Switch} from './ui';
+
+const TYPES = new Map(scenesFile.types.map((t) => [t.id, t.label]));
+const PICTURES = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+const VIDEOS = ['mp4', 'mov', 'webm', 'm4v', 'mkv'];
+const usable = (f: string) => [...PICTURES, ...VIDEOS].includes(f.split('.').pop()!.toLowerCase());
+const nameOf = (f: string) => f.split(/[\\/]/).pop()!;
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+
+type Asked = {scene: string; files: string[]; from?: Suggestion};
+
+/** Copying files into the project, after saying so. Moving takes the original away, so it is asked separately. */
+const LinkFiles: React.FC<{asked: Asked; path: string; close: () => void; done: (scene: string, file: string, from?: Suggestion) => void}> = ({asked, path, close, done}) => {
+  const {attempt, say} = useApp();
+  const [move, setMove] = useState(false);
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const n = asked.files.length;
+  const go = async () => {
+    setBusy(true);
+    const r = await attempt(() => call.addMedia(path, asked.files, move, asked.from?.url ?? '', asked.from?.licence ?? '', asked.scene));
+    setBusy(false);
+    if (!r) return;
+    if (r.kept.length) say(`${r.kept.length} original${r.kept.length === 1 ? '' : 's'} could not be moved and stayed where ${r.kept.length === 1 ? 'it was' : 'they were'}.`);
+    const first = r.media.find((m) => m.from === asked.files[0]);
+    if (first) done(asked.scene, first.file, asked.from);
+    close();
+  };
+  return (
+    <Dialog title={n === 1 ? 'Link this file' : `Link ${n} files`} close={() => !busy && close()}>
+      <p className="path-text">{asked.files.map(nameOf).join(', ')}</p>
+      <p>These files will be copied into this project’s folder.</p>
+      <label className="check-line"><Switch label="Move instead of copy" on={move} set={(v) => (v ? setSure(true) : setMove(false))} />Move instead of copy</label>
+      <p className="hint">{move ? 'After each copy is checked, the original goes to the Recycle Bin.' : 'Your originals stay where they are.'}</p>
+      <div className="actions">
+        <Button look="quiet" disabled={busy} onClick={close}>Cancel</Button>
+        <Button look="main" disabled={busy} onClick={() => void go()}>{busy ? 'Copying' : move ? 'Move and link' : 'Copy and link'}</Button>
+      </div>
+      {sure && <Confirm title="Take the originals away?" text="Each file is copied and compared first. Then the original goes to the Recycle Bin, where you can get it back." yes="Move them" no="Keep the originals" onYes={() => setMove(true)} close={() => setSure(false)} />}
+    </Dialog>
+  );
+};
+
+/** Free pictures and clips as links to open, beside what is already on this PC. Nothing here is downloaded. */
+const Finder: React.FC<{scene: Scene; found?: {search: string; found: Suggestion[]}; mine: {file: string; url: string; kind: string}[]; folder: FoundMedia[]; busy: boolean; look: () => void; link: (files: string[], from?: Suggestion) => void; use: (file: string) => void}> = ({scene, found, mine, folder, busy, look, link, use}) => {
+  const {attempt} = useApp();
+  const [last, setLast] = useState<Suggestion>();
+  const pick = () => void choose({title: 'Pictures and videos for this scene', multiple: true, filters: [{name: 'Pictures and videos', extensions: [...PICTURES, ...VIDEOS]}]}).then((f) => f && link(f, last));
+  const here = folder.filter((f) => f.kind === (scene.props.kind === 'video' ? 'video' : 'image')).slice(0, 12);
+  return (
+    <div className="finder">
+      <header><b>{scene.props.src ? 'Linked' : scene.props.kind === 'video' ? 'Needs a clip' : 'Needs a picture'}: {scene.props.search}</b><Button look="quiet" icon="research" disabled={busy} onClick={look}>{found ? 'Look again' : 'Suggest free ones'}</Button></header>
+      {found && (
+        <ul className="suggestions">
+          {found.found.map((f) => (
+            <li key={f.url}>
+              <button type="button" title={f.title} onClick={() => (setLast(f), void attempt(() => call.openLink(f.url)))}>
+                {f.thumb ? <img src={f.thumb} alt="" loading="lazy" onError={(e) => e.currentTarget.remove()} /> : <Icon name={f.kind === 'video' ? 'film' : 'imageSearch'} size={22} />}
+                <b>{f.site}</b><span className="hint">{f.licence}</span>
+              </button>
+            </li>
+          ))}
+          {!found.found.length && <li className="hint">Nothing that fits was found. Try other words in a note on this scene.</li>}
+        </ul>
+      )}
+      {found && found.found.length > 0 && <p className="hint">These are links. Open one, download it there if you like it, then link the file here.</p>}
+      {(mine.length > 0 || here.length > 0) && (
+        <ul className="suggestions small">
+          {mine.map((m) => <li key={m.file}><button type="button" aria-pressed={scene.props.src === m.file} className={scene.props.src === m.file ? 'on' : ''} title={m.file} onClick={() => use(m.file)}>{m.kind === 'image' ? <img src={m.url} alt="" loading="lazy" /> : <video src={m.url} muted preload="metadata" />}<span className="hint">In this project</span></button></li>)}
+          {here.map((m) => <li key={m.path}><button type="button" title={m.path} onClick={() => link([m.path])}>{m.kind === 'image' ? <img src={fileUrl(m.path, m.modified)} alt="" loading="lazy" /> : <video src={fileUrl(m.path, m.modified)} muted preload="metadata" />}<span className="hint">From your media folder</span></button></li>)}
+        </ul>
+      )}
+      <div className="drop"><Icon name="download" /><span>Drop a file here</span><Button look="quiet" icon="folder" onClick={pick}>Link files</Button></div>
+    </div>
+  );
+};
+
+const SceneCard: React.FC<{s: Scene; n: number; path: string; formats: string[]; locked: boolean; set: (s: Scene) => void; children?: React.ReactNode}> = ({s, n, path, formats, locked, set, children}) => {
+  const [shape, setShape] = useState(formats[0]);
+  const [noting, setNoting] = useState(!!s.note);
+  const on = formats.includes(shape) ? shape : formats[0];
+  const picture = s.stills?.[on];
+  const approved = s.state === 'approved' && !s.note;
+  return (
+    <li className={`scene ${approved ? 'ok' : ''}`} data-scene={s.id}>
+      <div className={`scene-view ${on === '9:16' ? 'tall' : ''}`}>
+        {picture ? <img src={fileUrl(`${path}\\storyboard\\${picture}`, 0)} alt={`${TYPES.get(s.type)}: ${s.idea}`} loading="lazy" /> : <Icon name="storyboard" size={28} />}
+        {formats.length > 1 && <Segments label="Shape" options={formats} on={on} set={setShape} />}
+      </div>
+      <div className="scene-words">
+        <header><b>{n}. {TYPES.get(s.type) ?? s.type}</b><span className="hint">{clock(s.start)}, {(s.end - s.start).toFixed(1)} sec</span></header>
+        <p dir="auto">{s.text}</p>
+        {s.idea && <p className="hint">{s.idea}</p>}
+        {s.warn && <Note icon="warn">{s.warn}</Note>}
+        {s.asked && !s.note && <p className="hint">Changed as you asked: {s.asked} {s.before && <button type="button" className="link" disabled={locked} onClick={() => set({...s, ...s.before!, before: {type: s.type, props: s.props, idea: s.idea, track: s.track}, asked: 'the earlier one is back', state: 'open', stills: {}})}>Take it back</button>}</p>}
+        {children}
+        {noting && !locked && <textarea rows={2} autoFocus={!s.note} aria-label={`Note for scene ${n}`} placeholder="What should change here?" value={s.note} onChange={(e) => set({...s, note: e.target.value, state: 'open'})} />}
+        <footer>
+          <Button look={approved ? 'plain' : 'quiet'} icon="check" aria-pressed={approved} disabled={locked} onClick={() => (set({...s, state: approved ? 'open' : 'approved', note: ''}), setNoting(false))}>{approved ? 'Approved' : 'Approve'}</Button>
+          <Button look="quiet" icon="pencil" aria-pressed={noting} disabled={locked} onClick={() => (noting && set({...s, note: ''}), setNoting(!noting))}>{noting ? 'Remove the note' : 'Change it'}</Button>
+        </footer>
+      </div>
+    </li>
+  );
+};
+
+export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
+  const {name, ready} = useAi(p);
+  const {attempt, say} = useApp();
+  const cuts = cutsOf(p);
+  const [cut, setCut] = useState<CutName>('main');
+  const [asked, setAsked] = useState<Asked>();
+  const [again, setAgain] = useState(false);
+  const [folder, setFolder] = useState<FoundMedia[]>([]);
+  const [over, setOver] = useState('');
+  const on = cuts.includes(cut) ? cut : 'main';
+  const board = story.data?.[fileOf('board', on)];
+  const pictures = !!board?.scenes.some((s) => s.type === 'image');
+  useEffect(() => void (pictures && attempt(call.mediaFolder).then((f) => f && setFolder(f))), [pictures]);
+
+  // Windows hands dropped files to the app, not to the page, so the card under the mouse is looked up.
+  const busy = !!story.live;
+  const open = useRef(false);
+  open.current = !busy && !asked;
+  useEffect(() => {
+    const at = (x: number, y: number) => document.elementFromPoint(x / devicePixelRatio, y / devicePixelRatio)?.closest<HTMLElement>('[data-scene]')?.dataset.scene ?? '';
+    const stop = getCurrentWebview().onDragDropEvent(({payload: e}) => {
+      if (e.type === 'leave') return setOver('');
+      const scene = at(e.position.x, e.position.y);
+      setOver(e.type === 'drop' ? '' : scene);
+      if (e.type !== 'drop' || !open.current) return;
+      const files = e.paths.filter(usable);
+      if (!files.length) say('Only pictures and videos can be linked here.');
+      else if (!scene) say('Drop it on the scene it belongs to.');
+      else setAsked({scene, files});
+    });
+    return () => void stop.then((off) => off());
+  }, [say]);
+
+  const formats = useMemo(() => (cuts.length > 1 ? [on === 'main' ? '16:9' : '9:16'] : p.formats), [cuts.length, on, p.formats.join()]);
+  if (!story.data) return null;
+  const s = p.mode === 'footage' ? undefined : story.data[fileOf('script', on)];
+  const canStart = p.mode === 'footage' || !!s?.locked;
+  const make = () => void story.run('board', on).then((ok) => ok && set({stage: 'storyboard'}));
+  const shapes = cuts.length > 1 && <Segments label="Version" options={['16:9', '9:16']} on={on === 'main' ? '16:9' : '9:16'} set={(x) => setCut(x === '16:9' ? 'main' : 'vertical')} />;
+
+  if (!board) {
+    return (
+      <div className="story">
+        <StoryTask story={story} />
+        {shapes}
+        {!busy && (
+          <section className="start">
+            <h2>No storyboard yet</h2>
+            <p>{canStart ? `${name} plans one graphic for every line, in the style you chose. You see a picture of each before anything is animated.` : 'Approve the script first. Each scene is planned from its lines.'}</p>
+            {canStart ? <div className="toolbar"><Button look="main" disabled={!ready} onClick={make}>Make the storyboard</Button><StepAi p={p} story={story} /></div> : <Button look="main" onClick={() => go('script')}>Go to the script</Button>}
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  const change = (scenes: Scene[], c: Partial<Board> = {}) => story.edit(fileOf('board', on), {...board, scenes, approved: null, ...c});
+  const setScene = (x: Scene) => change(board.scenes.map((y) => (y.id === x.id ? x : y)));
+  const link = (scene: string, file: string, from?: Suggestion) => {
+    const credit = from?.licence.startsWith('CC BY') ? from.licence.replace(/^.*\((.*)\)$/, '$1') : undefined;
+    change(board.scenes.map((y) => (y.id === scene ? {...y, state: 'open', props: {...y.props, src: file, kind: VIDEOS.includes(file.split('.').pop()!.toLowerCase()) ? 'video' : 'image', ...(credit ? {caption: credit} : {})}} : y)));
+    void story.run('pictures', on);
+  };
+  const noted = board.scenes.filter((x) => x.note.trim()).length;
+  const approved = board.scenes.filter((x) => x.state === 'approved' && !x.note).length;
+  const now = splitLook(p), then = board.drawn && splitLook({look: board.drawn.look ?? '', palette: board.drawn.palette ?? ''});
+  const old = !!board.drawn && (!same(now, then) || board.drawn.captions !== p.captions || (p.captions && !same(board.drawn.subtitles, p.subtitles)) || p.formats.some((f) => !board.drawn!.formats.includes(f)));
+  const missing = board.scenes.some((x) => formats.some((f) => !x.stills?.[f]));
+  const lines = s ? new Set(s.sections.flatMap((x) => x.lines.map((l) => l.id))) : undefined;
+  const moved = s && (s.made > board.made || board.scenes.some((x) => x.lines.some((id) => !lines!.has(id))) || board.scenes.some((x) => x.text !== x.lines.map((id) => s.sections.flatMap((y) => y.lines).find((l) => l.id === id)?.text).join(' ')));
+  const locked = busy || !!board.approved;
+  const open2 = cuts.filter((c) => c !== on && !story.data![fileOf('board', c)]?.approved);
+  const approve = async () => {
+    change(board.scenes.map((x) => ({...x, state: 'approved' as const})), {approved: Date.now()});
+    if (!(await story.save())) return;
+    if (open2.length) return setCut(open2[0]);
+    set({stage: 'animate'});
+    say('The storyboard is approved.');
+  };
+  const mine = story.data.media.map((m) => ({file: m.file, kind: m.kind, url: fileUrl(`${path}\\${m.file.replaceAll('/', '\\')}`, m.at)}));
+  return (
+    <div className="story">
+      <StoryTask story={story} />
+      <div className="toolbar spread">
+        <div className="toolbar">{shapes}<Pill tone={board.approved ? 'on' : 'idle'}>{board.approved ? 'Approved' : `${approved} of ${board.scenes.length} approved`}</Pill></div>
+        <div className="toolbar">
+          <StepAi p={p} story={story} />
+          {pictures && <Button look="quiet" icon="research" disabled={busy} onClick={() => void story.run('suggest', on)}>Suggest free pictures and clips</Button>}
+          <Button look="quiet" icon="refresh" disabled={busy || !ready || !canStart} onClick={() => setAgain(true)}>Make it again</Button>
+        </div>
+      </div>
+      <div className="notes">
+        {moved && <Note icon="warn">The script changed after this was made. Make the storyboard again so it fits.</Note>}
+        {!busy && (old || missing) && <Note icon="palette">{old ? 'The style, subtitles or format changed since these pictures were drawn.' : 'Some pictures are not drawn yet.'} <button type="button" className="link" onClick={() => void story.run('pictures', on)}>Draw them again</button></Note>}
+      </div>
+      <ul className={`scenes ${formats[0] === '9:16' ? 'tall' : ''}`}>
+        {board.scenes.map((x, i) => (
+          <SceneCard key={`${x.id}${x.asked ?? ''}`} s={{...x, note: x.note ?? ''}} n={i + 1} path={path} formats={formats} locked={locked} set={setScene}>
+            {x.type === 'image' && !board.approved && (
+              <div className={over === x.id ? 'over' : ''}>
+                <Finder
+                  scene={x} found={story.data!.suggestions?.[x.id]} mine={mine} folder={folder} busy={busy}
+                  look={() => void story.run('suggest', on, {ids: [x.id]})} link={(files, from) => setAsked({scene: x.id, files, from})} use={(file) => link(x.id, file)}
+                />
+              </div>
+            )}
+          </SceneCard>
+        ))}
+      </ul>
+      <footer className="gate">
+        <p>{board.approved ? 'Next come the moving tracks. They arrive in phase 4.' : noted ? `${noted} scene${noted === 1 ? '' : 's'} with a note. Only ${noted === 1 ? 'that one is' : 'those are'} made again.` : 'Nothing is animated before you approve this.'}</p>
+        {board.approved ? <Button icon="pencil" onClick={() => change(board.scenes)}>Change it again</Button>
+          : noted ? <Button look="main" disabled={busy || !ready} onClick={() => void story.run('redo', on)}>Change {noted === 1 ? 'it' : 'them'} with {name}</Button>
+          : <Button look="main" disabled={busy} onClick={() => void approve()}>Approve all</Button>}
+      </footer>
+      {asked && <LinkFiles asked={asked} path={path} close={() => setAsked(undefined)} done={link} />}
+      {again && <Confirm title="Make it again?" text="Every scene on this page is planned afresh, and your notes and approvals go. Linked files stay in the project." yes="Make it again" no="Keep this one" onYes={make} close={() => setAgain(false)} />}
+    </div>
+  );
+};

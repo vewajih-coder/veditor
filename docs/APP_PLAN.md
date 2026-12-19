@@ -14,7 +14,7 @@ never changed or deleted: the app works on its own copy of the engine in `engine
 - React + TypeScript (Vite) screens.
 - Engine, run as background processes: Python (faster-whisper large-v3, WhisperX, Kokoro, Qwen3-TTS, FFmpeg)
   and Remotion 4 (the general graphic types, 6 built-in looks, 12 `ae-*` looks).
-- Claude through the signed-in Claude Code (`claude -p`, unmodified CLI, headless, in the project folder). No API key.
+- The AI through its own signed-in program, unmodified and headless: Claude Code (`claude -p`) or ChatGPT's Codex. No API key. See AI provider.
 - No hardcoded paths. Settings and logs live in the user profile (`~/.veditor`), everything else in the projects folder he chooses.
 
 ## Look of the app
@@ -45,13 +45,13 @@ Nothing heavy runs, and nothing renders, until the stage before it is approved.
 0. **System check.** GPU and VRAM, disk, FFmpeg, Node, Python environment, Remotion, Whisper, Kokoro,
    Qwen3-TTS, Claude Code signed in. OK / Fix rows. A "Make a 10-second test video" button.
 1. **Home.** Project cards, New video, Settings.
-2. **New video** asks only for the name, the source (Topic / My script / My footage), the direction, the format and the length.
+2. **New video** asks only for the name, the source (Topic / Script or transcript / My footage), the direction, the format and the length.
    Look and voice are chosen once, in the project's **Brief** (asked for 2026-12-18, done).
    - Length, for a topic: landscape up to 20 minutes. Vertical: the platform first (TikTok, Instagram, Facebook, YouTube Shorts),
      then one of three lengths or his own, up to 20 minutes, with a note when the platform treats that length differently
      (`shared/platforms.json`). A script or footage decides its own length.
    - Brief: looks as cards that play when pointed at, "Add your own look", the voices with a play button each, "Clone your voice",
-     the tracks, and subtitles (phase 3).
+     the tracks, and subtitles.
 3. **Research** (Topic mode). Claude searches the web and returns key facts and numbers (source link, publisher,
    date), claims versus measurements, 3 hooks and an optional running metaphor, an outline sized to the length,
    and gaps. He ticks facts, adds sources, asks to dig deeper, approves. Saved in `research/` and `sources/`.
@@ -72,6 +72,46 @@ Nothing heavy runs, and nothing renders, until the stage before it is approved.
    that scene's files; preview reloads; a git snapshot per change for Undo; approve per track.
 8. **Export.** Full video, any single track, SRT, Premiere pack (all tracks + an FCP7 XML, each track on its own
    layer). Per track: look background or transparent ProRes 4444. 16:9, 9:16 or both. Render queue, tray notification.
+
+### Styles, colours and fonts (asked for 2026-12-19, built in phase 3; replaces "looks" below)
+
+His words: the first looks "are just changing the colors". So a **style** is now a way of animating, and colours and fonts are separate.
+
+- A style has seven parts: backdrop, movement, material (cards and bars), title, scene change, character, finish (`engine/src/styles.ts`).
+  48 of them, from his SOP folders, claude-animation-skills (15) and the openly licensed Subclip community skills (9). Every one has 16:9 and 9:16.
+- The old looks are one style, **Clean motion**, with their colours and fonts as sets. Any set goes with any style.
+- **Names** use the brand name; when a brand has more than one they are numbered: Vox 1, Vox 2.
+- **Custom styles**: mix the parts by hand, or ask the AI in words, with examples. Versions, Restore, Save as my own.
+- Credits and licences are in each style's notes and in the README. Only openly licensed skills are used.
+
+### AI provider (asked for 2026-12-19, built in phase 3)
+
+Claude Code or ChatGPT (Codex), as two cards on the first start, on Home and in Settings. The official programs do the sign-in, the app never
+reads or stores a login, and it uses his own subscription. One for everything, or another one per project and per step. When one can not
+answer, the other takes over and the app says so.
+
+### From a script or a transcript (asked for 2026-12-19, built in phase 3)
+
+He pastes or opens a plain script, or a transcript with time codes (word by word, SRT, VTT, or lines with times). The app says which one it
+found. Times are kept exactly. A block-timed transcript can be made word-exact by adding the recording.
+
+### Transcribe (asked for 2026-12-19, built in phase 3)
+
+A page of its own, also reachable from New video. Any video or audio file, a language, Whisper on this PC, every word with its time. Editable,
+saved as a transcript, SRT or VTT, and **Use for animations** starts a video from it.
+
+### Captions (asked for 2026-12-19)
+
+- **Built in phase 3:** 12 caption styles with a live sample, Urdu in Jameel Noori Nastaleeq Kasheeda.
+- **Phase 4:** a proofreading step with a list of names per project, unsure words shown before anything is drawn, and a 9:16 check with the
+  buttons of TikTok, Reels and Shorts drawn over the preview.
+- **Phase 6:** SRT, VTT and a transcript with every export, and a transparent captions track for Premiere.
+
+### Motion skills (asked for 2026-12-19)
+
+Nine skills from motion-skills and the captions skill are installed for his own Claude Code. In the app: graphics over a talking head timed to the
+words and away from the face, a lower thirds track with transparency (phases 4 and 6), a contact sheet check before every preview, and notes
+that point at a spot in the picture as well as a time (phase 4). His own rules come first.
 
 ### Quick setup on the home page (asked for 2026-12-18, after the full setup pieces work)
 
@@ -111,8 +151,7 @@ its memory, RAM, free disk, Windows version. Install is off when it can not work
 
 **Done 2026-12-19:** cards that play, the editor (name, five colours, 1 to 3 fonts from the app, from Windows or from a file, title style,
 movement, inspiration), Restore per field and for the whole look, Save as my own look. **Still to come in phase 3:** making and changing a
-look by asking Claude, a 9:16 sample, versions, background loop and list style.
-
+look by asking Claude, a 9:16 sample, versions, background loop and list style. **Done too, the same day,** as styles (above).
 
 - **Click to see it move.** Clicking a look plays a 6 to 10 second sample in it (Remotion Player inside the app): a title, a list, a
   diagram with a number, and an image move, in 16:9 or 9:16, with replay and a scrub bar. Hovering a card plays a short loop.
@@ -294,4 +333,4 @@ A 30-second sample project (`engine/samples/sample-30s.json`) is the test for ev
 ## Still open
 
 - Audio crossfade length he uses in Premiere today (default 3 frames).
-- Image sources to prefer or avoid, and whether video sources are downloaded or only linked.
+- The end of his message of 2026-12-18, 16:06, which stops at "also for the re".

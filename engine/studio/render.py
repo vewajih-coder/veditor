@@ -37,12 +37,18 @@ def stage_media(project: dict, public: Path) -> dict:
             shutil.copy2(p, target)
         return f"media/{Path(p).name}"
 
-    for k in ("voice", "music", "video", "subject"):
+    for k in ("voice", "music", "video", "subject", "urdu"):
         if project.get(k):
             project[k] = fix(project[k])
     if isinstance(project.get("theme"), dict):
         for font in project["theme"].get("fontFiles", []):
             font["file"] = fix(font["file"])
+    for font in [(project.get("subtitles") or {}).get("font") or {}]:
+        if font.get("file"):
+            font["file"] = fix(font["file"])
+    for s in project.get("scenes", []):
+        if s["props"].get("src"):
+            s["props"]["src"] = fix(s["props"]["src"])
     for c in project.get("clips", []) + project.get("screens", []) + project.get("segments", []):
         c["src"] = fix(c.get("src"))
     for o in project.get("overlays", []):

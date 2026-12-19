@@ -63,6 +63,8 @@ pub struct Job {
     pub error: Option<String>,
     /// The model it stopped for, because it is not on this PC.
     pub missing: Option<String>,
+    /// Something he should know although it went on, such as the other AI taking over.
+    pub notice: Option<String>,
     pub log: String,
     pub created: u64,
     pub started: Option<u64>,
@@ -128,6 +130,7 @@ impl Queue {
                 result: None,
                 error: None,
                 missing: None,
+                notice: None,
                 log: self.logs.join(format!("{created}-{id}-{}.log", spec.kind)).to_string_lossy().into_owned(),
                 created,
                 started: None,
@@ -289,6 +292,9 @@ impl Queue {
                     }
                     if let Some(m) = n["missing"].as_str() {
                         j.missing = Some(m.into());
+                    }
+                    if let Some(m) = n["notice"].as_str() {
+                        j.notice = Some(m.into());
                     }
                 }),
                 None => keep(&log, &tail, line),

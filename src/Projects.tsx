@@ -1,11 +1,11 @@
 import {open as choose} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
-import {ago, call, fileUrl, lengthOf, lookImage, lookName, modeOf, stageOf, useProjects, type Entry} from './api';
+import {ago, call, fileUrl, lengthOf, lookImage, lookName, modeOf, splitLook, stageOf, useProjects, type Entry} from './api';
 import {useApp} from './App';
 import {CleanupDialog} from './Cleanup';
 import {Bar, Button, Confirm, DetailHero, MasterDetail, Note, Pill, Segments} from './ui';
 
-const picture = (e: Entry) => (e.thumb ? fileUrl(e.thumb, e.project.modified) : lookImage(e.project.look));
+const picture = (e: Entry) => (e.thumb ? fileUrl(e.thumb, e.project.modified) : lookImage(splitLook(e.project).look));
 
 const Detail: React.FC<{e: Entry; remove: () => void; clean: () => void}> = ({e, remove, clean}) => {
   const {openProject, jobs, attempt} = useApp();
@@ -27,7 +27,7 @@ const Detail: React.FC<{e: Entry; remove: () => void; clean: () => void}> = ({e,
         title={p.name}
         about={p.direction || `${modeOf(p.mode).label}. ${modeOf(p.mode).about}.`}
       >
-        <p className="hint">At {stageOf(p.stage).label}, {lengthOf(p).toLowerCase()}, {p.look ? `${lookName(p.look)} look` : 'no look yet'}, changed {ago(p.modified)}</p>
+        <p className="hint">At {stageOf(p.stage).label}, {lengthOf(p).toLowerCase()}, {p.look ? `${lookName(splitLook(p).look)} style` : 'no style yet'}, changed {ago(p.modified)}</p>
         {p.formats.length > 1 && <Segments label="Format" options={p.formats} on={shape} set={setShape} />}
         <div className="toolbar">
           <Button look="main" onClick={() => void openProject(e.path)}>Open project</Button>
@@ -39,7 +39,7 @@ const Detail: React.FC<{e: Entry; remove: () => void; clean: () => void}> = ({e,
       </DetailHero>
       {watching && video && <video className="player" controls autoPlay src={fileUrl(video, job?.finished ?? p.modified)} />}
       <section className="notes">
-        {!video && !live && <Note>Nothing renders until you approve the storyboard and the preview. Those steps arrive in phases 3 and 4.</Note>}
+        {!video && !live && <Note>Nothing renders until you approve the storyboard and the preview. The preview arrives in phase 4.</Note>}
         {job?.status === 'failed' && <Note icon="warn">{job.error}</Note>}
       </section>
       {job && (

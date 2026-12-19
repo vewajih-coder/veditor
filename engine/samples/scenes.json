@@ -1,0 +1,30 @@
+{
+  "note": "One of every graphic, to look at after changing the kit: python -m studio scene-sheet --out <folder> [--theme amber-night]",
+  "scenes": [
+    {"type": "title", "props": {"text": "Why the Kettle Goes Quiet", "accent": "Quiet", "kicker": "Kitchen physics"}},
+    {"type": "list", "props": {"title": "Three things happen first", "items": [{"text": "The base heats first", "note": "Metal carries heat faster than water"}, {"text": "Small bubbles collapse"}, {"text": "The rest of the water catches up"}]}},
+    {"type": "number", "props": {"value": 96485.3, "suffix": " J", "label": "A long label under a long number, to see that everything still fits inside the frame", "source": "Sample Lab, 2024"}},
+    {"type": "change", "props": {"before": 12.5, "after": 4, "unit": "minutes", "label": "Time to boil one litre", "source": "Sample Lab, 2024"}},
+    {"type": "bars", "props": {"title": "Loudness while it heats", "unit": "dB", "bars": [{"label": "At 40 degrees", "value": 42}, {"label": "Just before it boils", "value": 71}, {"label": "Boiling", "value": 58}], "source": "Sample Lab, 2024"}},
+    {"type": "trend", "props": {"title": "Water temperature", "unit": "°C", "points": [{"label": "0 min", "value": 18}, {"label": "1", "value": 37}, {"label": "2", "value": 61}, {"label": "3", "value": 84}, {"label": "4 min", "value": 100}], "source": "Sample Lab, 2024"}},
+    {"type": "share", "props": {"value": 38, "label": "of the energy never reaches the water", "source": "Sample Lab, 2024"}},
+    {"type": "count", "props": {"total": 24, "filled": 7, "label": "kettles were still noisy at the boil"}},
+    {"type": "flow", "props": {"title": "One bubble's life", "steps": [{"text": "Steam forms", "note": "on the hot base"}, {"text": "It rises"}, {"text": "Cooler water squeezes it"}, {"text": "Click"}], "loop": true}},
+    {"type": "timeline", "props": {"title": "The electric kettle", "events": [{"date": "1891", "text": "First electric kettle shown"}, {"date": "1922", "text": "Heating element goes inside the water"}, {"date": "1955", "text": "Switches itself off"}, {"date": "1986", "text": "Cordless base"}]}},
+    {"type": "versus", "props": {"title": "Same water, two sounds", "left": {"title": "Heating", "points": ["Bubbles collapse halfway", "Thousands of small clicks"]}, "right": {"title": "Boiling", "points": ["Bubbles reach the top", "Only splashing is left"]}}},
+    {"type": "quote", "props": {"text": "The noise is not the boiling. It is everything that happens just before it.", "who": "Sample person, physicist", "source": "Sample interview, 2024"}},
+    {"type": "statement", "props": {"text": "The quiet means it is ready", "accent": "quiet"}},
+    {"type": "drawing", "props": {"title": "Why it clicks", "parts": [
+      {"shape": "rect", "x": 180, "y": 260, "w": 640, "h": 560, "r": 40, "fill": "secondary", "opacity": 0.35},
+      {"shape": "path", "d": "M160 200V800Q160 860 220 860H780Q840 860 840 800V200", "stroke": "text", "width": 14, "enter": "draw"},
+      {"shape": "rect", "x": 170, "y": 880, "w": 660, "h": 40, "r": 20, "fill": "primary", "enter": "grow"},
+      {"shape": "circle", "x": 300, "y": 780, "r": 34, "fill": "text", "move": {"y": -330, "seconds": 2.2, "repeat": "again"}, "copies": {"n": 4, "dx": 130, "delay": 0.4}},
+      {"shape": "arrow", "x": 930, "y": 780, "x2": 930, "y2": 420, "stroke": "primary", "width": 10},
+      {"shape": "text", "x": 500, "y": 330, "text": "Cooler water", "size": 52, "fill": "text"},
+      {"shape": "text", "x": 500, "y": 962, "text": "Hot metal base", "size": 46, "fill": "primary"}
+    ]}},
+    {"type": "image", "props": {"search": "kettle steaming on a stove", "kind": "video", "caption": "Listen for the change"}},
+    {"type": "title", "props": {"text": "کیتلی خاموش کیوں ہو جاتی ہے", "accent": "خاموش"}},
+    {"type": "list", "props": {"title": "پہلے تین باتیں", "items": [{"text": "تلا پہلے گرم ہوتا ہے"}, {"text": "بلبلے ٹوٹتے ہیں"}, {"text": "سارا پانی گرم ہو جاتا ہے"}]}}
+  ]
+}

@@ -14,9 +14,11 @@
     "@remotion/media-utils": "^4.0.549",
     "@remotion/player": "^4.0.549",
     "@remotion/renderer": "^4.0.549",
+    "@types/three": "0.187.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "remotion": "^4.0.549"
+    "remotion": "^4.0.549",
+    "three": "0.187.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

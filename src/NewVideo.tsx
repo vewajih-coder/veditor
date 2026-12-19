@@ -11,7 +11,7 @@ import footage from './assets/veditor/footage.svg';
 const modeArt = new Map([['topic', topic], ['script', script], ['footage', footage]]);
 
 export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
-  const {found, openProject, attempt} = useApp();
+  const {found, openProject, attempt, go} = useApp();
   const [name, setName] = useState('');
   const [mode, setMode] = useState('topic');
   const [direction, setDirection] = useState('');
@@ -19,7 +19,7 @@ export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
   const [busy, setBusy] = useState(false);
   const make = async () => {
     setBusy(true);
-    // The look and the voice are chosen in the brief, unless Settings has a default.
+    // The style and the voice are chosen in the brief, unless Settings has a default.
     const {defaultLook: look, defaultVoice: voice} = found.settings;
     const timed = mode === 'topic';
     const e = await attempt(() => call.create({
@@ -51,11 +51,11 @@ export const NewVideo: React.FC<{close: () => void}> = ({close}) => {
             ))}
           </div>
         </div>
-        <Field label="Direction" hint="Tone, audience, anything Claude should know. You can leave it empty.">
+        <Field label="Direction" hint="Tone, audience, anything the AI should know. You can leave it empty.">
           <textarea rows={2} value={direction} onChange={(e) => setDirection(e.target.value)} />
         </Field>
         <Pills label="Format" options={formats} on={shape.formats} toggle={(id) => setShape({...shape, formats: toggled(shape.formats, id)})} />
-        {mode === 'topic' ? <Lengths p={shape} set={(change) => setShape((s) => ({...s, ...change}))} /> : <p className="hint">{mode === 'script' ? 'The length follows your script.' : 'The length follows your recording.'}</p>}
+        {mode === 'topic' ? <Lengths p={shape} set={(change) => setShape((s) => ({...s, ...change}))} /> : <p className="hint">{mode === 'script' ? <>The length follows your words. You bring them in the next step. No transcript yet? <button type="button" className="link" onClick={() => (close(), go('transcribe'))}>Make one from a video or sound file</button></> : 'The length follows your recording.'}</p>}
         <div className="actions">
           <Button look="quiet" onClick={close}>Cancel</Button>
           <Button look="main" type="submit" disabled={busy || !name.trim() || !shape.formats.length}>Create project</Button>
