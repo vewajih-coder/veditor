@@ -62,6 +62,9 @@ export const Stage: React.FC<{theme: Theme; subtitles?: SubtitleStyle | null; ur
 
 const later = (x: any, by: number): any => (Array.isArray(x) ? x.map((y) => later(y, by)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'at' && typeof v === 'number' ? Math.max(0, v - by) : later(v, by)])) : x);
 
+/** They have their own camera, and fill the frame. */
+const PICTURES = new Set(['image', 'gallery', 'wipe', 'page']);
+
 export const Scene: React.FC<{type: string; props: Record<string, any>; dur: number; turn?: number; first?: boolean; last?: boolean}> = ({type, props, dur, turn = 0, first = true, last = true}) => {
   const frame = useCurrentFrame();
   const t = useTheme();
@@ -78,11 +81,11 @@ export const Scene: React.FC<{type: string; props: Record<string, any>; dur: num
   const p = useMemo(() => (wait ? later(props, wait / fps) : props), [props, wait, fps]);
   if (!Drawn) return null;
   // A slow push keeps a held picture alive.
-  const push = type === 'image' ? 1 : interpolate(frame, [0, dur], [1, 1.022]);
+  const push = PICTURES.has(type) ? 1 : interpolate(frame, [0, dur], [1, 1.022]);
   const inside = <AbsoluteFill style={{transform: `scale(${push})`}}>{wait ? <Sequence from={wait} layout="none"><Drawn p={p} dur={dur - wait} /></Sequence> : <Drawn p={p} dur={dur} />}</AbsoluteFill>;
   return (
     <ThemeProvider theme={theme}>
-      {BUSY.has(backdrop) && type !== 'title' && type !== 'image' && <AbsoluteFill style={{background: `color-mix(in srgb, ${t.colors.background} 66%, transparent)`, opacity: Math.min(1, frame / 8, (dur - frame) / 5)}} />}
+      {BUSY.has(backdrop) && type !== 'title' && !PICTURES.has(type) && <AbsoluteFill style={{background: `color-mix(in srgb, ${t.colors.background} 66%, transparent)`, opacity: Math.min(1, frame / 8, (dur - frame) / 5)}} />}
       <AbsoluteFill style={sceneMove(change, frame, dur, first)}>
         {theme.colors.background !== t.colors.background && <AbsoluteFill style={{background: theme.colors.background}} />}
         {cast === 'person' || cast === 'robot' || cast === 'stick' ? <WithCast type={type}>{inside}</WithCast> : inside}

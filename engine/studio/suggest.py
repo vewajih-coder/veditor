@@ -62,13 +62,21 @@ def openverse(search: str) -> list[dict]:
     except (OSError, ValueError) as e:
         print("Openverse did not answer:", e)
         return []
-    return [{"url": x["foreign_landing_url"], "title": x.get("title") or search, "kind": "image", "thumb": f"https://api.openverse.org/v1/images/{x['id']}/thumb/", "site": f"Openverse, {x.get('source', '')}".rstrip(", "),
+    return [{"url": x["foreign_landing_url"], "title": x.get("title") or search, "kind": "image", "thumb": f"https://api.openverse.org/v1/images/{x['id']}/thumb/", "site": f"Openverse, {x.get('source', '')}".rstrip(", "), **({"size": [x["width"], x["height"]]} if x.get("width") and x.get("height") else {}),
              "licence": LICENCES.get(x.get("license"), x.get("license", "")) + (f" ({x['creator']})" if x.get("license") == "by" and x.get("creator") else "")}
             for x in rows if str(x.get("foreign_landing_url", "")).startswith("https://")]
 
 
+def places(props, key: str = "") -> list[tuple[str, dict]]:
+    """Every picture of a scene with where it is: "", "pictures.1", "before". The same as slots() in src/story/slots.ts."""
+    inner = props.items() if isinstance(props, dict) else enumerate(props) if isinstance(props, list) else []
+    return [(key, props)] * (isinstance(props, dict) and isinstance(props.get("search"), str)) + [p for k, v in inner for p in places(v, f"{key}.{k}" if key else str(k))]
+
+
 def wanted(scenes: list[dict]) -> list[dict]:
-    return [s for s in scenes if s["type"] == "image"]
+    """What to look for. The name of a place is the scene, then where in it: "c12", "c12/pictures.1"."""
+    return [{"id": f"{s['id']}/{key}" if key else s["id"], "search": x["search"] or s["text"], "kind": "video" if x.get("kind") == "video" else "image"}
+            for s in scenes if s["track"] == "t4b" and s["type"] != "page" for key, x in places(s["props"])]
 
 
 def run(project: Path, cut: str) -> None:
@@ -78,10 +86,10 @@ def run(project: Path, cut: str) -> None:
     file = project / "storyboard" / "suggestions.json"
     old = read(file) or {}
     asked = read(project / ".cache" / "ask.json") or {}
-    scenes = [s for s in (b or {}).get("scenes", []) if s["id"] in asked.get("ids", [])] or wanted((b or {}).get("scenes", []))
-    if not scenes:
+    all_ = wanted((b or {}).get("scenes", []))
+    looking = [x for x in all_ if x["id"] in asked.get("ids", [])] or all_
+    if not looking:
         raise SystemExit("No scene asks for a picture or a clip.")
-    looking = [{"id": s["id"], "search": s["props"].get("search") or s["text"], "kind": s["props"].get("kind") or "image"} for s in scenes]
     step(0.05, f"{llm.name()} is looking for free pictures and clips")
     try:
         res = llm.ask_json(FIND, "\n".join(f"- id {x['id']}: a {x['kind']} of {x['search']}" for x in looking), web=True, on=story.working(0.05, 0.8), effort="low")
@@ -99,5 +107,5 @@ def run(project: Path, cut: str) -> None:
                 items.append({"url": url, "title": str(f.get("title") or x["search"]), "kind": "video" if f.get("kind") == "video" or "/video" in url else "image", "thumb": thumb(url), "site": name, "licence": licence})
         items.sort(key=lambda f: list(SITES).index(site_of(f["url"])))
         old[x["id"]] = {"search": x["search"], "kind": x["kind"], "found": items + openverse(x["search"])}
-    write(file, {k: v for k, v in old.items() if any(s["id"] == k for c in ("main", "vertical") for s in (read(story.path(project, "board", c)) or {}).get("scenes", []))})
+    write(file, {k: v for k, v in old.items() if any(s["id"] == k.split("/")[0] for c in ("main", "vertical") for s in (read(story.path(project, "board", c)) or {}).get("scenes", []))})
     result(file)

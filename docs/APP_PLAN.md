@@ -181,6 +181,19 @@ Urdu on screen and in subtitles uses **Jameel Noori Nastaleeq** by default, righ
 in the fonts folder. When it is missing it says where to get it and has a button to pick the font file. The file is never put in git.
 Every release renders a sample line and compares it, because Nastaliq joins and stacks letters and needs taller lines than Latin text.
 
+### Image tracks (built in phase 5)
+- **Image.** Fills the frame and is never still: closer, further away, a slow pan, or from the whole to one spot. He clicks the spot on the
+  storyboard, and a circle, box, arrow, underline or spotlight can be drawn on it. The AI only points at a spot after it has seen the picture.
+- **Several images.** 2 to 4 share the frame, each taking its place when it is named. **Before and after:** a line wipes the second over the
+  first and stops halfway.
+- **Web page.** A picture of the page in a browser window that scrolls to the exact words and marks them. The address comes from the approved
+  facts or from him. The picture is taken on this PC when he clicks, without signing in or accepting anything; a page that refuses a program
+  stays refused, and he can link his own screenshot. Addresses inside his own network are not opened.
+- **9:16.** A wide picture stays large in the middle over a soft copy of itself, several are stacked, before and after wipes from the bottom.
+  Words stay in the part no app covers. Styles with paper or cards show the picture as a print.
+- **Size.** Read when a file is linked; below about 1340 x 756 the app says it may look soft. Openverse suggestions show their size.
+- **Links only.** "Full-quality download" in the first plan became a link he opens himself.
+
 ### Image and video suggestions (asked for 2026-12-18, sites decided 2026-12-19; built in phase 3 with the storyboard, then used by T4a)
 
 - **Suggestions are links only**: Pexels first, then other free sources such as Pixabay, Unsplash (images), Coverr and Mixkit, each with a

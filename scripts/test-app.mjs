@@ -350,6 +350,36 @@ try {
   await a.type('.scene footer ~ textarea, .scene-words > textarea', 'Shorter');
   await until('the button for it', async () => /Change it with/.test(await a.text()));
   await a.click('Remove the note');
+  // The camera of the picture, then a scene with several pictures, one of them linked.
+  await a.click('Camera');
+  await until('the picture in the dialog', () => a.js(`document.querySelector('dialog .focus img')?.naturalWidth > 100`));
+  await a.js(`(() => { const e = document.querySelector('dialog .focus'), r = e.getBoundingClientRect(); e.dispatchEvent(new MouseEvent('click', {bubbles: true, clientX: r.left + r.width * 0.7, clientY: r.top + r.height * 0.4})); })()`);
+  await a.pick('dialog select', 'closer');
+  await a.js(`[...document.querySelectorAll('dialog select')][1].id = 'mark'`);
+  await a.pick('#mark', 'circle');
+  await a.shot('5j-camera');
+  await a.click('Use this');
+  await until('the camera', () => { const p = board().scenes[1].props; return p.move === 'closer' && p.mark === 'circle' && Math.abs(p.focus[0] - 0.7) < 0.01 && p.size[0] === 1280 && p; });
+  await until('it drawn', () => a.js(`(() => { const b = [...document.querySelectorAll('.finder .btn')].find((x) => x.innerText.trim() === 'Camera'); return !!b && !b.disabled; })()`), 180);
+  await a.click('Home');
+  const several = board();
+  const pic = several.scenes[1].props;
+  several.scenes.push({...several.scenes[1], id: 'c000003', type: 'gallery', start: 8, end: 12, props: {pictures: [{search: 'steel kettle', caption: 'One'}, {search: 'old kettle', caption: 'Two'}]}, stills: {}}, ...(process.argv.includes('--claude') ? [{...several.scenes[1], id: 'c000004', type: 'page', start: 12, end: 16, props: {url: 'https://example.com/', find: 'for use in', caption: 'The page itself'}, stills: {}}] : []));
+  await a.invoke('save_story', {path: plain, name: 'board', data: several});
+  await a.click('Plain words');
+  await a.click('Storyboard');
+  await a.click('Draw them again');
+  await until('all pictures', () => board().scenes.every((s) => s.stills?.['16:9']), 180);
+  await until('the second place', () => a.js(`(() => { const e = document.querySelector('[data-place="c000003/pictures.1"]'); const b = e && [...e.querySelectorAll('.suggestions button')].find((x) => /In this project/.test(x.innerText)); if (!b) return false; b.click(); return true; })()`));
+  await until('the picture in the second place', () => board().scenes[2].props.pictures[1].src === pic.src && !board().scenes[2].props.pictures[0].src);
+  await until('it drawn', () => a.js(`![...document.querySelectorAll('.finder .btn')].some((b) => b.disabled)`), 180);
+  if (process.argv.includes('--claude')) {
+    await a.click('Take the picture');
+    await until('the page with its words', () => board().scenes[3].props.found?.length === 1 && board().scenes[3].props.src, 120);
+    await until('it drawn', () => a.js(`![...document.querySelectorAll('.finder .btn')].some((b) => b.disabled)`), 180);
+  }
+  await a.js(`document.querySelector('[data-scene="c000003"]').scrollIntoView()`);
+  await a.shot('5j-several-pictures');
   await a.click('Approve all');
   await until('the approval', () => board().approved && board().scenes.every((s) => s.state === 'approved'));
   await a.shot('5k-storyboard-approved');
@@ -397,7 +427,7 @@ try {
   await a.click('Use these');
   const faster = await until('the faster voice', () => { const f = tracksOf(); return f.voice.speed === 1.25 && f; }, 120);
   await free();
-  assert.ok(faster.duration < first.duration - 0.5 && faster.scenes[1].start < first.scenes[1].start + 0.01, 'the graphics did not follow the voice');
+  assert.ok(faster.lines.at(-1).end < first.lines.at(-1).end - 0.5 && faster.scenes[1].start < first.scenes[1].start + 0.01, 'the graphics did not follow the voice');
   await a.shot('5p-voice');
   await tabOf('Name titles');
   await a.click('Add one at this moment');

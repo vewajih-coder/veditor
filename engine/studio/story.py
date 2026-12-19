@@ -13,17 +13,20 @@ Claude proposes, the app saves what he changes, and nothing goes on before he ap
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import secrets
+import subprocess
 import tempfile
 import time
+import urllib.parse
 from pathlib import Path
 
-from . import llm, looks, sources, stills, words
+from . import llm, looks, render, sources, stills, words
 from .head import read, write
-from .progress import result, step
+from .progress import notice, result, step
 
 CATALOG = json.loads((Path(__file__).resolve().parents[2] / "shared" / "scenes.json").read_text(encoding="utf-8"))["types"]
 TYPES = {t["id"]: t for t in CATALOG}
@@ -383,10 +386,8 @@ These graphics go over HIS RECORDING: he is talking to the camera.
 - Also return "face" next to "scenes": "left", "centre" or "right", where he is in the frame.
 '''
 
-
 def frame_of(project: Path, out: Path) -> bool:
     """A frame from the middle of his recording, to see where he is."""
-    import subprocess
 
     info = read(project / "sources" / "footage.json") or {}
     src = project / "sources" / str(info.get("file") or "?")
@@ -408,7 +409,8 @@ def script_text(lines: list[dict]) -> str:
                 facts.append(f)
             marks.append(str(facts.index(f) + 1))
         out.append(f"{i + 1}. [{x['start']:.1f}-{x['end']:.1f}] {x['text']}" + (f" (facts {', '.join(marks)})" if marks else ""))
-    return "\n".join(out) + (f"\n\nFACTS:\n{told(facts)}" if facts else "")
+    pages = "\n".join(f"fact {i + 1}: {f['url']}" for i, f in enumerate(facts) if web_page(f.get("url")))
+    return "\n".join(out) + (f"\n\nFACTS:\n{told(facts)}" if facts else "") + (f"\n\nPAGES the facts come from:\n{pages}" if pages else "")
 
 
 def scenes_from(raw, lines: list[dict], types: set[str], full: bool) -> list[dict]:
@@ -438,16 +440,50 @@ def scene(s: dict, lines: list[dict], types: set[str]) -> dict:
     kind, props = usable(s["type"], s["props"], types, mine)
     props = with_times(props, lines, start, max(0.0, after - start - 0.6))
     return {"id": new_id("c"), "lines": [x["id"] for x in mine], "text": " ".join(x["text"] for x in mine), "start": round(start, 2), "end": round(after, 2), "type": kind, "track": TYPES[kind]["track"],
-            "props": props, **({"show": "full" if kind == "image" else s["show"]} if s.get("show") in ("full", "beside") else {}), "idea": s["idea"], "state": "open", "note": "", "warn": unknown_numbers(kind, props, mine)}
+            "props": props, **({"show": "full" if TYPES[kind]["track"] == "t4b" else s["show"]} if s.get("show") in ("full", "beside") else {}), "idea": s["idea"], "state": "open", "note": "", "warn": unknown_numbers(kind, props, mine)}
 
 
-MANY = {"list": ("items", 2, 7), "bars": ("bars", 2, 6), "trend": ("points", 2, 16), "flow": ("steps", 2, 6), "timeline": ("events", 2, 7), "drawing": ("parts", 3, 60)}
-EACH = {"items": ("text",), "bars": ("label", "value"), "points": ("value",), "steps": ("text",), "events": ("date", "text"), "parts": ("shape",)}
+MANY = {"gallery": ("pictures", 2, 4), "list": ("items", 2, 7), "bars": ("bars", 2, 6), "trend": ("points", 2, 16), "flow": ("steps", 2, 6), "timeline": ("events", 2, 7), "drawing": ("parts", 3, 60)}
+EACH = {"pictures": ("search",), "items": ("text",), "bars": ("label", "value"), "points": ("value",), "steps": ("text",), "events": ("date", "text"), "parts": ("shape",)}
+
+
+LINK = ("src", "kind", "size", "found")  # what comes with a linked file
+
+
+def tidy(x: dict) -> None:
+    """Only he links files, never the answer. And the camera only does what it can."""
+    for k in ("src", "size", "found"):
+        x.pop(k, None)
+    f = x.get("focus")
+    if not (isinstance(f, list) and len(f) == 2 and all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in f)):
+        x.pop("focus", None)
+    for k, known in (("move", {"in", "out", "left", "right", "up", "down", "closer"}), ("mark", {"circle", "box", "arrow", "underline", "spot"})):
+        if x.get(k) not in known:
+            x.pop(k, None)
+
+
+def keep_links(old: dict, new: dict) -> None:
+    """The same picture or page is still asked for: the file he linked stays with it."""
+    def name(x):
+        return (x.get("url"), x.get("find")) if x.get("url") else x.get("search")
+    had = {name(x): x for x in render.pictures(old) if x.get("src")}
+    for x in render.pictures(new):
+        if was := had.get(name(x)):
+            x |= {k: was[k] for k in LINK if k in was}
+
+
+def web_page(url) -> bool:
+    """An address on the open internet, not something inside this PC or this network."""
+    u = urllib.parse.urlsplit(str(url))
+    host = (u.hostname or "").lower()
+    return u.scheme in ("http", "https") and "." in host and not u.username and not re.search(r"[\d.]+$|:|\.(local|localhost|internal|lan|home|arpa)$", host)
 
 
 def complete(kind, props, types: set[str]) -> dict | None:
     """The props of a graphic that has all it needs, tidied, else None."""
-    props = {k: v for k, v in props.items() if k != "src"} if isinstance(props, dict) else {}  # only he links files, never the answer
+    props = json.loads(json.dumps(props)) if isinstance(props, dict) else {}
+    for x in render.pictures(props):
+        tidy(x)
     ok = kind in types and all(props.get(k) not in (None, "", [], {}) for k in TYPES[kind]["needs"])
     if ok and kind in MANY:
         key, least, most = MANY[kind]
@@ -457,6 +493,8 @@ def complete(kind, props, types: set[str]) -> dict | None:
         ok = len(props[key]) >= least
     if ok and kind == "versus":
         ok = all(isinstance(props[k], dict) and props[k].get("title") for k in ("left", "right"))
+    if ok and kind == "wipe":
+        ok = all(isinstance(props[k], dict) and props[k].get("search") for k in ("before", "after"))
     for key in {"number": ["value"], "share": ["value"], "change": ["before", "after"], "count": ["total", "filled"]}.get(kind, []) if ok else []:
         ok = ok and number(props[key]) is not None
     return props if ok else None
@@ -464,7 +502,9 @@ def complete(kind, props, types: set[str]) -> dict | None:
 
 def usable(kind, props, types: set[str], lines: list[dict]) -> tuple[str, dict]:
     """The graphic as asked when it is complete, else the plain sentence, so one bad answer never leaves an empty scene."""
-    if (good := complete(kind, props, types)) is not None:
+    good = complete(kind, props, types)
+    known = {f["url"] for x in lines for f in x.get("facts", []) if f.get("url")}.union(*(x.get("pages", ()) for x in lines))
+    if good is not None and (kind != "page" or good["url"] in known and web_page(good["url"])):
         return kind, good
     print(f"not usable as {kind}: {json.dumps(props)[:300]}")
     return ("statement" if "statement" in types or "title" not in types else "title"), {"text": " ".join(lines[0]["text"].split()[:14])}
@@ -536,8 +576,7 @@ def redo(project: Path, name: str) -> None:
     for i, s in enumerate(b["scenes"]):
         new = by_first.get(s["lines"][0])
         if s.get("note", "").strip() and new:
-            if new["type"] == "image" and s["props"].get("src") and new["props"].get("search") == s["props"].get("search"):
-                new["props"] |= {k: s["props"][k] for k in ("src", "kind") if k in s["props"]}  # the same picture: the one he linked stays
+            keep_links(s["props"], new["props"])
             b["scenes"][i] = {**new, "id": s["id"], "lines": s["lines"], "text": s["text"], "start": s["start"], "end": s["end"], "asked": s["note"], "before": {k: s[k] for k in ("type", "props", "idea", "track")}}
     b["approved"] = None
     write(path(project, "board", name), b)
@@ -566,6 +605,35 @@ def pictures(project: Path, name: str, span=(0.0, 1.0)) -> None:
         if f.name not in keep:
             f.unlink(missing_ok=True)
     result(file)
+
+
+def page(project: Path, name: str, ask: dict) -> None:
+    """A picture of the web page of one scene, with where the words to mark are."""
+    b = read(path(project, "board", name))
+    s = next((s for s in (b or {}).get("scenes", []) if s["id"] == ask.get("id") and s["type"] == "page"), None)
+    if not s:
+        raise SystemExit("That scene is not there any more.")
+    url, find = str(ask.get("url") or s["props"].get("url") or "").strip(), " ".join(str(ask.get("find") if ask.get("find") is not None else s["props"].get("find") or "").split())[:300]
+    if not web_page(url):
+        raise SystemExit("Give the full address of a page, starting with https://")
+    step(0.05, "Opening the page")
+    rel = f"assets/images/page-{hashlib.sha256((url + find).encode()).hexdigest()[:10]}.jpg"
+    (project / rel).parent.mkdir(parents=True, exist_ok=True)
+    part = project / (rel + ".partial")
+    r = subprocess.run([os.environ.get("STUDIO_NODE") or "node", str(render.APP / "page-shot.mjs"), json.dumps({"url": url, "find": find, "out": str(part)})], capture_output=True, text=True, encoding="utf-8", cwd=render.APP, check=False)
+    if r.returncode:
+        part.unlink(missing_ok=True)
+        raise SystemExit((r.stderr.strip().splitlines() or ["The page could not be opened."])[-1])
+    got = json.loads(r.stdout.strip().splitlines()[-1])
+    os.replace(part, project / rel)
+    listed_ = [m for m in read(project / "assets" / "media.json") or [] if m.get("file") != rel]
+    write(project / "assets" / "media.json", [*listed_, {"file": rel, "kind": "image", "from": url, "link": url, "licence": f"Picture of the page: {got['title']}"[:200], "scene": s["id"], "moved": False, "at": now()}])
+    s["props"] |= {"url": url, "find": find, "src": rel, "kind": "image", "size": got["size"], "found": got["found"]}
+    s["state"], b["approved"] = "open", None
+    write(path(project, "board", name), b)
+    if find and not got["found"]:
+        notice(f"\"{find[:60]}\" is not on that page word for word, so nothing is marked. Copy the words from the page and try again.")
+    pictures(project, name, (0.6, 1.0))
 
 
 def stamp(p: dict) -> dict:
@@ -650,7 +718,7 @@ def sentences(text: str) -> list[str]:
 
 
 STEPS = {"take": lambda p, c, a: take(p, a), "research": lambda p, c, a: research(p), "dig": lambda p, c, a: dig(p, a), "script": lambda p, c, a: script(p, c), "section": section, "check": lambda p, c, a: check(p),
-         "board": lambda p, c, a: board(p, c), "redo": lambda p, c, a: redo(p, c), "pictures": lambda p, c, a: pictures(p, c)}
+         "board": lambda p, c, a: board(p, c), "redo": lambda p, c, a: redo(p, c), "pictures": lambda p, c, a: pictures(p, c), "page": page}
 
 
 def run(project: Path, name: str, cut: str) -> None:

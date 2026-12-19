@@ -22,7 +22,7 @@ export type Scene = {
   state: 'open' | 'approved'; note: string; warn: string; asked?: string; before?: Pick<Scene, 'type' | 'props' | 'idea' | 'track'>; stills?: Record<string, string>;
 };
 export type Board = {made: number; scenes: Scene[]; approved: number | null; drawn?: {look: string; palette?: string | null; captions: boolean; subtitles?: unknown; formats: string[]}};
-export type Suggestion = {url: string; title: string; kind: 'image' | 'video'; thumb: string; site: string; licence: string};
+export type Suggestion = {size?: [number, number]; url: string; title: string; kind: 'image' | 'video'; thumb: string; site: string; licence: string};
 export type CutName = 'main' | 'vertical';
 /** The moving tracks, made by studio/film.py. */
 export type FilmLine = {id: string; text: string; start: number; end: number; new?: boolean; take?: string; seconds?: number; trim?: [number, number]; shown?: string};
@@ -35,7 +35,7 @@ export type Film = {
 };
 export type FilmVersion = Pick<Film, 'version' | 'parent' | 'made' | 'why'>;
 export type StoryFile = 'research' | 'script' | 'script-vertical' | 'board' | 'board-vertical' | 'film' | 'film-vertical';
-export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'pictures' | 'suggest' | 'film' | 'voice' | 'revise' | 'look' | 'flash';
+export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'revise' | 'look' | 'flash';
 export type StoryData = {
   research: ResearchData | null; script: ScriptData | null; 'script-vertical': ScriptData | null; board: Board | null; 'board-vertical': Board | null;
   check: {made: number; lines: Checked[]} | null; suggestions: Record<string, {search: string; kind: string; found: Suggestion[]}> | null;

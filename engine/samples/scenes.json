@@ -24,6 +24,9 @@
       {"shape": "text", "x": 500, "y": 962, "text": "Hot metal base", "size": 46, "fill": "primary"}
     ]}},
     {"type": "image", "props": {"search": "kettle steaming on a stove", "kind": "video", "caption": "Listen for the change"}},
+    {"type": "gallery", "props": {"pictures": [{"search": "old copper kettle", "caption": "1890"}, {"search": "whistling kettle", "caption": "1920"}, {"search": "electric kettle", "caption": "Today"}]}},
+    {"type": "wipe", "props": {"before": {"search": "cold water in a glass kettle", "label": "Cold"}, "after": {"search": "boiling water in a glass kettle", "label": "Boiling"}}},
+    {"type": "page", "props": {"url": "https://example.com/kettles", "find": "switches itself off", "caption": "Where the number comes from"}},
     {"type": "title", "props": {"text": "کیتلی خاموش کیوں ہو جاتی ہے", "accent": "خاموش"}},
     {"type": "list", "props": {"title": "پہلے تین باتیں", "items": [{"text": "تلا پہلے گرم ہوتا ہے"}, {"text": "بلبلے ٹوٹتے ہیں"}, {"text": "سارا پانی گرم ہو جاتا ہے"}]}}
   ]

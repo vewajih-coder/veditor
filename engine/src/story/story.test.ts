@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {bounds} from './bounds.ts';
+import {MOVES, camera, mapSrc, slots, withSlot} from './slots.ts';
 import {group, isUrdu, retime, showing, spokenLines, spread} from './words.ts';
 
 test('a spoken line is shared out over its time', () => {
@@ -51,4 +52,20 @@ test('a drawing is framed by what is in it, also where parts move to', () => {
   assert.equal(bounds([{shape: 'circle', x: 500, y: 500, r: 5}])[2], 520);
   assert.deepEqual(bounds([{shape: 'path', d: 'M10 10h50v50z'}]), [0, 0, 1000, 1000]);
   assert.deepEqual(bounds([]), [0, 0, 1000, 1000]);
+});
+
+test('every picture of a scene is found and changed on its own', () => {
+  const gallery = {pictures: [{search: 'a'}, {search: 'b', src: 'b.jpg'}]};
+  assert.deepEqual(slots(gallery).map((s) => s.key), ['pictures.0', 'pictures.1']);
+  assert.deepEqual(withSlot(gallery, 'pictures.0', {src: 'a.jpg'}), {pictures: [{search: 'a', src: 'a.jpg'}, {search: 'b', src: 'b.jpg'}]});
+  assert.deepEqual(mapSrc(gallery, (f) => `x/${f}`), {pictures: [{search: 'a'}, {search: 'b', src: 'x/b.jpg'}]});
+  assert.deepEqual(slots({search: 'one', caption: 'two'}).map((s) => s.key), ['']);
+  assert.deepEqual(slots({text: 'Why', items: [{text: 'x'}]}), []);
+});
+
+test('a moving picture always covers its frame', () => {
+  for (const move of MOVES) for (const [lw, lh] of [[1920, 1080], [1920, 2880], [2400, 1080]]) for (const focus of [[0.5, 0.5], [0, 1], [0.95, 0.1]] as [number, number][]) for (let t = 0; t <= 1; t += 0.05) {
+    const c = camera(move, t, 5, [1920, 1080], [lw, lh], focus);
+    assert.ok(c.s >= 1 && c.x <= 0.01 && c.y <= 0.01 && c.x + lw * c.s >= 1919.99 && c.y + lh * c.s >= 1079.99, `${move} ${t}`);
+  }
 });

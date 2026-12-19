@@ -12,6 +12,15 @@ from . import looks
 APP = Path(__file__).resolve().parents[1]  # engine/
 
 
+def pictures(props) -> list[dict]:
+    """Every part of a scene that shows a picture, a clip or a web page. The same rule as slots() in src/story/slots.ts."""
+    if isinstance(props, list):
+        return [s for x in props for s in pictures(x)]
+    if not isinstance(props, dict):
+        return []
+    return [props] * any(isinstance(props.get(k), str) for k in ("search", "url", "src")) + [s for v in props.values() for s in pictures(v)]
+
+
 def stage_media(project: dict, public: Path) -> dict:
     """Copy local files the project uses into its own public folder and rewrite the paths.
     Each project has its own, so a render never carries another project's media."""
@@ -57,8 +66,9 @@ def stage_media(project: dict, public: Path) -> dict:
         if font.get("file"):
             font["file"] = fix(font["file"])
     for s in project.get("scenes", []):
-        if s["props"].get("src"):
-            s["props"]["src"] = fix(s["props"]["src"])
+        for x in pictures(s["props"]):
+            if x.get("src"):
+                x["src"] = fix(x["src"])
     for c in project.get("clips", []) + project.get("screens", []) + project.get("segments", []):
         c["src"] = fix(c.get("src"))
     for o in project.get("overlays", []):

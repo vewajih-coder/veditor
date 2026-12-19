@@ -49,11 +49,12 @@ def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out:
         for turn, s in enumerate(scenes):
             turn = s.get("turn", turn)
             props = json.loads(json.dumps(s["props"]))
-            if props.get("src") and media_root:
-                props["src"] = inside(media_root, props["src"])
+            shown = [x for x in render.pictures(props) if x.get("src")]
+            for x in shown if media_root else []:
+                x["src"] = inside(media_root, x["src"])
             said = s.get("text", "")
             long = max(1.0, s["end"] - s["start"])
-            key = json.dumps([engine, theme, palette, subtitles, s["type"], props, file_stamp(props.get("src") or ""), said, round(long, 2), turn % 12, *([footage, file_stamp(footage["src"]), s.get("show")] if footage else [])], sort_keys=True)
+            key = json.dumps([engine, theme, palette, subtitles, s["type"], props, " ".join(file_stamp(x["src"]) for x in shown), said, round(long, 2), turn % 12, *([footage, file_stamp(footage["src"]), s.get("show")] if footage else [])], sort_keys=True)
             for fmt in formats:
                 name = f"{s['id']}-{fmt.replace(':', 'x')}-{hashlib.sha256((key + fmt).encode()).hexdigest()[:12]}.jpg"
                 names.setdefault(s["id"], {})[fmt] = name

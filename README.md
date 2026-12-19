@@ -19,7 +19,7 @@ VEditor is a personal Windows app that turns a topic, a script or camera footage
 PC: the voice, the graphics and the rendering are all local. Research and writing go through your own Claude Code or ChatGPT (Codex) login.
 
 <!-- auto:status -->
-> **Version 0.1.0, updated 2026-12-19.** Phase 5 of 6, Images, is in progress.
+> **Version 0.1.0, updated 2026-12-19.** Phase 6 of 6, Export, is in progress.
 > Anything marked with a phase below is planned, not built.
 <!-- /auto:status -->
 
@@ -37,7 +37,8 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 | **Transcribe** | Any video or audio file to a transcript with a time for every word, made on this PC |  |
 | **Subtitles** | 12 caption styles with a live sample, Urdu included. A proofreading page with your list of names | A transparent captions track, SRT and VTT with every export (phase 6) |
 | **AI provider** | Claude Code or ChatGPT (Codex) with your own login, per project or per step, and one steps in for the other |  |
-| **Tracks** | Animations, lists, titles, images, name titles, subtitles and voice, each shown and approved on its own. 9:16 layouts centred in the safe zones, with the buttons of TikTok, Reels and Shorts drawn over them | Animated image research (phase 5) |
+| **Tracks** | Animations, lists, titles, images, name titles, subtitles and voice, each shown and approved on its own. 9:16 layouts centred in the safe zones, with the buttons of TikTok, Reels and Shorts drawn over them |  |
+| **Images** | Photos and clips with a camera that moves to what matters and marks it, several sharing the frame, before and after, and web pages that scroll to the words that prove a fact. Free ones are suggested as links, and small ones are pointed out |  |
 | **Export** | 16:9 video from the sample project | 16:9 and 9:16, every version kept, an installer (phase 6) |
 | **Engines** | For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet |  |
 | **Clean-up** | Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage |  |
@@ -51,6 +52,7 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 3. **Script.** Written only from the facts you approved, with a source mark on every factual line. Edit it, or rewrite one part with a note.
 4. **Storyboard.** One card per scene with a real still in your style. Approve a scene, or write what to change and only that scene is made again.
    Suggestions for images and video are links. Nothing is downloaded: files you drop on a scene are copied into the project's folder.
+   Choose how a picture moves and click the spot that matters. For a web page, give the address and the words to mark, and the app takes the picture.
 5. **Animate and preview.** The voice reads the script and the whole video plays in the app, in 16:9 and 9:16. Click a spot in the picture
    and write what should change there: only that scene is made again. Look at each track alone, change the voice's speed, pitch and pauses,
    proofread the subtitles, add name titles, and go back to any version. Every video is measured for fast flashing before you approve it.
@@ -154,8 +156,8 @@ The marked parts of this README (badges, version, features, roadmap) are refresh
 2. **Talking head** (done): cuts, retakes, seamless audio and a Premiere file for camera footage
 3. **Topic to storyboard** (done): research, script, storyboard, animation styles, AI provider, transcripts
 4. **Tracks and preview** (done): separate tracks, 9:16 layouts, live preview, notes and undo
-5. **Images** (in progress): animated image tracks
-6. **Export** (planned): final files, installer and shortcut
+5. **Images** (done): moving pictures, several in a scene, before and after, web pages
+6. **Export** (in progress): final files, installer and shortcut
 <!-- /auto:roadmap -->
 
 The full plan is in [docs/APP_PLAN.md](docs/APP_PLAN.md).

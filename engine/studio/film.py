@@ -434,10 +434,10 @@ def apply(film: dict, by: dict[str, list[dict]], got: list[dict], types: set[str
         s = film["scenes"][i]
         if not story.complete(new.get("type"), new.get("props"), types):
             continue
-        kind, props = story.usable(new["type"], new["props"], types, [{"text": s["text"]}])
+        pages = {x["url"] for x in render.pictures(s["props"]) if x.get("url")} | {u for n in by[new["id"]] for u in re.findall(r"https?://\S+", n.get("text", ""))}
+        kind, props = story.usable(new["type"], new["props"], types, [{"text": s["text"], "pages": pages}])
         props = story.with_times(props, lines, s["start"], max(0.0, s["end"] - s["start"] - 0.5))
-        if kind == "image" and s["type"] == "image" and s["props"].get("src"):
-            props |= {k: s["props"][k] for k in ("src", "kind") if k in s["props"]} if props.get("search") == s["props"].get("search") else {}
+        story.keep_links(s["props"], props)
         if "colours" in props:
             mine = props.pop("colours")
             if mine := {k: v for k, v in mine.items() if k in COLOURS and HEX.fullmatch(str(v))} if isinstance(mine, dict) else {}:
@@ -484,8 +484,9 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     look = p.get("look") or "clean"
     scenes = json.loads(json.dumps(film["scenes"]))
     for s in scenes:
-        if s["props"].get("src"):
-            s["props"]["src"] = stills.inside(project, s["props"]["src"])
+        for x in render.pictures(s["props"]):
+            if x.get("src"):
+                x["src"] = stills.inside(project, x["src"])
     foot = film.get("footage")
     if foot:
         light = project / ".cache" / "film" / "footage.mp4"

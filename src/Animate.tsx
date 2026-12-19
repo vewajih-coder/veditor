@@ -3,6 +3,7 @@ import scenesFile from '../shared/scenes.json';
 import type {PlayerRef} from '../engine/src/FilmPlayer';
 import {defaultSubtitles} from '../engine/src/look';
 import type {PreviewNote} from '../engine/src/project-file';
+import {mapSrc} from '../engine/src/story/slots';
 import type {NameTitle, StoryProject} from '../engine/src/story/types';
 import {isUrdu} from '../engine/src/story/words';
 import {ago, call, dressedLook, fileUrl, splitLook, voiceOf, withFontFile, withFontFiles, type Project} from './api';
@@ -33,7 +34,7 @@ const projectOf = (film: Film, p: Project, path: string, small: boolean, urdu: s
   const here = (f: string, at = 0) => fileUrl(`${path}\\${f.replaceAll('/', '\\')}`, at);
   return {
     mode: 'story', fps: FPS, duration: film.duration, theme: withFontFiles(theme), palette: null, words: film.words, names: film.names, only: only ? [only] : null,
-    scenes: film.scenes.map((s) => (s.props.src ? {...s, props: {...s.props, src: here(s.props.src, stamps.get(s.props.src))}} : s)),
+    scenes: film.scenes.map((s) => (s.track === 't4b' ? {...s, props: mapSrc(s.props, (f) => here(f, stamps.get(f)))} : s)),
     subtitles: p.captions ? withFontFile(p.subtitles ?? theme.subtitles ?? defaultSubtitles(theme)) : null,
     voice: film.sound ? here(film.sound) : null,
     footage: film.footage ? {src: here(small ? '.cache/film/footage.mp4' : film.footage.file, film.made), face: film.footage.face} : null,
@@ -444,7 +445,7 @@ export const Animate: React.FC<StageProps> = ({p, set, story, path, go}) => {
                   <li key={s.id} className={scene === s.id ? 'on' : ''}>
                     <button type="button" className="line-time" aria-label={`Go to ${clock(s.start)}`} onClick={() => seek(s.start + Math.min(0.7, (s.end - s.start) / 2))}>{clock(s.start)}</button>
                     <span dir="auto"><b>{TYPES.get(s.type) ?? s.type}</b> {s.idea || s.text}</span>
-                    {film.footage ? <button type="button" className="link" disabled={busy || s.type === 'image'} title="On a card beside you, or over the whole picture" onClick={() => change({scenes: film.scenes.map((x) => (x === s ? {...s, show: s.show === 'beside' ? 'full' : 'beside'} : x)), approved: without(film.approved, s.track), check: null})}>{s.show === 'beside' ? 'Beside you' : 'Full'}</button> : <span />}
+                    {film.footage ? <button type="button" className="link" disabled={busy || s.track === 't4b'} title="On a card beside you, or over the whole picture" onClick={() => change({scenes: film.scenes.map((x) => (x === s ? {...s, show: s.show === 'beside' ? 'full' : 'beside'} : x)), approved: without(film.approved, s.track), check: null})}>{s.show === 'beside' ? 'Beside you' : 'Full'}</button> : <span />}
                   </li>
                 ))}
               </ul>

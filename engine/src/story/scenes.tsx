@@ -1,10 +1,11 @@
 // Every graphic of shared/scenes.json. Each one lays itself out for 16:9 and for 9:16 instead of being cropped.
 import React, {useMemo} from 'react';
-import {Img, OffthreadVideo, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {useCurrentFrame, useVideoConfig} from 'remotion';
 import {countUp, decimalsOf, easeOut, enter, fmt} from '../lib/anim';
-import {asset, useTheme} from '../lib/context';
+import {useTheme} from '../lib/context';
 import {bounds} from './bounds';
 import {Fit, Head, In, Small, Words, draw, face, hairline, paint, useBox, useShape, useTimes} from './kit';
+import {Gallery, ImageScene, PageScene, Wipe} from './Pictures';
 import {Bar, Bullet, Card, Link, Unit, cardFill, cardInk, coat, drawn, faint, hand, mixed, ring, useParts} from './style/material';
 import {StyledTitle} from './style/titles';
 
@@ -506,44 +507,8 @@ const Drawing: S<{title?: string; parts: Part[]}> = ({p, dur}) => {
 };
 
 // ---------- images and clips (T4)
-const isClip = /\.(mp4|webm|mov|m4v|mkv)(\?|$)/i;
-const ImageScene: S<{src?: string; kind?: string; search?: string; caption?: string}> = ({p, dur}) => {
-  const t = useTheme();
-  const frame = useCurrentFrame();
-  const {tall} = useShape();
-  const box = useBox();
-  const high = box.h * (p.caption ? 0.74 : 1);
-  const caption = p.caption && (
-    <Fit max={tall ? 62 : 58} what={p.caption} box={{...box, y: box.y + box.h * 0.78, h: box.h * 0.22}}>
-      <div data-fit="" style={{...face(t, p.caption, 'body', 700), color: t.colors.text, background: `color-mix(in srgb, ${t.colors.background} 86%, transparent)`, padding: '0.35em 0.7em', borderRadius: '0.3em', maxWidth: '100%'}}><Words text={p.caption} at={10} /></div>
-    </Fit>
-  );
-  if (!p.src) return (
-    <>
-      <div style={{position: 'absolute', left: box.x, top: box.y, width: box.w, height: high, border: `4px dashed ${t.colors.muted}`, borderRadius: 24}}>
-        <Fit max={tall ? 46 : 48} what={p.search} box={{x: 30, y: 30, w: box.w - 68, h: high - 68}} gap="0.4em">
-          <svg viewBox="0 0 20 20" width="2.4em" height="2.4em" fill="none" stroke={t.colors.primary} strokeWidth={1.2} strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 4h15v12h-15zM3 14l4.5-4.5 3 3 2-2L17 14M13 7.5h.01" /></svg>
-          <div data-fit="" style={{...face(t, p.search ?? '', 'body', 600), color: t.colors.text}}>{p.kind === 'video' ? 'Clip: ' : 'Picture: '}{p.search}</div>
-        </Fit>
-      </div>
-      {caption}
-    </>
-  );
-  const {material} = useParts();
-  const media: React.CSSProperties = {position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${interpolate(frame, [0, dur], [1.02, 1.1])})`};
-  const picture = isClip.test(p.src) ? <OffthreadVideo src={asset(p.src)} muted style={media} /> : <Img src={asset(p.src)} style={media} />;
-  // Styles with cards of their own put the picture on one, like a photo on the desk. The plain ones fill the frame.
-  const framed = material !== 'flat' && material !== 'type';
-  return (
-    <>
-      {framed ? <div style={{position: 'absolute', left: box.x, top: box.y, width: box.w, fontSize: tall ? 54 : 60}}><Card at={0} i={0} seed="photo" pad="0.28em" style={{width: box.w}}><div style={{position: 'relative', height: high - 50, overflow: 'hidden'}}>{picture}</div></Card></div>
-        : <div style={{position: 'absolute', inset: 0, overflow: 'hidden', opacity: enter(frame, 0, 10)}}>{picture}</div>}
-      {caption}
-    </>
-  );
-};
 
 export const scenes: Record<string, S<any>> = {
   title: Title, list: List, number: NumberScene, change: Change, bars: Bars, trend: Trend, share: Share, count: Count, flow: Flow, timeline: Timeline,
-  versus: Versus, quote: Quote, statement: Statement, drawing: Drawing, image: ImageScene,
+  versus: Versus, quote: Quote, statement: Statement, drawing: Drawing, image: ImageScene, gallery: Gallery, wipe: Wipe, page: PageScene,
 };

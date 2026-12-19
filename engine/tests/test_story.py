@@ -37,5 +37,28 @@ class OlderClaude(unittest.TestCase):
         self.assertEqual(calls, [True, False])
 
 
+class Pictures(unittest.TestCase):
+    ALL = {"gallery", "wipe", "page", "image", "statement"}
+
+    def test_only_he_links_files(self):
+        kind, p = story.usable("gallery", {"pictures": [{"search": "a", "src": "C:/x.png", "focus": [2, 0], "move": "spin"}, {"search": "b", "found": [1]}]}, self.ALL, [{"text": "x"}])
+        self.assertEqual((kind, p), ("gallery", {"pictures": [{"search": "a"}, {"search": "b"}]}))
+
+    def test_a_linked_file_stays_with_the_same_picture(self):
+        new = {"pictures": [{"search": "b"}, {"search": "a"}]}
+        story.keep_links({"pictures": [{"search": "a", "src": "assets/a.jpg", "size": [10, 5]}, {"search": "c", "src": "assets/c.jpg"}]}, new)
+        self.assertEqual(new, {"pictures": [{"search": "b"}, {"search": "a", "src": "assets/a.jpg", "size": [10, 5]}]})
+
+    def test_a_page_must_come_from_the_facts(self):
+        ask = {"url": "https://example.com/a", "find": "14 seconds"}
+        self.assertEqual(story.usable("page", ask, self.ALL, [{"text": "x", "facts": [{"url": ask["url"]}]}])[0], "page")
+        self.assertEqual(story.usable("page", ask, self.ALL, [{"text": "x", "facts": []}])[0], "statement")
+
+    def test_pages_inside_the_network_are_refused(self):
+        for url in ("http://localhost/a", "http://127.0.0.1/", "http://[::1]/", "http://router.local/", "file:///c:/x", "https://me:pw@example.com", "http://2130706433/"):
+            self.assertFalse(story.web_page(url), url)
+        self.assertTrue(story.web_page("https://www.example.com/a?b=1"))
+
+
 if __name__ == "__main__":
     unittest.main()
