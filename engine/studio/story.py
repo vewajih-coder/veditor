@@ -356,19 +356,44 @@ def board(project: Path, name: str) -> None:
     types = allowed(p)
     if not types:
         raise SystemExit("Tick at least one track with graphics in the Brief.")
-    full = any(t["track"] == "t1" for t in types)
+    # Over his own footage only the lines that need a graphic get one.
+    full = p["mode"] != "footage" and any(t["track"] == "t1" for t in types)
     step(0.05, f"{llm.name()} is planning the scenes")
-    res = llm.ask_json(prompt(p, types, full), script_text(lines), on=working(0.05, 0.75), effort="high", max_tokens=64000)
+    with tempfile.TemporaryDirectory(prefix="studio-board-") as tmp:
+        seen = p["mode"] == "footage" and frame_of(project, Path(tmp) / "frame.jpg")
+        res = llm.ask_json(prompt(p, types, full), script_text(lines) + ("\n\nfile in this folder: frame.jpg, a frame of his recording. Open it to see where he is." if seen else ""),
+                           folder=Path(tmp) if seen else None, on=working(0.05, 0.75), effort="high", max_tokens=64000)
     scenes = scenes_from(res.get("scenes"), lines, {t["id"] for t in types}, full)
     if not scenes:
         raise SystemExit(f"{llm.name()} sent back no usable scenes. Try again.")
-    write(path(project, "board", name), {"made": now(), "scenes": scenes, "approved": None})
+    face = {"face": res["face"] if res.get("face") in ("left", "right") else "centre"} if p["mode"] == "footage" else {}
+    write(path(project, "board", name), {"made": now(), "scenes": scenes, "approved": None, **face})
     pictures(project, name, (0.75, 1.0))
 
 
 def prompt(p: dict, types: list[dict], full: bool) -> str:
     listed_types = "\n".join(f"- {t['id']}: {t['about']}" for t in types)
-    return BOARD.format(gaps=" and every line belongs to one" if full else ". Lines that need no graphic are left out", types=listed_types, look=look_words(p), rules=looks.motion_rules())
+    return BOARD.format(gaps=" and every line belongs to one" if full else ". Lines that need no graphic are left out", types=listed_types, look=(FOOTAGE if p["mode"] == "footage" else "") + look_words(p), rules=looks.motion_rules())
+
+
+FOOTAGE = '''
+These graphics go over HIS RECORDING: he is talking to the camera.
+- Use few and good ones, where seeing it helps. Leave him alone on screen for at least a third of the time, for the first seconds, and when he speaks about himself or addresses the viewer.
+- Every scene also has "show": "beside" puts the graphic on a card next to him, for a number, a short list, a name of a thing, a small drawing. "full" covers him for that moment, for a title, a chart, a picture or a drawing that needs the room.
+- Also return "face" next to "scenes": "left", "centre" or "right", where he is in the frame.
+'''
+
+
+def frame_of(project: Path, out: Path) -> bool:
+    """A frame from the middle of his recording, to see where he is."""
+    import subprocess
+
+    info = read(project / "sources" / "footage.json") or {}
+    src = project / "sources" / str(info.get("file") or "?")
+    if not src.is_file():
+        return False
+    at = info["frames"] / (info["fps"][0] / info["fps"][1]) * 0.4
+    return subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-ss", f"{at:.2f}", "-i", str(src), "-frames:v", "1", "-vf", "scale=-2:720", str(out)], check=False).returncode == 0 and out.is_file()
 
 
 def script_text(lines: list[dict]) -> str:
@@ -399,7 +424,7 @@ def scenes_from(raw, lines: list[dict], types: set[str], full: bool) -> list[dic
                 out[-1]["_last"] = first - 1
             else:
                 first = taken + 1
-        out.append({"_first": first, "_last": last, "type": s.get("type"), "props": s.get("props"), "idea": str(s.get("idea") or "")})
+        out.append({"_first": first, "_last": last, "type": s.get("type"), "props": s.get("props"), "idea": str(s.get("idea") or ""), "show": s.get("show")})
         taken = last
     if full and out:
         out[-1]["_last"] = len(lines)
@@ -413,15 +438,15 @@ def scene(s: dict, lines: list[dict], types: set[str]) -> dict:
     kind, props = usable(s["type"], s["props"], types, mine)
     props = with_times(props, lines, start, max(0.0, after - start - 0.6))
     return {"id": new_id("c"), "lines": [x["id"] for x in mine], "text": " ".join(x["text"] for x in mine), "start": round(start, 2), "end": round(after, 2), "type": kind, "track": TYPES[kind]["track"],
-            "props": props, "idea": s["idea"], "state": "open", "note": "", "warn": unknown_numbers(kind, props, mine)}
+            "props": props, **({"show": "full" if kind == "image" else s["show"]} if s.get("show") in ("full", "beside") else {}), "idea": s["idea"], "state": "open", "note": "", "warn": unknown_numbers(kind, props, mine)}
 
 
 MANY = {"list": ("items", 2, 7), "bars": ("bars", 2, 6), "trend": ("points", 2, 16), "flow": ("steps", 2, 6), "timeline": ("events", 2, 7), "drawing": ("parts", 3, 60)}
 EACH = {"items": ("text",), "bars": ("label", "value"), "points": ("value",), "steps": ("text",), "events": ("date", "text"), "parts": ("shape",)}
 
 
-def usable(kind, props, types: set[str], lines: list[dict]) -> tuple[str, dict]:
-    """The graphic as asked when it is complete, else the plain sentence, so one bad answer never leaves an empty scene."""
+def complete(kind, props, types: set[str]) -> dict | None:
+    """The props of a graphic that has all it needs, tidied, else None."""
     props = {k: v for k, v in props.items() if k != "src"} if isinstance(props, dict) else {}  # only he links files, never the answer
     ok = kind in types and all(props.get(k) not in (None, "", [], {}) for k in TYPES[kind]["needs"])
     if ok and kind in MANY:
@@ -434,8 +459,13 @@ def usable(kind, props, types: set[str], lines: list[dict]) -> tuple[str, dict]:
         ok = all(isinstance(props[k], dict) and props[k].get("title") for k in ("left", "right"))
     for key in {"number": ["value"], "share": ["value"], "change": ["before", "after"], "count": ["total", "filled"]}.get(kind, []) if ok else []:
         ok = ok and number(props[key]) is not None
-    if ok:
-        return kind, props
+    return props if ok else None
+
+
+def usable(kind, props, types: set[str], lines: list[dict]) -> tuple[str, dict]:
+    """The graphic as asked when it is complete, else the plain sentence, so one bad answer never leaves an empty scene."""
+    if (good := complete(kind, props, types)) is not None:
+        return kind, good
     print(f"not usable as {kind}: {json.dumps(props)[:300]}")
     return ("statement" if "statement" in types or "title" not in types else "title"), {"text": " ".join(lines[0]["text"].split()[:14])}
 
@@ -523,7 +553,10 @@ def pictures(project: Path, name: str, span=(0.0, 1.0)) -> None:
     subtitles = p.get("subtitles") if p.get("captions") else None
     look = p.get("look") or "clean"
     step(span[0], "Drawing the pictures")
-    names = stills.draw(b["scenes"], look, p.get("palette"), looks.subtitles(look, subtitles) if p.get("captions") else None, cuts(p)[name]["formats"], project / "storyboard", media_root=project, span=span)
+    behind = None
+    if p["mode"] == "footage" and frame_of(project, project / ".cache" / "frame.jpg"):
+        behind = {"src": str(project / ".cache" / "frame.jpg"), "face": b.get("face") or "centre"}
+    names = stills.draw(b["scenes"], look, p.get("palette"), looks.subtitles(look, subtitles) if p.get("captions") else None, cuts(p)[name]["formats"], project / "storyboard", media_root=project, span=span, footage=behind)
     for s in b["scenes"]:
         s["stills"] = names.get(s["id"], {})
     b["drawn"] = stamp(p)
@@ -630,4 +663,8 @@ def run(project: Path, name: str, cut: str) -> None:
         from . import suggest
 
         return suggest.run(project, cut)
+    if name not in STEPS:
+        from . import film
+
+        return film.STEPS[name](project, cut, ask)
     STEPS[name](project, cut, ask)

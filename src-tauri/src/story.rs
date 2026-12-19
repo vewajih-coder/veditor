@@ -10,12 +10,14 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// What the screens may save, and what must be in it.
-const FILES: [(&str, &str, &str); 5] = [
+const FILES: [(&str, &str, &str); 7] = [
     ("research", "research/research.json", "facts"),
     ("script", "script/script.json", "sections"),
     ("script-vertical", "script/script-vertical.json", "sections"),
     ("board", "storyboard/board.json", "scenes"),
     ("board-vertical", "storyboard/board-vertical.json", "scenes"),
+    ("film", "tracks/film.json", "scenes"),
+    ("film-vertical", "tracks/film-vertical.json", "scenes"),
 ];
 const PICTURES: [&str; 5] = ["jpg", "jpeg", "png", "webp", "gif"];
 const VIDEOS: [&str; 5] = ["mp4", "mov", "webm", "m4v", "mkv"];
@@ -34,6 +36,8 @@ pub fn read(dir: &Path) -> Result<Value, String> {
         "transcript": json_file(dir.join("script/transcript.json")),
         "head": json_file(dir.join("tracks/head.json")),
         "media": media(dir),
+        "versions": {"main": versions(dir, "main"), "vertical": versions(dir, "vertical")},
+        "smallFootage": dir.join(".cache/film/footage.mp4").is_file(),
     });
     for (name, rel, _) in FILES {
         out[name] = json_file(dir.join(rel));
@@ -50,6 +54,51 @@ pub fn save(dir: &Path, name: &str, data: &Value) -> Result<(), String> {
     let file = dir.join(rel);
     fs::create_dir_all(file.parent().unwrap()).map_err(|e| e.to_string())?;
     write_atomic(&file, &serde_json::to_string_pretty(data).map_err(|e| e.to_string())?)
+}
+
+fn film_files(dir: &Path, cut: &str) -> Result<(PathBuf, PathBuf), String> {
+    let name = match cut {
+        "main" => "film",
+        "vertical" => "film-vertical",
+        _ => return Err("There is no such version.".into()),
+    };
+    Ok((dir.join(format!("tracks/{name}.json")), dir.join("tracks/versions").join(cut)))
+}
+
+/// Every version of the moving tracks, newest first. Written by studio/film.py.
+fn versions(dir: &Path, cut: &str) -> Value {
+    let Ok((_, keep)) = film_files(dir, cut) else { return json!([]) };
+    let mut list: Vec<Value> = fs::read_dir(keep).into_iter().flatten().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "json")).map(|e| json_file(e.path()))
+        .filter(|f| f["version"].is_u64()).map(|f| json!({"version": f["version"], "parent": f["parent"], "made": f["made"], "why": f["why"]})).collect();
+    list.sort_by_key(|f| std::cmp::Reverse(f["version"].as_u64()));
+    list.into()
+}
+
+/// Go to any other version. The one he leaves is kept as it is now, so he can come back to it.
+pub fn restore(dir: &Path, cut: &str, version: u64) -> Result<(), String> {
+    projects::read(dir)?;
+    let (file, keep) = film_files(dir, cut)?;
+    let (now, mut then) = (json_file(file.clone()), json_file(keep.join(format!("{version}.json"))));
+    if !then["scenes"].is_array() {
+        return Err("That version is not there any more.".into());
+    }
+    if let Some(n) = now["version"].as_u64() {
+        write_atomic(&keep.join(format!("{n}.json")), &serde_json::to_string_pretty(&now).map_err(|e| e.to_string())?)?;
+    }
+    // Notes are never lost: one whose change is not in this version says so.
+    let mut notes = then["notes"].as_array().cloned().unwrap_or_default();
+    for n in now["notes"].as_array().into_iter().flatten() {
+        let mut n = n.clone();
+        if n["version"].as_u64().is_some_and(|v| v > version) {
+            n["state"] = "undone".into();
+        }
+        match notes.iter_mut().find(|x| x["id"] == n["id"]) {
+            Some(x) => *x = n,
+            None => notes.push(n),
+        }
+    }
+    then["notes"] = notes.into();
+    write_atomic(&file, &serde_json::to_string_pretty(&then).map_err(|e| e.to_string())?)
 }
 
 /// What a step needs to know, such as his note. Python reads it from here.
@@ -213,6 +262,25 @@ pub fn in_folder(root: &Path) -> Vec<Found> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn any_version_can_come_back() {
+        let d = tempfile::tempdir().unwrap();
+        let p = project(d.path());
+        let keep = p.join("tracks/versions/main");
+        fs::create_dir_all(&keep).unwrap();
+        let film = |n: u64, notes: Value| json!({"version": n, "parent": n - 1, "why": "x", "made": n, "scenes": [n], "notes": notes});
+        fs::write(keep.join("1.json"), film(1, json!([{"id": "a", "state": "open"}])).to_string()).unwrap();
+        save(&p, "film", &film(2, json!([{"id": "a", "state": "applied", "version": 2}, {"id": "b", "state": "open"}]))).unwrap();
+        restore(&p, "main", 1).unwrap();
+        let now = read(&p).unwrap();
+        assert_eq!(now["film"]["scenes"], json!([1]));
+        assert_eq!(now["film"]["notes"], json!([{"id": "a", "state": "undone", "version": 2}, {"id": "b", "state": "open"}]));
+        assert_eq!(now["versions"]["main"].as_array().unwrap().iter().map(|v| v["version"].as_u64().unwrap()).collect::<Vec<_>>(), [2, 1]);
+        restore(&p, "main", 2).unwrap();
+        assert_eq!(read(&p).unwrap()["film"]["scenes"], json!([2]));
+        assert!(restore(&p, "main", 9).is_err() && restore(&p, "../x", 1).is_err());
+    }
 
     fn project(d: &Path) -> PathBuf {
         let new: projects::NewProject = serde_json::from_value(json!({"name": "A", "mode": "topic", "formats": ["16:9"], "look": "", "voice": ""})).unwrap();

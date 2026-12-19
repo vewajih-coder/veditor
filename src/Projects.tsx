@@ -14,7 +14,7 @@ const Detail: React.FC<{e: Entry; remove: () => void; clean: () => void}> = ({e,
   const [watching, setWatching] = useState(false);
   const job = [...jobs].reverse().find((j) => j.project === e.path);
   const live = job?.status === 'running' || job?.status === 'queued';
-  const video = shape === '16:9' ? e.video : null; // vertical renders start in phase 4
+  const video = shape === '16:9' ? e.video : null; // vertical renders come with Export
   const [log, setLog] = useState('');
   useEffect(() => {
     if (job) void attempt(() => call.log(job.id)).then((t) => setLog(t ?? ''));
@@ -39,7 +39,7 @@ const Detail: React.FC<{e: Entry; remove: () => void; clean: () => void}> = ({e,
       </DetailHero>
       {watching && video && <video className="player" controls autoPlay src={fileUrl(video, job?.finished ?? p.modified)} />}
       <section className="notes">
-        {!video && !live && <Note>Nothing renders until you approve the storyboard and the preview. The preview arrives in phase 4.</Note>}
+        {!video && !live && <Note>Nothing renders until you approve the storyboard and the preview.</Note>}
         {job?.status === 'failed' && <Note icon="warn">{job.error}</Note>}
       </section>
       {job && (

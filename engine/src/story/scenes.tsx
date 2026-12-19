@@ -428,7 +428,7 @@ export type Part = At & {
   move?: {x?: number; y?: number; rotate?: number; seconds?: number; repeat?: 'once' | 'again' | 'swing'};
   copies?: {n: number; dx?: number; dy?: number; delay?: number};
 };
-const Piece: React.FC<{q: Part; at: number}> = ({q, at}) => {
+const Piece: React.FC<{q: Part; at: number; go?: number}> = ({q, at, go = at}) => {
   const t = useTheme();
   const frame = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -437,7 +437,7 @@ const Piece: React.FC<{q: Part; at: number}> = ({q, at}) => {
   const m = q.move;
   // "again" starts over, fading at both ends so the jump is never seen. "swing" goes there and back. At least a second.
   const each = Math.max(1, n(m?.seconds, 2)) * fps;
-  const f = Math.max(0, frame - at);
+  const f = Math.max(0, frame - go);
   const u = !m ? 0 : m.repeat === 'again' ? (f % each) / each : m.repeat === 'swing' ? (1 - Math.cos((f / each) * Math.PI)) / 2 : enter(f, 0, each, (x) => x * x * (3 - 2 * x));
   const ends = m?.repeat === 'again' ? Math.min(1, u * 6, (1 - u) * 6) : 1;
   const middle = (a: unknown, size: unknown, b: unknown) => (q.shape === 'rect' ? n(a) + n(size) / 2 : q.shape === 'path' ? 500 : b !== undefined ? (n(a) + n(b)) / 2 : n(a));
@@ -488,6 +488,8 @@ const Drawing: S<{title?: string; parts: Part[]}> = ({p, dur}) => {
   const [x, y, w, h] = useMemo(() => bounds(p.parts), [p.parts]);
   const zoom = Math.min(box.w / w, (box.h - head) / h);
   const [wide, high] = [w * zoom, h * zoom];
+  // Parts with the same movement, such as a head and its body, set off together once the last of them is there.
+  const go = p.parts.map((q, i) => (q.move ? Math.max(...p.parts.map((o, k) => (o.move && JSON.stringify(o.move) === JSON.stringify(q.move) && (o.at === undefined) === (q.at === undefined) && (o.at ?? 0) === (q.at ?? 0) ? times[k] : 0))) : times[i]));
   const t = useTheme();
   const {material} = useParts();
   const top = (box.h - head - high) / 2;
@@ -496,7 +498,7 @@ const Drawing: S<{title?: string; parts: Part[]}> = ({p, dur}) => {
       {p.title && <Fit max={tall ? 68 : 66} what={p.title} box={{...box, h: head * 0.82, y: box.y + top}}><Head text={p.title} size="1em" /></Fit>}
       <svg viewBox={`${x} ${y} ${w} ${h}`} style={{position: 'absolute', left: box.x + (box.w - wide) / 2, top: box.y + head + top, width: wide, height: high, overflow: 'visible', ...coat(t, material)}}>
         {p.parts.map((q, i) => Array.from({length: Math.min(40, Math.max(1, Math.round(q.copies?.n ?? 1)))}, (_, c) => (
-          <g key={`${i}-${c}`} transform={c ? `translate(${c * (q.copies?.dx ?? 0)} ${c * (q.copies?.dy ?? 0)})` : undefined}><Piece q={q} at={times[i] + Math.round(c * (q.copies?.delay ?? 0.1) * fps)} /></g>
+          <g key={`${i}-${c}`} transform={c ? `translate(${c * (q.copies?.dx ?? 0)} ${c * (q.copies?.dy ?? 0)})` : undefined}><Piece q={q} at={times[i] + Math.round(c * (q.copies?.delay ?? 0.1) * fps)} go={go[i] + Math.round(c * (q.copies?.delay ?? 0.1) * fps)} /></g>
         )))}
       </svg>
     </>

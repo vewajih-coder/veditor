@@ -17,20 +17,26 @@ export type PreviewNote = {
   scene: string;
   track: string;
   text: string;
-  state: 'open' | 'sent' | 'applied' | 'undone';
-  /** The version this note led to. */
+  state: 'open' | 'applied' | 'undone';
+  /** Where in the picture he clicked, 0 to 1 from the left and from the top, and in which shape. */
+  spot?: [number, number];
+  shape?: string;
+  /** Found by the AI when it looked the video over. */
+  by?: 'ai';
+  /** The version this note led to, and what the AI says it changed. */
   version?: number;
+  said?: string;
 };
 
 /** Every version is kept, so any approved one can be exported, not only the newest. */
 export type Version = {
   number: number;
   created: number;
-  /** The git snapshot inside the project. */
-  snapshot: string;
+  /** The version of the moving tracks it was made from: tracks/versions/<cut>/<n>.json. */
+  film: number;
   approved: boolean;
   /** Finished files by format, once exported: renders/v<number>/... */
   files: Partial<Record<'16:9' | '9:16', string>>;
 };
 
-export type LaterFields = { previewNotes?: PreviewNote[]; versions?: Version[]};
+export type LaterFields = {versions?: Version[]};

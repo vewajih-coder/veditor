@@ -40,9 +40,12 @@ def record(theme) -> dict | None:
     return json.loads(f.read_text(encoding="utf-8")) if f else None
 
 
-def subtitles(theme, own: dict | None) -> dict:
-    """The project's subtitles, else the look's, else plain ones that fit any look. Font files become full paths."""
-    s = own or ((record(theme) or {}).get("theme") or {}).get("subtitles") or DEFAULT_SUBTITLES
+def subtitles(theme, own: dict | None) -> dict | str:
+    """The project's subtitles, else the look's, else "default": the drawing makes them from the look's font and colours, so the
+    preview and the export are the same. Font files become full paths."""
+    s = own or ((record(theme) or {}).get("theme") or {}).get("subtitles")
+    if not s:
+        return "default"
     s = json.loads(json.dumps(s))
     if s["font"].get("file"):
         path = Path(os.environ.get("STUDIO_LOOKS", "")) / "fonts" / Path(s["font"]["file"]).name
@@ -50,9 +53,6 @@ def subtitles(theme, own: dict | None) -> dict:
             raise SystemExit(f"The font file {path.name} of the subtitles is missing. Choose the font again.")
         s["font"]["file"] = str(path)
     return s
-
-
-DEFAULT_SUBTITLES = {"style": "word-pop", "font": {"family": "Inter", "source": "google"}, "text": "#FFFFFF", "active": "#FFD400", "edge": {"kind": "outline", "color": "#111111"}, "position": {"place": "bottom"}}
 
 
 def urdu_font() -> Path | None:

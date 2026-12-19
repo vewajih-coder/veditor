@@ -40,10 +40,20 @@ def stage_media(project: dict, public: Path) -> dict:
     for k in ("voice", "music", "video", "subject", "urdu"):
         if project.get(k):
             project[k] = fix(project[k])
+    if project.get("footage"):
+        # Can be many gigabytes, and is only read: a second name for the same file where the drive allows it.
+        src = Path(project["footage"]["src"])
+        target = dest / f"footage-{src.name}"
+        if not target.exists():
+            try:
+                os.link(src, target)
+            except OSError:
+                shutil.copy2(src, target)
+        project["footage"]["src"] = f"media/{target.name}"
     if isinstance(project.get("theme"), dict):
         for font in project["theme"].get("fontFiles", []):
             font["file"] = fix(font["file"])
-    for font in [(project.get("subtitles") or {}).get("font") or {}]:
+    for font in [project["subtitles"].get("font") or {}] if isinstance(project.get("subtitles"), dict) else []:
         if font.get("file"):
             font["file"] = fix(font["file"])
     for s in project.get("scenes", []):

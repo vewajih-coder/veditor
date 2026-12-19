@@ -3,7 +3,7 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {AbsoluteFill, Audio, Sequence, continueRender, delayRender, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {URDU_FILE, ensureFonts} from '../fonts';
 import {ThemeProvider, asset, useTheme} from '../lib/context';
-import {inkOn, visible, type SubtitleStyle} from '../look';
+import {defaultSubtitles, inkOn, visible, type SubtitleStyle} from '../look';
 import {cleanParts} from '../styles';
 import {resolveTheme, type Theme} from '../theme';
 import {BUSY, Background, Finish} from './Background';
@@ -12,6 +12,7 @@ import {scenes} from './scenes';
 import {Subtitles} from './Subtitles';
 import {WithCast} from './style/cast';
 import {Cover, sceneMove} from './style/change';
+import {BesideCard, Footage, NameTitles} from './Over';
 import {Pens} from './style/material';
 import type {StoryProject} from './types';
 
@@ -30,7 +31,7 @@ const turned = (t: Theme, n: number): Theme => {
 const MEASURE = '.ve-fitting, .ve-fitting * {transform: none !important} .ve-fitting .ve-loose {display: none !important}';
 
 /** Draws nothing until the look's fonts are here, because text is measured to fit its box. */
-export const Stage: React.FC<{theme: Theme; subtitles?: SubtitleStyle | null; urdu?: string | null; starts?: number[]; turn?: number; children: React.ReactNode}> = ({theme: chosen, subtitles, urdu, starts, turn, children}) => {
+export const Stage: React.FC<{theme: Theme; subtitles?: SubtitleStyle | null; urdu?: string | null; starts?: number[]; turn?: number; footage?: StoryProject['footage']; children: React.ReactNode}> = ({theme: chosen, subtitles, urdu, starts, turn, footage, children}) => {
   const theme = useMemo(() => seen(chosen), [chosen]);
   const [ready, setReady] = useState(false);
   const [handle] = useState(() => delayRender('Loading the fonts'));
@@ -51,29 +52,39 @@ export const Stage: React.FC<{theme: Theme; subtitles?: SubtitleStyle | null; ur
       <AbsoluteFill style={{background: theme.colors.background, overflow: 'hidden'}}>
         <style>{MEASURE}</style>
         <Pens />
-        <Background starts={starts} turn={turn} />
+        {footage ? <Footage {...footage} /> : <Background starts={starts} turn={turn} />}
         {ready && <BoxProvider value={sceneBox(width, height, subtitles)}>{children}</BoxProvider>}
-        <Finish />
+        {!footage && <Finish />}
       </AbsoluteFill>
     </ThemeProvider>
   );
 };
 
+const later = (x: any, by: number): any => (Array.isArray(x) ? x.map((y) => later(y, by)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'at' && typeof v === 'number' ? Math.max(0, v - by) : later(v, by)])) : x);
+
 export const Scene: React.FC<{type: string; props: Record<string, any>; dur: number; turn?: number; first?: boolean; last?: boolean}> = ({type, props, dur, turn = 0, first = true, last = true}) => {
   const frame = useCurrentFrame();
   const t = useTheme();
   const {change, backdrop, cast} = t.parts ?? cleanParts;
-  const theme = useMemo(() => (backdrop === 'flat' ? turned(t, turn) : t), [t, turn, backdrop]);
+  // "colours" are this scene's own, asked for in a note.
+  const theme = useMemo(() => {
+    const base = backdrop === 'flat' ? turned(t, turn) : t;
+    return props.colours ? {...base, colors: {...base.colors, ...props.colours}} : base;
+  }, [t, turn, backdrop, props.colours]);
+  const {fps} = useVideoConfig();
   const Drawn = scenes[type];
+  // The whole graphic can wait. Its parts count from the start of the scene, so they come that much sooner after it.
+  const wait = Math.min(Math.max(0, Math.round((Number(props.at) || 0) * fps)), Math.max(0, dur - fps));
+  const p = useMemo(() => (wait ? later(props, wait / fps) : props), [props, wait, fps]);
   if (!Drawn) return null;
   // A slow push keeps a held picture alive.
   const push = type === 'image' ? 1 : interpolate(frame, [0, dur], [1, 1.022]);
-  const inside = <AbsoluteFill style={{transform: `scale(${push})`}}><Drawn p={props} dur={dur} /></AbsoluteFill>;
+  const inside = <AbsoluteFill style={{transform: `scale(${push})`}}>{wait ? <Sequence from={wait} layout="none"><Drawn p={p} dur={dur - wait} /></Sequence> : <Drawn p={p} dur={dur} />}</AbsoluteFill>;
   return (
     <ThemeProvider theme={theme}>
       {BUSY.has(backdrop) && type !== 'title' && type !== 'image' && <AbsoluteFill style={{background: `color-mix(in srgb, ${t.colors.background} 66%, transparent)`, opacity: Math.min(1, frame / 8, (dur - frame) / 5)}} />}
       <AbsoluteFill style={sceneMove(change, frame, dur, first)}>
-        {theme !== t && <AbsoluteFill style={{background: theme.colors.background}} />}
+        {theme.colors.background !== t.colors.background && <AbsoluteFill style={{background: theme.colors.background}} />}
         {cast === 'person' || cast === 'robot' || cast === 'stick' ? <WithCast type={type}>{inside}</WithCast> : inside}
       </AbsoluteFill>
       <Cover change={change} frame={frame} dur={dur} first={first} last={last} theme={t} turn={turn} />
@@ -81,19 +92,37 @@ export const Scene: React.FC<{type: string; props: Record<string, any>; dur: num
   );
 };
 
+/** A whole scene over the footage: the look's background comes along and fades. */
+const Covering: React.FC<{dur: number; turn: number; children: React.ReactNode}> = ({dur, turn, children}) => {
+  const frame = useCurrentFrame(), t = useTheme();
+  return <AbsoluteFill style={{opacity: Math.min(1, (frame + 1) / 7, (dur - frame) / 7), background: t.colors.background}}><Background starts={[0]} turn={turn} />{children}<Finish /></AbsoluteFill>;
+};
+
 export const Story: React.FC<StoryProject> = (p) => {
   const theme = useMemo(() => resolveTheme(p.theme, p.palette), [p.theme, p.palette]);
   const {fps} = useVideoConfig();
-  const subtitles = p.subtitles === undefined ? theme.subtitles ?? null : p.subtitles;
+  const on = (track?: string) => !p.only || !track || p.only.includes(track);
+  // Where the graphics leave room for the subtitles stays the same when only one track is shown.
+  const subtitles = useMemo(() => (p.subtitles === 'default' ? theme.subtitles ?? defaultSubtitles(theme) : p.subtitles === undefined ? theme.subtitles ?? null : p.subtitles), [p.subtitles, theme]);
   const starts = p.scenes.map((s) => Math.round(s.start * fps));
   return (
-    <Stage theme={theme} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn}>
+    <Stage theme={theme} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn} footage={p.footage}>
       {p.scenes.map((s, i) => {
+        if (!on(s.track)) return null;
         const from = Math.round(s.start * fps);
         const dur = Math.max(1, Math.round(s.end * fps) - from);
-        return <Sequence key={s.id ?? i} from={from} durationInFrames={dur} name={s.id ?? s.type}><Scene type={s.type} props={s.props} dur={dur} turn={(p.turn ?? 0) + i} first={i === 0} last={i === p.scenes.length - 1} /></Sequence>;
+        const turn = (p.turn ?? 0) + i;
+        // Over footage every graphic comes and goes by itself, so nothing slides in from a scene that is not there.
+        const alone = !!p.footage;
+        const scene = <Scene type={s.type} props={s.props} dur={dur} turn={turn} first={alone || i === 0} last={alone || i === p.scenes.length - 1} />;
+        return (
+          <Sequence key={s.id ?? i} from={from} durationInFrames={dur} name={s.id ?? s.type}>
+            {!alone ? scene : s.show === 'beside' ? <BesideCard face={p.footage!.face} dur={dur}>{scene}</BesideCard> : <Covering dur={dur} turn={turn}>{scene}</Covering>}
+          </Sequence>
+        );
       })}
-      {subtitles && p.words && <Subtitles words={p.words} look={subtitles} />}
+      {p.names?.length && on('names') ? <NameTitles list={p.names} subtitles={subtitles} /> : null}
+      {subtitles && p.words && on('captions') && <Subtitles words={p.words} look={subtitles} />}
       {p.voice && <Audio src={asset(p.voice)} />}
     </Stage>
   );

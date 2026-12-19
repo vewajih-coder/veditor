@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {defaultSubtitles} from '../engine/src/look';
 import {call, dressedLook, fileUrl, formats, lookAbout, lookName, modeOf, splitLook, stageOf, toggled, tracks, type Entry, type Project} from './api';
 import {useApp} from './App';
+import {Animate} from './Animate';
 import {Head} from './Head';
 import {Lengths} from './Lengths';
 import {LookCards} from './Looks';
@@ -139,6 +140,7 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
           ) : stage === 'research' ? <Research {...part} />
           : stage === 'script' ? <Script {...part} />
           : stage === 'storyboard' ? <Storyboard {...part} />
+          : stage === 'animate' ? <Animate {...part} />
           : stage === 'export' && entry.video ? (
             <>
               <video className="player" controls src={fileUrl(entry.video, done)} />
@@ -147,12 +149,6 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
           ) : (
             <section className="notes">
               <Note>This step is built in phase {s.phase}.</Note>
-              {stage === 'animate' && (
-                <>
-                  <Note icon="warn">Fast flashing can cause seizures in people with photosensitive epilepsy. The AI is told to stay under three flashes a second. Watch the whole video once for flashing before you publish it.</Note>
-                  <Note icon="warn">Check every number, quote, name and logo against its source. A claim on screen is yours once the video is out.</Note>
-                </>
-              )}
             </section>
           )}
         </>

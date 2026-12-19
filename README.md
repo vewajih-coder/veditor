@@ -19,7 +19,7 @@ VEditor is a personal Windows app that turns a topic, a script or camera footage
 PC: the voice, the graphics and the rendering are all local. Research and writing go through your own Claude Code or ChatGPT (Codex) login.
 
 <!-- auto:status -->
-> **Version 0.1.0, updated 2026-12-19.** Phase 4 of 6, Tracks and preview, is in progress.
+> **Version 0.1.0, updated 2026-12-19.** Phase 5 of 6, Images, is in progress.
 > Anything marked with a phase below is planned, not built.
 <!-- /auto:status -->
 
@@ -30,20 +30,20 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 <!-- auto:features -->
 | | Today | Planned |
 |---|---|---|
-| **The flow** | Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene | Preview, notes at a timestamp, approval (phase 4) |
+| **The flow** | Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene, then a moving preview with notes at a moment and a spot, and every version kept |  |
 | **Styles** | 48 animation styles with their own movement, and colours and fonts that fit any of them. Make your own by hand or by asking, with versions |  |
-| **Voices** | 6 built-in voices, and your own voice cloned from a short recording, in English. Notes, a test sentence, copy, save and load | Speed, pitch and trim (phase 4), Urdu |
-| **Talking head** | Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file | Graphics on top (phase 4) |
+| **Voices** | 6 built-in voices, and your own voice cloned from a short recording, in English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow | Urdu |
+| **Talking head** | Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face |  |
 | **Transcribe** | Any video or audio file to a transcript with a time for every word, made on this PC |  |
-| **Subtitles** | 12 caption styles with a live sample, Urdu included | Proofreading, a transparent captions track, SRT and VTT with every export (phases 4 and 6) |
+| **Subtitles** | 12 caption styles with a live sample, Urdu included. A proofreading page with your list of names | A transparent captions track, SRT and VTT with every export (phase 6) |
 | **AI provider** | Claude Code or ChatGPT (Codex) with your own login, per project or per step, and one steps in for the other |  |
-| **Tracks** |  | Titles, lists, story graphics, images and subtitles as separate tracks, with 9:16 layouts centred in the safe zones (phases 4 and 5) |
+| **Tracks** | Animations, lists, titles, images, name titles, subtitles and voice, each shown and approved on its own. 9:16 layouts centred in the safe zones, with the buttons of TikTok, Reels and Shorts drawn over them | Animated image research (phase 5) |
 | **Export** | 16:9 video from the sample project | 16:9 and 9:16, every version kept, an installer (phase 6) |
 | **Engines** | For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet |  |
 | **Clean-up** | Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage |  |
 <!-- /auto:features -->
 
-## From a topic to a storyboard
+## From a topic to a finished preview
 
 1. **New video.** Give a topic, a script, a transcript with time codes, or your own footage. A transcript keeps its exact timing.
 2. **Research.** Add links, files and pictures first if you have them. The facts come back with their source, publisher and date, and say
@@ -51,6 +51,9 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 3. **Script.** Written only from the facts you approved, with a source mark on every factual line. Edit it, or rewrite one part with a note.
 4. **Storyboard.** One card per scene with a real still in your style. Approve a scene, or write what to change and only that scene is made again.
    Suggestions for images and video are links. Nothing is downloaded: files you drop on a scene are copied into the project's folder.
+5. **Animate and preview.** The voice reads the script and the whole video plays in the app, in 16:9 and 9:16. Click a spot in the picture
+   and write what should change there: only that scene is made again. Look at each track alone, change the voice's speed, pitch and pauses,
+   proofread the subtitles, add name titles, and go back to any version. Every video is measured for fast flashing before you approve it.
 
 ## Word by word transcripts
 
@@ -71,6 +74,7 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
 3. Drag over the waveform to cut or keep any other part. Undo works on all of it.
 4. **Cut the video** makes the MP4, subtitles and a Premiere timeline. The picture is cut hard; the sound gets a Constant Power crossfade,
    3 frames long unless you change it.
+5. Make a **storyboard** and the graphics go on top: on a card beside you, or over the whole picture, timed to your words.
 
 ## Make it yours
 
@@ -149,8 +153,8 @@ The marked parts of this README (badges, version, features, roadmap) are refresh
 1. **App and foundations** (done): window, projects, queue, system check, styles, voices, clean-up
 2. **Talking head** (done): cuts, retakes, seamless audio and a Premiere file for camera footage
 3. **Topic to storyboard** (done): research, script, storyboard, animation styles, AI provider, transcripts
-4. **Tracks and preview** (in progress): separate tracks, 9:16 layouts, live preview, notes and undo
-5. **Images** (planned): animated image tracks
+4. **Tracks and preview** (done): separate tracks, 9:16 layouts, live preview, notes and undo
+5. **Images** (in progress): animated image tracks
 6. **Export** (planned): final files, installer and shortcut
 <!-- /auto:roadmap -->
 

@@ -2,6 +2,8 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {call, type Job, type Media, type Project, type ProviderId} from './api';
 import {useApp} from './App';
+import type {PreviewNote} from '../engine/src/project-file';
+import type {NameTitle} from '../engine/src/story/types';
 
 export type Word = {word: string; start: number; end: number};
 export type Fact = {id: string; claim: string; number: string; kind: 'measured' | 'claimed'; source: string; publisher: string; url: string; date: string; note: string; his: boolean; use: boolean};
@@ -22,17 +24,28 @@ export type Scene = {
 export type Board = {made: number; scenes: Scene[]; approved: number | null; drawn?: {look: string; palette?: string | null; captions: boolean; subtitles?: unknown; formats: string[]}};
 export type Suggestion = {url: string; title: string; kind: 'image' | 'video'; thumb: string; site: string; licence: string};
 export type CutName = 'main' | 'vertical';
-export type StoryFile = 'research' | 'script' | 'script-vertical' | 'board' | 'board-vertical';
-export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'pictures' | 'suggest';
+/** The moving tracks, made by studio/film.py. */
+export type FilmLine = {id: string; text: string; start: number; end: number; new?: boolean; take?: string; seconds?: number; trim?: [number, number]; shown?: string};
+export type FilmScene = Pick<Scene, 'id' | 'lines' | 'text' | 'start' | 'end' | 'type' | 'track' | 'props' | 'idea'> & {show?: 'full' | 'beside'};
+export type Film = {
+  version: number; parent: number | null; made: number; why: string; board: number; duration: number;
+  lines: FilmLine[]; words: Word[]; scenes: FilmScene[]; names: NameTitle[]; notes: PreviewNote[]; approved: Record<string, number>;
+  voice: {name: string; speed: number; pitch: number; gap: number} | null; sound: string | null; footage: {file: string; face: 'left' | 'centre' | 'right'} | null;
+  check: {at: number; flashes: {shape: string; start: number; end: number}[]} | null; looked?: {version: number; found: number; by: string};
+};
+export type FilmVersion = Pick<Film, 'version' | 'parent' | 'made' | 'why'>;
+export type StoryFile = 'research' | 'script' | 'script-vertical' | 'board' | 'board-vertical' | 'film' | 'film-vertical';
+export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'pictures' | 'suggest' | 'film' | 'voice' | 'revise' | 'look' | 'flash';
 export type StoryData = {
   research: ResearchData | null; script: ScriptData | null; 'script-vertical': ScriptData | null; board: Board | null; 'board-vertical': Board | null;
   check: {made: number; lines: Checked[]} | null; suggestions: Record<string, {search: string; kind: string; found: Suggestion[]}> | null;
   transcript: {words: Word[]}[] | Word[] | Record<string, unknown> | null; head: unknown; media: Media[];
+  film: Film | null; 'film-vertical': Film | null; versions: Record<CutName, FilmVersion[]>; smallFootage: boolean;
 };
 
 /** The versions with a script of their own. The same rule as cuts() in studio/story.py. */
 export const cutsOf = (p: Project): CutName[] => (p.mode === 'topic' && p.formats.length === 2 && p.vertical?.minutes && p.vertical.minutes !== p.minutes ? ['main', 'vertical'] : ['main']);
-export const fileOf = <T extends 'script' | 'board'>(what: T, cut: CutName) => (cut === 'vertical' ? `${what}-vertical` : what) as T;
+export const fileOf = <T extends 'script' | 'board' | 'film'>(what: T, cut: CutName) => (cut === 'vertical' ? `${what}-vertical` : what) as T;
 
 export type Story = {
   data?: StoryData;

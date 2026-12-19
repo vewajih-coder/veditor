@@ -103,15 +103,22 @@ saved as a transcript, SRT or VTT, and **Use for animations** starts a video fro
 ### Captions (asked for 2026-12-19)
 
 - **Built in phase 3:** 12 caption styles with a live sample, Urdu in Jameel Noori Nastaleeq Kasheeda.
-- **Phase 4:** a proofreading step with a list of names per project, unsure words shown before anything is drawn, and a 9:16 check with the
-  buttons of TikTok, Reels and Shorts drawn over the preview.
+- **Built in phase 4:** a proofreading page with a list of names per project, where words that look like one of those names are pointed out,
+  and a 9:16 check with the buttons of TikTok, Reels and Shorts drawn over the preview.
 - **Phase 6:** SRT, VTT and a transcript with every export, and a transparent captions track for Premiere.
 
 ### Motion skills (asked for 2026-12-19)
 
-Nine skills from motion-skills and the captions skill are installed for his own Claude Code. In the app: graphics over a talking head timed to the
-words and away from the face, a lower thirds track with transparency (phases 4 and 6), a contact sheet check before every preview, and notes
-that point at a spot in the picture as well as a time (phase 4). His own rules come first.
+Nine skills from motion-skills and the captions skill are installed for his own Claude Code. Built into the app in phase 4: graphics over a talking head timed to the
+words and away from the face, name titles, a look-over where the AI sees one picture of every scene and leaves notes, and notes that point at a
+spot in the picture as well as a time. Name titles with transparency come with Export (phase 6). His own rules come first.
+
+### Animate and preview (built in phase 4)
+
+`engine/studio/film.py` writes `tracks/film.json` (and `film-vertical.json`): the spoken lines, every word with its time, the scenes per
+track, name titles, notes, approvals and the voice. Every change is a new version in `tracks/versions/`, and going back keeps the one he
+leaves. A faster voice, a trim or another take moves the graphics with the words. The preview plays the same drawing code and the same
+project as the export. Approval needs the flash check, which draws the whole video small and measures it.
 
 ### Quick setup on the home page (asked for 2026-12-18, after the full setup pieces work)
 
@@ -255,13 +262,13 @@ replace the reference clip, record more takes, clone again, test a sentence, dup
 Settings, Storage, and a button on each project. It lists with sizes: test projects, the test video and voice samples, working
 files, caches, unfinished renders, temporary files and logs. Tick, see the total, confirm; it goes to the Recycle Bin. Only what
 the app itself lists can be removed (`src-tauri/src/storage.rs`): never footage, finished videos, voices, looks, or anything else in
-the folder. The sample project of every phase is marked `"test": true`. From phase 4 it also offers versions he did not approve.
+the folder. The sample project of every phase is marked `"test": true`. Versions of the tracks are small text files and stay.
 
 ### Rules for every graphic
 
 - Every prompt that plans graphics also gets `engine/rules/motion.md`: one focal point, movement with a reason, no flashing over three
-  times a second, and no invented facts, quotes or logos. The Animate step shows the flashing and the facts warning. An automatic flash
-  check of the finished video comes with Animate (phase 4).
+  times a second, and no invented facts, quotes or logos. The Animate step shows the flashing and the facts warning. Every video is
+  measured for flashes before he can approve it, and the export is measured again (phase 6).
 
 - Nothing static.
 - The background follows the chosen look. Navy only for the look that asks for it.

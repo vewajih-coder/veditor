@@ -223,8 +223,8 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
         ))}
       </ul>
       <footer className="gate">
-        <p>{board.approved ? 'Next come the moving tracks. They arrive in phase 4.' : noted ? `${noted} scene${noted === 1 ? '' : 's'} with a note. Only ${noted === 1 ? 'that one is' : 'those are'} made again.` : 'Nothing is animated before you approve this.'}</p>
-        {board.approved ? <Button icon="pencil" onClick={() => change(board.scenes)}>Change it again</Button>
+        <p>{board.approved ? 'Next, watch it move.' : noted ? `${noted} scene${noted === 1 ? '' : 's'} with a note. Only ${noted === 1 ? 'that one is' : 'those are'} made again.` : 'Nothing is animated before you approve this.'}</p>
+        {board.approved ? <><Button look="quiet" icon="pencil" disabled={busy} onClick={() => change(board.scenes)}>Change it again</Button><Button look="main" onClick={() => go('animate')}>Animate and preview</Button></>
           : noted ? <Button look="main" disabled={busy || !ready} onClick={() => void story.run('redo', on)}>Change {noted === 1 ? 'it' : 'them'} with {name}</Button>
           : <Button look="main" disabled={busy} onClick={() => void approve()}>Approve all</Button>}
       </footer>

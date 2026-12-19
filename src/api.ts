@@ -276,6 +276,7 @@ export const call = {
   story: (path: string) => invoke<StoryData>('read_story', {path}),
   saveStory: (path: string, name: StoryFile, data: unknown) => invoke<void>('save_story', {path, name, data}),
   runStory: (path: string, step: StoryStep, cut: CutName | 'both', ask: Record<string, unknown>) => invoke<Job>('run_story', {path, step, cut, ask}),
+  restoreFilm: (path: string, cut: CutName, version: number) => invoke<void>('restore_film', {path, cut, version}),
   addMedia: (path: string, files: string[], takeAway: boolean, link: string, licence: string, scene: string) => invoke<{media: Media[]; kept: string[]}>('add_media', {path, files, takeAway, link, licence, scene}),
   mediaFolder: () => invoke<FoundMedia[]>('media_folder'),
   openLink: (url: string) => invoke<void>('open_link', {url}),

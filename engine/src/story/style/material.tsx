@@ -227,7 +227,7 @@ export const Card: React.FC<CardProps> = ({at = 0, on = false, i = 0, from = 'up
   }
   return (
     <div style={{...(style?.flex !== undefined ? {flex: style.flex, width: style.width, minWidth: style.minWidth, alignSelf: style.alignSelf} : {width: style?.width, maxWidth: style?.maxWidth}), display: 'flex', ...move}}>
-      <div style={{position: 'relative', padding: pad, flex: '1 1 auto', minWidth: 0, boxSizing: 'border-box', ...style, width: undefined, maxWidth: undefined, ...box, transform: [own, life].filter(Boolean).join(' ') || undefined}}>
+      <div style={{position: 'relative', padding: pad, minWidth: 0, boxSizing: 'border-box', ...style, flex: '1 1 auto', width: undefined, maxWidth: undefined, ...box, transform: [own, life].filter(Boolean).join(' ') || undefined}}>
         <div className="ve-loose" style={{display: 'contents'}}>{behind}{before}</div>
         <div style={{position: 'relative', display: style?.display ?? 'block', flexDirection: style?.flexDirection, alignItems: style?.alignItems, gap: style?.gap, alignContent: style?.alignContent, height: style?.display === 'grid' ? '100%' : undefined, gridTemplateColumns: style?.gridTemplateColumns, minWidth: 0}}>{children}</div>
       </div>

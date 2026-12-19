@@ -1,14 +1,14 @@
 {
   "note": "The README's feature table and roadmap are made from this file by scripts/readme.mjs on every commit. status: done, now or next.",
   "features": [
-    {"name": "The flow", "now": "Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene", "later": "Preview, notes at a timestamp, approval (phase 4)"},
+    {"name": "The flow", "now": "Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene, then a moving preview with notes at a moment and a spot, and every version kept", "later": ""},
     {"name": "Styles", "now": "48 animation styles with their own movement, and colours and fonts that fit any of them. Make your own by hand or by asking, with versions", "later": ""},
-    {"name": "Voices", "now": "6 built-in voices, and your own voice cloned from a short recording, in English. Notes, a test sentence, copy, save and load", "later": "Speed, pitch and trim (phase 4), Urdu"},
-    {"name": "Talking head", "now": "Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file", "later": "Graphics on top (phase 4)"},
+    {"name": "Voices", "now": "6 built-in voices, and your own voice cloned from a short recording, in English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow", "later": "Urdu"},
+    {"name": "Talking head", "now": "Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face", "later": ""},
     {"name": "Transcribe", "now": "Any video or audio file to a transcript with a time for every word, made on this PC", "later": ""},
-    {"name": "Subtitles", "now": "12 caption styles with a live sample, Urdu included", "later": "Proofreading, a transparent captions track, SRT and VTT with every export (phases 4 and 6)"},
+    {"name": "Subtitles", "now": "12 caption styles with a live sample, Urdu included. A proofreading page with your list of names", "later": "A transparent captions track, SRT and VTT with every export (phase 6)"},
     {"name": "AI provider", "now": "Claude Code or ChatGPT (Codex) with your own login, per project or per step, and one steps in for the other", "later": ""},
-    {"name": "Tracks", "now": "", "later": "Titles, lists, story graphics, images and subtitles as separate tracks, with 9:16 layouts centred in the safe zones (phases 4 and 5)"},
+    {"name": "Tracks", "now": "Animations, lists, titles, images, name titles, subtitles and voice, each shown and approved on its own. 9:16 layouts centred in the safe zones, with the buttons of TikTok, Reels and Shorts drawn over them", "later": "Animated image research (phase 5)"},
     {"name": "Export", "now": "16:9 video from the sample project", "later": "16:9 and 9:16, every version kept, an installer (phase 6)"},
     {"name": "Engines", "now": "For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet", "later": ""},
     {"name": "Clean-up", "now": "Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage", "later": ""}
@@ -17,8 +17,8 @@
     {"name": "App and foundations", "what": "window, projects, queue, system check, styles, voices, clean-up", "status": "done"},
     {"name": "Talking head", "what": "cuts, retakes, seamless audio and a Premiere file for camera footage", "status": "done"},
     {"name": "Topic to storyboard", "what": "research, script, storyboard, animation styles, AI provider, transcripts", "status": "done"},
-    {"name": "Tracks and preview", "what": "separate tracks, 9:16 layouts, live preview, notes and undo", "status": "now"},
-    {"name": "Images", "what": "animated image tracks", "status": "next"},
+    {"name": "Tracks and preview", "what": "separate tracks, 9:16 layouts, live preview, notes and undo", "status": "done"},
+    {"name": "Images", "what": "animated image tracks", "status": "now"},
     {"name": "Export", "what": "final files, installer and shortcut", "status": "next"}
   ]
 }

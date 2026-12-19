@@ -525,6 +525,11 @@ fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value
         "redo" => "Change scenes",
         "pictures" => "Draw the pictures",
         "suggest" => "Look for pictures and videos",
+        "film" => "Make the moving tracks",
+        "voice" => "Change the voice",
+        "revise" => "Change what you noted",
+        "look" => "Look the video over",
+        "flash" => "Check for flashing",
         _ => return Err("There is no such step.".into()),
     };
     if !["main", "vertical", "both"].contains(&cut.as_str()) {
@@ -536,6 +541,8 @@ fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value
         return Err("This project already has a task running. Wait for it, or cancel it.".into());
     }
     let recordings = matches!(step.as_str(), "research" | "check") && project.extra.get("sources").is_some_and(story::has_recordings)
+        // Speaking, cutting the recording and drawing every frame.
+        || ["film", "voice", "flash"].contains(&step.as_str())
         || step == "take" && ask["media"].as_str().is_some_and(|m| !m.is_empty());
     let mut spec = pipeline(&st.settings(), &format!("story-{step}"), &format!("{title}, {}", project.name), if recordings { Lane::Gpu } else { Lane::Light }, Some(path.clone()), &["story", &step, &path, &cut])?;
     if let Some(ai) = only_now {
@@ -544,6 +551,14 @@ fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value
     }
     story::ask(Path::new(&path), &ask)?;
     Ok(st.queue.add(spec))
+}
+
+#[tauri::command(async)]
+fn restore_film(st: State<App>, path: String, cut: String, version: u64) -> Res<()> {
+    if rewriting(&st, &path) {
+        return Err("A task is changing this right now. Wait for it, or cancel it.".into());
+    }
+    story::restore(Path::new(&path), &cut, version)
 }
 
 /// Copy pictures and videos into the project. With `take_away` the originals go to the Recycle Bin afterwards.
@@ -928,7 +943,7 @@ fn main() {
             save_transcript,
             recycle_transcript,
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, add_media, media_folder, open_link, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, open_link, fix, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

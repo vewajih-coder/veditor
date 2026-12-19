@@ -38,7 +38,7 @@ def inside(root: Path, src) -> str:
     return str(f) if f.is_relative_to(root.resolve()) and f.is_file() else ""
 
 
-def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out: Path, *, media_root: Path | None = None, span=(0.0, 1.0)) -> dict[str, dict[str, str]]:
+def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out: Path, *, media_root: Path | None = None, span=(0.0, 1.0), footage: dict | None = None) -> dict[str, dict[str, str]]:
     """Draw every scene that has no picture yet. Returns {scene id: {format: file name}}."""
     theme, palette = looks.saved(theme), looks.saved(palette or None)
     engine = engine_stamp()
@@ -53,7 +53,7 @@ def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out:
                 props["src"] = inside(media_root, props["src"])
             said = s.get("text", "")
             long = max(1.0, s["end"] - s["start"])
-            key = json.dumps([engine, theme, palette, subtitles, s["type"], props, file_stamp(props.get("src") or ""), said, round(long, 2), turn % 12], sort_keys=True)
+            key = json.dumps([engine, theme, palette, subtitles, s["type"], props, file_stamp(props.get("src") or ""), said, round(long, 2), turn % 12, *([footage, file_stamp(footage["src"]), s.get("show")] if footage else [])], sort_keys=True)
             for fmt in formats:
                 name = f"{s['id']}-{fmt.replace(':', 'x')}-{hashlib.sha256((key + fmt).encode()).hexdigest()[:12]}.jpg"
                 names.setdefault(s["id"], {})[fmt] = name
@@ -63,18 +63,23 @@ def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out:
                 urdu = looks.urdu_font() if URDU.search(json.dumps(props, ensure_ascii=False) + said) else None
                 words = spread(said, 0, long) if said and subtitles else []
                 project = render.stage_media({"mode": "story", "theme": json.loads(json.dumps(theme)), "palette": json.loads(json.dumps(palette)), "width": w, "height": h, "fps": FPS, "duration": long, "turn": turn % 12,
-                                              "subtitles": json.loads(json.dumps(subtitles)), "words": words, "urdu": str(urdu) if urdu else None,
-                                              "scenes": [{"id": s["id"], "start": 0, "end": long, "type": s["type"], "props": props}]}, public)
+                                              "subtitles": json.loads(json.dumps(subtitles)), "words": words, "urdu": str(urdu) if urdu else None, "footage": dict(footage) if footage else None,
+                                              "scenes": [{"id": s["id"], "start": 0, "end": long, "type": s["type"], "props": props, "show": s.get("show")}]}, public)
                 # Late enough that everything has come in, before the fade at the end.
                 todo.append({"composition": "Story", "props": project, "frame": round((long - 0.5) * FPS) if long > 1.6 else round(long * FPS * 0.7), "out": str((out / name).resolve()), "scale": 0.5})
         if todo:
             public.mkdir(parents=True, exist_ok=True)
-            listing = Path(tmp) / "stills.json"
-            listing.write_text(json.dumps(todo), encoding="utf-8")
-            job = {"stills": str(listing), "public": str(public), "span": list(span)}
-            if subprocess.run([os.environ.get("STUDIO_NODE") or "node", str(render.APP / "render.mjs"), json.dumps(job)], cwd=render.APP, check=False).returncode:
-                raise SystemExit("The pictures could not be drawn. The lines above say why.")
+            shoot(todo, public, Path(tmp), span)
     return names
+
+
+def shoot(todo: list[dict], public: Path, tmp: Path, span) -> None:
+    """Single frames: [{"composition", "props", "frame", "out", "scale"}]."""
+    listing = tmp / "stills.json"
+    listing.write_text(json.dumps(todo), encoding="utf-8")
+    job = {"stills": str(listing), "public": str(public), "span": list(span)}
+    if subprocess.run([os.environ.get("STUDIO_NODE") or "node", str(render.APP / "render.mjs"), json.dumps(job)], cwd=render.APP, check=False).returncode:
+        raise SystemExit("The pictures could not be drawn. The lines above say why.")
 
 
 def spread(text: str, start: float, end: float) -> list[dict]:

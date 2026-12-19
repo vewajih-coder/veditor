@@ -2,7 +2,9 @@
 import type {SubtitleStyle} from '../look';
 import type {Theme} from '../theme';
 
-export type SceneItem = {id?: string; start: number; end: number; type: string; props: Record<string, any>};
+export type SceneItem = {id?: string; start: number; end: number; type: string; props: Record<string, any>; /** Over his footage: on a card beside him, or covering him. */ show?: 'full' | 'beside' | null; track?: string};
+/** A name title over the picture. */
+export type NameTitle = {id: string; start: number; end: number; name: string; role?: string};
 export type Word = {word: string; start: number; end: number};
 export type StoryProject = {
   mode: 'story';
@@ -17,10 +19,15 @@ export type StoryProject = {
   scenes: SceneItem[];
   /** Which scene of the whole video the first one is, for a picture of a single scene. */
   turn?: number;
-  /** Null: no subtitles. Left out: the look's own. */
-  subtitles?: SubtitleStyle | null;
+  /** Null: no subtitles. Left out: the look's own, if it has any. 'default': the look's own, or ones made from its font and colours. */
+  subtitles?: SubtitleStyle | 'default' | null;
   words?: Word[];
-  voice?: string;
+  voice?: string | null;
+  names?: NameTitle[];
+  /** Only these tracks: t1, t2, t3, t4b, names, captions. Left out: all of them. */
+  only?: string[] | null;
+  /** His own recording under the graphics, and where he is in it. A picture stands in for it on the storyboard. */
+  footage?: {src: string; face?: 'left' | 'centre' | 'right'} | null;
   /** The file of the Urdu font, when there is Urdu on screen. */
   urdu?: string | null;
 };

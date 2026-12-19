@@ -26,7 +26,12 @@ const BoxCtx = createContext<Box>({x: 0, y: 0, w: 1920, h: 1080});
 export const BoxProvider = BoxCtx.Provider;
 export const useBox = () => useContext(BoxCtx);
 
+/** A card that is laid out as a small frame of its own. */
+const ShapeCtx = createContext<{W: number; H: number; tall: boolean} | null>(null);
+export const ShapeProvider = ShapeCtx.Provider;
+
 export const useShape = () => {
   const {width, height} = useVideoConfig();
-  return {W: width, H: height, tall: height > width};
+  const own = useContext(ShapeCtx);
+  return own ?? {W: width, H: height, tall: height > width};
 };

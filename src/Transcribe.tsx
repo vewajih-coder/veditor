@@ -12,7 +12,7 @@ const LANGUAGES = {Auto: '', English: 'en', Urdu: 'ur'} as const;
 const UNSURE = 0.5;
 type W = Transcript['words'][number];
 
-const TextLine = memo<{words: W[]; set: (words: W[]) => void; play?: (t: number) => void}>(({words, set, play}) => {
+export const TextLine = memo<{words: W[]; set: (words: W[]) => void; play?: (t: number) => void}>(({words, set, play}) => {
   const [text, setText] = useState<string>();
   const doubt = words.some((w) => (w.p ?? 1) < UNSURE);
   const keep = () => {
