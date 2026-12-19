@@ -122,7 +122,8 @@ fn get_settings(st: State<App>) -> Found {
 }
 
 #[tauri::command(async)]
-fn save_settings(st: State<App>, settings: Settings) -> Res<Found> {
+fn save_settings(app: AppHandle, st: State<App>, settings: Settings) -> Res<Found> {
+    allow(&app, Path::new(&settings.output_dir));
     let s = st.change(|s| {
         // The window and the opened projects are the app's to remember, and the projects folder has its own command.
         *s = Settings { window: s.window.clone(), projects_dir: s.projects_dir.clone(), other_projects: s.other_projects.clone(), last_project: s.last_project.clone(), ..settings }
@@ -265,6 +266,7 @@ fn pipeline(s: &Settings, kind: &str, title: &str, lane: Lane, project: Option<S
     env.push(("STUDIO_CACHE".into(), s.own()?.join("cache").to_string_lossy().into_owned()));
     env.push(("STUDIO_ENGINES".into(), engines::root(s).to_string_lossy().into_owned()));
     env.push(("STUDIO_LOOKS".into(), s.looks()?.to_string_lossy().into_owned()));
+    env.push(("STUDIO_OUTPUT".into(), s.output_dir.clone()));
     env.push(("STUDIO_VOICES".into(), s.voices()?.to_string_lossy().into_owned()));
     if !s.models_dir.is_empty() {
         env.push(("HF_HOME".into(), s.models_dir.clone()));
@@ -531,6 +533,7 @@ fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value
         "revise" => "Change what you noted",
         "look" => "Look the video over",
         "flash" => "Check for flashing",
+        "export" => "Export",
         _ => return Err("There is no such step.".into()),
     };
     if !["main", "vertical", "both"].contains(&cut.as_str()) {
@@ -543,7 +546,7 @@ fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value
     }
     let recordings = matches!(step.as_str(), "research" | "check") && project.extra.get("sources").is_some_and(story::has_recordings)
         // Speaking, cutting the recording and drawing every frame.
-        || ["film", "voice", "flash"].contains(&step.as_str())
+        || ["film", "voice", "flash", "export"].contains(&step.as_str())
         || step == "take" && ask["media"].as_str().is_some_and(|m| !m.is_empty());
     let mut spec = pipeline(&st.settings(), &format!("story-{step}"), &format!("{title}, {}", project.name), if recordings { Lane::Gpu } else { Lane::Light }, Some(path.clone()), &["story", &step, &path, &cut])?;
     if let Some(ai) = only_now {
@@ -890,6 +893,7 @@ fn main() {
                 let _ = handle.run_on_main_thread(move || tray(&h));
             });
             allow(app.handle(), Path::new(&first.projects_dir));
+            allow(app.handle(), Path::new(&first.output_dir));
             // A render that was stopped halfway leaves its temporary files. Nothing is running yet, so they can go.
             if let Ok(own) = first.own() {
                 std::thread::spawn(move || std::fs::remove_dir_all(own.join("temp")));

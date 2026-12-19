@@ -24,8 +24,10 @@ export type StoryProject = {
   words?: Word[];
   voice?: string | null;
   names?: NameTitle[];
-  /** Only these tracks: t1, t2, t3, t4b, names, captions. Left out: all of them. */
+  /** Only these tracks: t1, t2, t3, t4b, names, captions. 'base': what is under them. Left out: all of them. */
   only?: string[] | null;
+  /** Nothing behind the graphics, for a track that goes over something else. */
+  clear?: boolean;
   /** His own recording under the graphics, and where he is in it. A picture stands in for it on the storyboard. */
   footage?: {src: string; face?: 'left' | 'centre' | 'right'} | null;
   /** The file of the Urdu font, when there is Urdu on screen. */

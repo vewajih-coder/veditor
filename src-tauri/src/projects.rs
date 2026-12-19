@@ -44,6 +44,7 @@ pub struct Entry {
     pub project: Project,
     pub thumb: Option<String>,
     pub video: Option<String>,
+    pub vertical: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
@@ -166,7 +167,7 @@ pub fn read(dir: &Path) -> Result<Entry, String> {
         return Err(format!("{} is not a VEditor project.", dir.display()));
     }
     let have = |rel: &str| Some(dir.join(rel)).filter(|p| p.is_file()).map(|p| p.to_string_lossy().into_owned());
-    Ok(Entry { path: dir.to_string_lossy().into_owned(), project, thumb: have("thumb.jpg"), video: have("renders/video.mp4").or_else(|| have("renders/talking-head.mp4")) })
+    Ok(Entry { path: dir.to_string_lossy().into_owned(), project, thumb: have("thumb.jpg"), video: crate::story::finished(dir, "16:9").or_else(|| have("renders/video.mp4")).or_else(|| have("renders/talking-head.mp4")), vertical: crate::story::finished(dir, "9:16") })
 }
 
 /// Everything the Talking head page shows. Files that are not there yet, or can not be read, are null.

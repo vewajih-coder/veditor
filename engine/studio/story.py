@@ -732,7 +732,7 @@ def run(project: Path, name: str, cut: str) -> None:
 
         return suggest.run(project, cut)
     if name not in STEPS:
-        from . import film
+        from . import export, film
 
-        return film.STEPS[name](project, cut, ask)
+        return (film.STEPS | export.STEPS)[name](project, cut, ask)
     STEPS[name](project, cut, ask)

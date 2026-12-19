@@ -262,13 +262,23 @@ def clock(t: float, comma: str) -> str:
 def files(folder: Path) -> None:
     """The same words as .srt, .vtt and .txt, beside transcript.json. Written again after he corrects a word."""
     t = read(folder / "transcript.json")
-    name = re.sub(r'[<>:"/\\|?*]', "", t["name"]).strip(" .")[:80] or "transcript"
-    blocks = [ln["words"][i:i + 7] for ln in lines_of(t["words"]) for i in range(0, len(ln["words"]), 7)]
-    for suffix, groups in (("", blocks), (".words", [[w] for w in t["words"]])):
+    written(folder, re.sub(r'[<>:"/\\|?*]', "", t["name"]).strip(" .")[:80] or "transcript", t["words"])
+
+
+def even(line: list[dict], most: int = 7) -> list[list[dict]]:
+    """A sentence in pieces of about the same length, so no word stands alone at the end."""
+    n = -(-len(line) // most)
+    return [line[len(line) * i // n:len(line) * (i + 1) // n] for i in range(n)]
+
+
+def written(folder: Path, name: str, said: list[dict]) -> list[str]:
+    blocks = [b for ln in lines_of(said) for b in even(ln["words"])]
+    for suffix, groups in (("", blocks), (".words", [[w] for w in said])):
         cue = lambda g, comma: f"{clock(g[0]['start'], comma)} --> {clock(g[-1]['end'], comma)}\n{' '.join(w['word'] for w in g)}\n"  # noqa: E731
         (folder / f"{name}{suffix}.srt").write_text("\n".join(f"{i + 1}\n{cue(g, ',')}" for i, g in enumerate(groups)), encoding="utf-8")
         (folder / f"{name}{suffix}.vtt").write_text("WEBVTT\n\n" + "\n".join(cue(g, ".") for g in groups), encoding="utf-8")
-    (folder / f"{name}.txt").write_text("\n".join(f"[{clock(ln['start'], '.')}] {ln['text']}" for ln in lines_of(t["words"])) + "\n", encoding="utf-8")
+    (folder / f"{name}.txt").write_text("\n".join(f"[{clock(ln['start'], '.')}] {ln['text']}" for ln in lines_of(said)) + "\n", encoding="utf-8")
+    return [f"{name}{x}" for x in (".srt", ".vtt", ".words.srt", ".words.vtt", ".txt")]
 
 
 def transcribe_page(request: Path) -> None:

@@ -6,11 +6,11 @@
     {"name": "Voices", "now": "6 built-in voices, and your own voice cloned from a short recording, in English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow", "later": "Urdu"},
     {"name": "Talking head", "now": "Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face", "later": ""},
     {"name": "Transcribe", "now": "Any video or audio file to a transcript with a time for every word, made on this PC", "later": ""},
-    {"name": "Subtitles", "now": "12 caption styles with a live sample, Urdu included. A proofreading page with your list of names", "later": "A transparent captions track, SRT and VTT with every export (phase 6)"},
+    {"name": "Subtitles", "now": "12 caption styles with a live sample, Urdu included. A proofreading page with your list of names. SRT, VTT and a transcript with every export, and a transparent track", "later": ""},
     {"name": "AI provider", "now": "Claude Code or ChatGPT (Codex) with your own login, per project or per step, and one steps in for the other", "later": ""},
     {"name": "Tracks", "now": "Animations, lists, titles, images, name titles, subtitles and voice, each shown and approved on its own. 9:16 layouts centred in the safe zones, with the buttons of TikTok, Reels and Shorts drawn over them", "later": ""},
     {"name": "Images", "now": "Photos and clips with a camera that moves to what matters and marks it, several sharing the frame, before and after, and web pages that scroll to the words that prove a fact. Free ones are suggested as links, and small ones are pointed out", "later": ""},
-    {"name": "Export", "now": "16:9 video from the sample project", "later": "16:9 and 9:16, every version kept, an installer (phase 6)"},
+    {"name": "Export", "now": "Any approved version in 16:9 and 9:16, in a folder of its own that is never replaced. Single tracks with a transparent background (ProRes 4444 or WebM), a Premiere timeline with every track on its own layer, and the credits. Measured again for fast flashing", "later": ""},
     {"name": "Engines", "now": "For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet", "later": ""},
     {"name": "Clean-up", "now": "Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage", "later": ""}
   ],
@@ -20,6 +20,7 @@
     {"name": "Topic to storyboard", "what": "research, script, storyboard, animation styles, AI provider, transcripts", "status": "done"},
     {"name": "Tracks and preview", "what": "separate tracks, 9:16 layouts, live preview, notes and undo", "status": "done"},
     {"name": "Images", "what": "moving pictures, several in a scene, before and after, web pages", "status": "done"},
-    {"name": "Export", "what": "final files, installer and shortcut", "status": "now"}
+    {"name": "Export", "what": "final files, installer and shortcut", "status": "done"},
+    {"name": "Styles that do their own thing", "what": "graphics and a preview of its own for every style, then more styles", "status": "now"}
   ]
 }

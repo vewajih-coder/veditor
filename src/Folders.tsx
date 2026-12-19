@@ -71,7 +71,7 @@ export const FolderRows: React.FC = () => {
           <Button look="quiet" onClick={() => void attempt(() => call.reveal(s.projectsDir))}>Show</Button>
           <Button aria-label="Change Projects folder" disabled={busy} onClick={() => void start()}>Change</Button>
         </Row>
-        {row('Exports folder', 'outputDir', 'Inside each project, in its renders folder', 'Where finished videos go. Used from phase 6.')}
+        {row('Exports folder', 'outputDir', 'Inside each project, in its renders folder', 'Where finished videos go. Each project gets a folder of its own there.')}
       </Panel>
       <Panel title="Where to choose from" about="VEditor only reads these two.">
         {row('Fonts folder', 'fontsDir', found.fonts, 'Opens first when you choose fonts for a look. Used from phase 3.')}

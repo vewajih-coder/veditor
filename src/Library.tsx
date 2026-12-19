@@ -190,7 +190,7 @@ export const Media: React.FC = () => {
   const {openProject, attempt} = useApp();
   const [list] = useProjects();
   const [on, setOn] = useState<string>();
-  const done = list?.filter((e) => e.video) ?? [];
+  const done = list?.filter((e) => e.video || e.vertical) ?? [];
   const shown = done.find((e) => e.path === on) ?? done[0];
   return (
     <div className="page full">
@@ -198,11 +198,11 @@ export const Media: React.FC = () => {
       {list && !shown && <div className="empty"><p>Finished videos from all your projects show up here.</p></div>}
       {shown && (
         <MasterDetail label="Finished videos" items={done.map((e) => ({id: e.path, title: e.project.name, sub: ago(e.project.modified), image: e.thumb ? fileUrl(e.thumb, e.project.modified) : lookImage(e.project.look)}))} on={shown.path} choose={setOn}>
-          <video key={shown.path} className="player" controls src={fileUrl(shown.video!, shown.project.modified)} />
+          <video key={shown.path} className={`player ${shown.video ? '' : 'tall'}`} controls src={fileUrl((shown.video ?? shown.vertical)!, shown.project.modified)} />
           <h2>{shown.project.name}</h2>
           <div className="toolbar">
             <Button onClick={() => void openProject(shown.path)}>Open project</Button>
-            <Button look="quiet" icon="folder" onClick={() => void attempt(() => call.reveal(shown.video!))}>Show the file</Button>
+            <Button look="quiet" icon="folder" onClick={() => void attempt(() => call.reveal((shown.video ?? shown.vertical)!))}>Show the file</Button>
           </div>
         </MasterDetail>
       )}

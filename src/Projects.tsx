@@ -14,7 +14,7 @@ const Detail: React.FC<{e: Entry; remove: () => void; clean: () => void}> = ({e,
   const [watching, setWatching] = useState(false);
   const job = [...jobs].reverse().find((j) => j.project === e.path);
   const live = job?.status === 'running' || job?.status === 'queued';
-  const video = shape === '16:9' ? e.video : null; // vertical renders come with Export
+  const video = shape === '16:9' ? e.video : e.vertical;
   const [log, setLog] = useState('');
   useEffect(() => {
     if (job) void attempt(() => call.log(job.id)).then((t) => setLog(t ?? ''));
@@ -37,9 +37,9 @@ const Detail: React.FC<{e: Entry; remove: () => void; clean: () => void}> = ({e,
           <Button look="quiet" icon="trash" onClick={remove}>Remove</Button>
         </div>
       </DetailHero>
-      {watching && video && <video className="player" controls autoPlay src={fileUrl(video, job?.finished ?? p.modified)} />}
+      {watching && video && <video className={`player ${shape === '9:16' ? 'tall' : ''}`} controls autoPlay src={fileUrl(video, job?.finished ?? p.modified)} />}
       <section className="notes">
-        {!video && !live && <Note>Nothing renders until you approve the storyboard and the preview.</Note>}
+        {!video && !live && <Note>No finished video in {shape} yet. Open the project and go to Export.</Note>}
         {job?.status === 'failed' && <Note icon="warn">{job.error}</Note>}
       </section>
       {job && (
@@ -82,7 +82,7 @@ export const Projects: React.FC = () => {
       {shown && (
         <MasterDetail
           label="Projects"
-          items={list!.map((e) => ({id: e.path, title: e.project.name, sub: `${modeOf(e.project.mode).label}, ${e.project.formats.join(' and ')}`, image: picture(e), badge: e.video ? 'check' : 'pencil'}))}
+          items={list!.map((e) => ({id: e.path, title: e.project.name, sub: `${modeOf(e.project.mode).label}, ${e.project.formats.join(' and ')}`, image: picture(e), badge: e.video || e.vertical ? 'check' : 'pencil'}))}
           on={shown.path}
           choose={setOn}
         >

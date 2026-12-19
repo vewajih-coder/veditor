@@ -90,7 +90,7 @@ export type Project = {
   modified: number;
 };
 
-export type Entry = {path: string; project: Project; thumb: string | null; video: string | null};
+export type Entry = {path: string; project: Project; thumb: string | null; /** The newest finished one in 16:9, and in 9:16. */ video: string | null; vertical: string | null};
 
 export type Job = {
   id: number;

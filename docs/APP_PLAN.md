@@ -73,6 +73,21 @@ Nothing heavy runs, and nothing renders, until the stage before it is approved.
 8. **Export.** Full video, any single track, SRT, Premiere pack (all tracks + an FCP7 XML, each track on its own
    layer). Per track: look background or transparent ProRes 4444. 16:9, 9:16 or both. Render queue, tray notification.
 
+### Export (built in phase 6)
+- **Only approved versions.** The newest one is chosen, and any earlier approved one can be. Every export gets a folder of its own,
+  `renders/<name>, version N`, and nothing is written over. With an exports folder in Settings it goes there instead.
+- **What comes out:** the whole video (16:9 by quality, 9:16 at 8 Mbps), with or without the subtitles in the picture; any single track as
+  ProRes 4444 or WebM with a transparent background, or as an MP4 on the style's background; a Premiere pack; and always SRT, VTT, the same
+  word by word, a transcript, and Credits.txt with pictures whose makers must be named first.
+- **Premiere pack.** One FCP7 XML per shape. The background or the recording at the bottom, then Images, Animations, Lists, Titles, Name
+  titles and Subtitles, each on its own track and every graphic its own clip at its place, with the sound under it. Scene changes that cover
+  the whole picture are only in the whole video.
+- **Checked before it counts as done:** the number of frames of every file, that transparent files really are, and fast flashing in the
+  finished video. A stopped or failed export leaves nothing behind.
+- **Installer.** `Install VEditor.cmd` puts shortcuts in the Start menu and on the desktop; `scripts/install.ps1 -Remove` takes them away. The app stays
+  beside its engine, so a new build is used at once. A single setup file for another PC is not made: the engine, Python and the models
+  are too large to pack, and this is a tool for one laptop.
+
 ### Styles, colours and fonts (asked for 2026-12-19, built in phase 3; replaces "looks" below)
 
 His words: the first looks "are just changing the colors". So a **style** is now a way of animating, and colours and fonts are separate.

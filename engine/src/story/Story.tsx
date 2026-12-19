@@ -31,7 +31,7 @@ const turned = (t: Theme, n: number): Theme => {
 const MEASURE = '.ve-fitting, .ve-fitting * {transform: none !important} .ve-fitting .ve-loose {display: none !important}';
 
 /** Draws nothing until the look's fonts are here, because text is measured to fit its box. */
-export const Stage: React.FC<{theme: Theme; subtitles?: SubtitleStyle | null; urdu?: string | null; starts?: number[]; turn?: number; footage?: StoryProject['footage']; children: React.ReactNode}> = ({theme: chosen, subtitles, urdu, starts, turn, footage, children}) => {
+export const Stage: React.FC<{theme: Theme; subtitles?: SubtitleStyle | null; urdu?: string | null; starts?: number[]; turn?: number; footage?: StoryProject['footage']; clear?: boolean; children: React.ReactNode}> = ({theme: chosen, subtitles, urdu, starts, turn, footage, clear, children}) => {
   const theme = useMemo(() => seen(chosen), [chosen]);
   const [ready, setReady] = useState(false);
   const [handle] = useState(() => delayRender('Loading the fonts'));
@@ -49,12 +49,12 @@ export const Stage: React.FC<{theme: Theme; subtitles?: SubtitleStyle | null; ur
   }, [ready]);
   return (
     <ThemeProvider theme={theme}>
-      <AbsoluteFill style={{background: theme.colors.background, overflow: 'hidden'}}>
+      <AbsoluteFill style={{background: clear ? undefined : theme.colors.background, overflow: 'hidden'}}>
         <style>{MEASURE}</style>
         <Pens />
-        {footage ? <Footage {...footage} /> : <Background starts={starts} turn={turn} />}
+        {clear ? null : footage ? <Footage {...footage} /> : <Background starts={starts} turn={turn} />}
         {ready && <BoxProvider value={sceneBox(width, height, subtitles)}>{children}</BoxProvider>}
-        {!footage && <Finish />}
+        {!footage && !clear && <Finish />}
       </AbsoluteFill>
     </ThemeProvider>
   );
@@ -65,7 +65,14 @@ const later = (x: any, by: number): any => (Array.isArray(x) ? x.map((y) => late
 /** They have their own camera, and fill the frame. */
 const PICTURES = new Set(['image', 'gallery', 'wipe', 'page']);
 
-export const Scene: React.FC<{type: string; props: Record<string, any>; dur: number; turn?: number; first?: boolean; last?: boolean}> = ({type, props, dur, turn = 0, first = true, last = true}) => {
+/** Calms a busy background while a graphic is on it. */
+const Veil: React.FC<{type: string; dur: number}> = ({type, dur}) => {
+  const frame = useCurrentFrame(), t = useTheme();
+  if (!BUSY.has((t.parts ?? cleanParts).backdrop) || type === 'title' || PICTURES.has(type)) return null;
+  return <AbsoluteFill style={{background: `color-mix(in srgb, ${t.colors.background} 66%, transparent)`, opacity: Math.max(0, Math.min(1, frame / 8, (dur - frame) / 5))}} />;
+};
+
+export const Scene: React.FC<{type: string; props: Record<string, any>; dur: number; turn?: number; first?: boolean; last?: boolean; veil?: boolean}> = ({type, props, dur, turn = 0, first = true, last = true, veil = true}) => {
   const frame = useCurrentFrame();
   const t = useTheme();
   const {change, backdrop, cast} = t.parts ?? cleanParts;
@@ -85,7 +92,7 @@ export const Scene: React.FC<{type: string; props: Record<string, any>; dur: num
   const inside = <AbsoluteFill style={{transform: `scale(${push})`}}>{wait ? <Sequence from={wait} layout="none"><Drawn p={p} dur={dur - wait} /></Sequence> : <Drawn p={p} dur={dur} />}</AbsoluteFill>;
   return (
     <ThemeProvider theme={theme}>
-      {BUSY.has(backdrop) && type !== 'title' && !PICTURES.has(type) && <AbsoluteFill style={{background: `color-mix(in srgb, ${t.colors.background} 66%, transparent)`, opacity: Math.min(1, frame / 8, (dur - frame) / 5)}} />}
+      {veil && <Veil type={type} dur={dur} />}
       <AbsoluteFill style={sceneMove(change, frame, dur, first)}>
         {theme.colors.background !== t.colors.background && <AbsoluteFill style={{background: theme.colors.background}} />}
         {cast === 'person' || cast === 'robot' || cast === 'stick' ? <WithCast type={type}>{inside}</WithCast> : inside}
@@ -109,18 +116,20 @@ export const Story: React.FC<StoryProject> = (p) => {
   const subtitles = useMemo(() => (p.subtitles === 'default' ? theme.subtitles ?? defaultSubtitles(theme) : p.subtitles === undefined ? theme.subtitles ?? null : p.subtitles), [p.subtitles, theme]);
   const starts = p.scenes.map((s) => Math.round(s.start * fps));
   return (
-    <Stage theme={theme} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn} footage={p.footage}>
+    <Stage theme={theme} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn} footage={p.footage} clear={p.clear}>
       {p.scenes.map((s, i) => {
-        if (!on(s.track)) return null;
         const from = Math.round(s.start * fps);
         const dur = Math.max(1, Math.round(s.end * fps) - from);
+        // On its own, what is under the graphics keeps its calm spots, so the graphics can be laid over it again.
+        if (p.only?.includes('base') && !p.footage) return <Sequence key={s.id ?? i} from={from} durationInFrames={dur}><Veil type={s.type} dur={dur} /></Sequence>;
+        if (!on(s.track)) return null;
         const turn = (p.turn ?? 0) + i;
         // Over footage every graphic comes and goes by itself, so nothing slides in from a scene that is not there.
-        const alone = !!p.footage;
-        const scene = <Scene type={s.type} props={s.props} dur={dur} turn={turn} first={alone || i === 0} last={alone || i === p.scenes.length - 1} />;
+        const alone = !!p.footage || !!p.clear;
+        const scene = <Scene type={s.type} props={s.props} dur={dur} turn={turn} first={alone || i === 0} last={alone || i === p.scenes.length - 1} veil={!p.clear || !!p.footage} />;
         return (
           <Sequence key={s.id ?? i} from={from} durationInFrames={dur} name={s.id ?? s.type}>
-            {!alone ? scene : s.show === 'beside' ? <BesideCard face={p.footage!.face} dur={dur}>{scene}</BesideCard> : <Covering dur={dur} turn={turn}>{scene}</Covering>}
+            {!p.footage ? scene : s.show === 'beside' ? <BesideCard face={p.footage.face} dur={dur}>{scene}</BesideCard> : <Covering dur={dur} turn={turn}>{scene}</Covering>}
           </Sequence>
         );
       })}

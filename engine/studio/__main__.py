@@ -324,7 +324,7 @@ def main():
     hd.add_argument("file", nargs="?")
     hd.set_defaults(fn=cmd_head)
     st = sub.add_parser("story", help="one step of the app's Research, Script and Storyboard pages")
-    st.add_argument("step", choices=["take", "research", "dig", "script", "section", "check", "board", "redo", "pictures", "suggest", "page", "film", "voice", "revise", "look", "flash"])
+    st.add_argument("step", choices=["take", "research", "dig", "script", "section", "check", "board", "redo", "pictures", "suggest", "page", "film", "voice", "revise", "look", "flash", "export"])
     st.add_argument("project")
     st.add_argument("cut", choices=["main", "vertical", "both"], nargs="?", default="main")
     st.set_defaults(fn=lambda a: __import__("studio.story", fromlist=["run"]).run(Path(a.project), a.step, a.cut))

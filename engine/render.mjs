@@ -1,5 +1,6 @@
 // Renders one composition and reports progress to the app as "@@{json}" lines.
 // node render.mjs '{"composition","props","public","out","scale","concurrency","videoBitrate","span":[a,b],"thumb"}'
+// node render.mjs '{"videos","public","span"}'   videos: a json file, [{"composition","props","out","range":[a,b],"alpha":"prores"|"webm"|null,"videoBitrate"}]
 // node render.mjs '{"stills","public","span"}'   stills: a json file, [{"composition","props":{},"frame","out","scale"}]
 import {createHash} from 'node:crypto';
 import {copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync} from 'node:fs';
@@ -48,6 +49,13 @@ async function prepared(cache) {
   return dir;
 }
 
+const CODEC = {
+  // Both keep what is transparent, so they need frames that do too.
+  prores: {codec: 'prores', proResProfile: '4444', pixelFormat: 'yuva444p10le', imageFormat: 'png'},
+  webm: {codec: 'vp9', pixelFormat: 'yuva420p', imageFormat: 'png', crf: 18},
+  none: {codec: 'h264', pixelFormat: 'yuv420p', imageFormat: 'jpeg', jpegQuality: 95},
+};
+
 const outDir = mkdtempSync(path.join(tmpdir(), 'veditor-bundle-'));
 // Write beside the final file and rename at the end, so a cancelled render never leaves a broken video behind.
 let browser;
@@ -65,6 +73,7 @@ try {
   }
   const puppeteerInstance = (browser = await opening);
   if (job.stills) await pictures(JSON.parse(readFileSync(job.stills, 'utf8')), serveUrl, puppeteerInstance);
+  else if (job.videos) await videos(JSON.parse(readFileSync(job.videos, 'utf8')), serveUrl, puppeteerInstance);
   else await video(serveUrl, puppeteerInstance);
   say(1, 'Done');
 } finally {
@@ -88,6 +97,31 @@ async function pictures(list, serveUrl, puppeteerInstance) {
     }
   };
   await Promise.all([one(), one(), one()]);
+}
+
+/** The files of one export, one after the other: each one already uses the whole processor. */
+async function videos(list, serveUrl, puppeteerInstance) {
+  const long = list.map((v) => v.range[1] - v.range[0] + 1), all = long.reduce((x, y) => x + y, 0);
+  let before = 0;
+  for (const [i, v] of list.entries()) {
+    const inputProps = JSON.parse(readFileSync(v.props, 'utf8'));
+    const composition = await selectComposition({serveUrl, id: v.composition, inputProps, puppeteerInstance});
+    mkdirSync(path.dirname(v.out), {recursive: true});
+    let last = -1;
+    await renderMedia({
+      serveUrl, puppeteerInstance, composition, inputProps, outputLocation: v.out, overwrite: true, frameRange: v.range, colorSpace: 'bt709',
+      ...CODEC[v.alpha ?? 'none'],
+      muted: !inputProps.voice && (!!v.alpha || !inputProps.footage || !!inputProps.only?.includes('base')),
+      ...(v.alpha ? {} : {audioBitrate: '320k', ...(v.videoBitrate ? {videoBitrate: v.videoBitrate} : {crf: 16})}),
+      onProgress: ({progress, renderedFrames}) => {
+        const pct = Math.floor(progress * 100);
+        if (pct === last) return;
+        last = pct;
+        say(0.05 + (0.95 * (before + long[i] * progress)) / all, `${list.length > 1 ? `File ${i + 1} of ${list.length}: ` : ''}frame ${renderedFrames} of ${long[i]}`);
+      },
+    });
+    before += long[i];
+  }
 }
 
 async function video(serveUrl, puppeteerInstance) {

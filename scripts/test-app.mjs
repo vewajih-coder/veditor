@@ -449,6 +449,23 @@ try {
   await a.click('Go to export');
   await until('the export page', async () => (await a.js(`document.querySelector('main h1').innerText`)) === 'Export');
   assert.ok(['t3', 't4b', 't5', 'names', 'captions'].every((t) => tracksOf().approved[t]), JSON.stringify(tracksOf().approved));
+  // The whole video, the titles on their own with a transparent background, and a Premiere timeline.
+  await a.js(`document.querySelector('[role=switch][aria-label="Premiere timeline"]').click()`);
+  await a.click('Titles');
+  await a.shot('5s-export');
+  await a.js(`document.querySelector('.gate .btn.main').click()`);
+  const exportsOf = () => { try { return JSON.parse(readFileSync(path.join(plain, 'renders', 'exports.json'), 'utf8')); } catch { return []; } };
+  await until('the export', async () => {
+    const j = (await a.invoke('list_jobs')).findLast((x) => x.kind === 'story-export');
+    if (j?.status === 'failed') throw new Error(j.error);
+    return exportsOf().length === 1;
+  }, 900);
+  await until('the page to be free', () => a.js(`!document.querySelector('.gate .btn.main').disabled`), 60);
+  const made = exportsOf()[0];
+  for (const what of ['video', 't3', 'premiere', 'words']) assert.ok(made.files.some((f) => f.what === what && existsSync(path.join(made.folder, f.file))), what);
+  assert.deepEqual(made.flashes, []);
+  await until('the finished video', () => a.js(`(() => { const v = document.querySelector('.export video'); return v?.readyState >= 1 && Math.abs(v.duration - ${tracksOf().duration}) < 0.2; })()`));
+  await a.shot('5t-exported');
   await a.invoke('save_settings', {settings: {...now}});
   // Research, with facts written here: ticking one off takes the approval back.
   await a.click('New video');

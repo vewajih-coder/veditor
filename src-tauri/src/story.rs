@@ -37,6 +37,7 @@ pub fn read(dir: &Path) -> Result<Value, String> {
         "head": json_file(dir.join("tracks/head.json")),
         "media": media(dir),
         "versions": {"main": versions(dir, "main"), "vertical": versions(dir, "vertical")},
+        "exports": exports(dir),
         "smallFootage": dir.join(".cache/film/footage.mp4").is_file(),
     });
     for (name, rel, _) in FILES {
@@ -69,9 +70,37 @@ fn film_files(dir: &Path, cut: &str) -> Result<(PathBuf, PathBuf), String> {
 fn versions(dir: &Path, cut: &str) -> Value {
     let Ok((_, keep)) = film_files(dir, cut) else { return json!([]) };
     let mut list: Vec<Value> = fs::read_dir(keep).into_iter().flatten().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "json")).map(|e| json_file(e.path()))
-        .filter(|f| f["version"].is_u64()).map(|f| json!({"version": f["version"], "parent": f["parent"], "made": f["made"], "why": f["why"]})).collect();
+        .filter(|f| f["version"].is_u64()).map(|f| {
+            let approved: Vec<&String> = f["approved"].as_object().into_iter().flatten().map(|(k, _)| k).collect();
+            let mut tracks: Vec<&str> = f["scenes"].as_array().into_iter().flatten().filter_map(|s| s["track"].as_str()).collect();
+            tracks.extend([("names", "names"), ("captions", "words")].iter().filter(|(_, k)| f[*k].as_array().is_some_and(|a| !a.is_empty())).map(|(t, _)| *t));
+            tracks.extend(f["voice"].is_object().then_some("t5"));
+            json!({"version": f["version"], "parent": f["parent"], "made": f["made"], "why": f["why"], "approved": approved, "tracks": tracks})
+        }).collect();
     list.sort_by_key(|f| std::cmp::Reverse(f["version"].as_u64()));
     list.into()
+}
+
+/// Every export whose folder is still there, newest first. Written by studio/export.py.
+pub fn exports(dir: &Path) -> Vec<Value> {
+    let Value::Array(list) = json_file(dir.join("renders/exports.json")) else { return vec![] };
+    let mut out: Vec<Value> = list.into_iter().filter_map(|mut e| {
+        let was = PathBuf::from(e["folder"].as_str()?);
+        // The project may have moved since, with its exports in it.
+        let folder = [was.clone(), dir.join("renders").join(was.file_name()?)].into_iter().find(|f| f.is_dir())?;
+        e["folder"] = folder.to_string_lossy().into();
+        Some(e)
+    }).collect();
+    out.reverse();
+    out
+}
+
+/// The newest finished video in one shape.
+pub fn finished(dir: &Path, shape: &str) -> Option<String> {
+    exports(dir).iter().find_map(|e| {
+        let f = e["files"].as_array()?.iter().find(|f| f["what"] == "video" && f["shape"] == shape)?;
+        Some(Path::new(e["folder"].as_str()?).join(f["file"].as_str()?)).filter(|p| p.is_file()).map(|p| p.to_string_lossy().into_owned())
+    })
 }
 
 /// Go to any other version. The one he leaves is kept as it is now, so he can come back to it.
@@ -280,6 +309,21 @@ mod tests {
         restore(&p, "main", 2).unwrap();
         assert_eq!(read(&p).unwrap()["film"]["scenes"], json!([2]));
         assert!(restore(&p, "main", 9).is_err() && restore(&p, "../x", 1).is_err());
+    }
+
+    #[test]
+    fn exports_are_found_again_after_a_move() {
+        let d = tempfile::tempdir().unwrap();
+        let p = project(d.path());
+        assert!(exports(&p).is_empty() && finished(&p, "16:9").is_none());
+        let made = p.join("renders").join("A, version 2");
+        fs::create_dir_all(&made).unwrap();
+        fs::write(made.join("A 16x9.mp4"), "x").unwrap();
+        let one = |folder: &str| json!({"folder": folder, "version": 2, "files": [{"file": "A 16x9.mp4", "what": "video", "shape": "16:9"}]});
+        fs::write(p.join("renders/exports.json"), json!([one("Q:\\gone\\A, version 2"), one("Q:\\gone\\A, version 1")]).to_string()).unwrap();
+        assert_eq!(exports(&p).len(), 1);
+        assert_eq!(finished(&p, "16:9").unwrap(), made.join("A 16x9.mp4").to_string_lossy());
+        assert!(finished(&p, "9:16").is_none());
     }
 
     fn project(d: &Path) -> PathBuf {

@@ -1,8 +1,9 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {defaultSubtitles} from '../engine/src/look';
-import {call, dressedLook, fileUrl, formats, lookAbout, lookName, modeOf, splitLook, stageOf, toggled, tracks, type Entry, type Project} from './api';
+import {call, dressedLook, formats, lookAbout, lookName, modeOf, splitLook, stageOf, toggled, tracks, type Entry, type Project} from './api';
 import {useApp} from './App';
 import {Animate} from './Animate';
+import {Export} from './Export';
 import {Head} from './Head';
 import {Lengths} from './Lengths';
 import {LookCards} from './Looks';
@@ -12,7 +13,7 @@ import {Script} from './Script';
 import {useStory} from './story';
 import {Storyboard} from './Storyboard';
 import {SubtitleEditor, UrduFont} from './Subtitles';
-import {Button, Field, Icon, Note, Panel, Pills, Row, Segments, Switch} from './ui';
+import {Button, Field, Icon, Panel, Pills, Row, Segments, Switch} from './ui';
 import {VoiceList} from './Voice';
 
 const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next: () => void}> = ({p, set, next}) => {
@@ -141,16 +142,7 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
           : stage === 'script' ? <Script {...part} />
           : stage === 'storyboard' ? <Storyboard {...part} />
           : stage === 'animate' ? <Animate {...part} />
-          : stage === 'export' && entry.video ? (
-            <>
-              <video className="player" controls src={fileUrl(entry.video, done)} />
-              <div className="actions left"><Button onClick={() => void attempt(() => call.reveal(entry.video!))}>Show the file</Button></div>
-            </>
-          ) : (
-            <section className="notes">
-              <Note>This step is built in phase {s.phase}.</Note>
-            </section>
-          )}
+          : <Export {...part} talking={entry.video ?? entry.vertical} />}
         </>
       )}
     </div>

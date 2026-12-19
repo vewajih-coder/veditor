@@ -19,7 +19,7 @@ VEditor is a personal Windows app that turns a topic, a script or camera footage
 PC: the voice, the graphics and the rendering are all local. Research and writing go through your own Claude Code or ChatGPT (Codex) login.
 
 <!-- auto:status -->
-> **Version 0.1.0, updated 2026-12-19.** Phase 6 of 6, Export, is in progress.
+> **Version 0.1.0, updated 2026-12-19.** Phase 7 of 7, Styles that do their own thing, is in progress.
 > Anything marked with a phase below is planned, not built.
 <!-- /auto:status -->
 
@@ -35,16 +35,16 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 | **Voices** | 6 built-in voices, and your own voice cloned from a short recording, in English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow | Urdu |
 | **Talking head** | Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face |  |
 | **Transcribe** | Any video or audio file to a transcript with a time for every word, made on this PC |  |
-| **Subtitles** | 12 caption styles with a live sample, Urdu included. A proofreading page with your list of names | A transparent captions track, SRT and VTT with every export (phase 6) |
+| **Subtitles** | 12 caption styles with a live sample, Urdu included. A proofreading page with your list of names. SRT, VTT and a transcript with every export, and a transparent track |  |
 | **AI provider** | Claude Code or ChatGPT (Codex) with your own login, per project or per step, and one steps in for the other |  |
 | **Tracks** | Animations, lists, titles, images, name titles, subtitles and voice, each shown and approved on its own. 9:16 layouts centred in the safe zones, with the buttons of TikTok, Reels and Shorts drawn over them |  |
 | **Images** | Photos and clips with a camera that moves to what matters and marks it, several sharing the frame, before and after, and web pages that scroll to the words that prove a fact. Free ones are suggested as links, and small ones are pointed out |  |
-| **Export** | 16:9 video from the sample project | 16:9 and 9:16, every version kept, an installer (phase 6) |
+| **Export** | Any approved version in 16:9 and 9:16, in a folder of its own that is never replaced. Single tracks with a transparent background (ProRes 4444 or WebM), a Premiere timeline with every track on its own layer, and the credits. Measured again for fast flashing |  |
 | **Engines** | For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet |  |
 | **Clean-up** | Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage |  |
 <!-- /auto:features -->
 
-## From a topic to a finished preview
+## From a topic to a finished video
 
 1. **New video.** Give a topic, a script, a transcript with time codes, or your own footage. A transcript keeps its exact timing.
 2. **Research.** Add links, files and pictures first if you have them. The facts come back with their source, publisher and date, and say
@@ -56,6 +56,8 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 5. **Animate and preview.** The voice reads the script and the whole video plays in the app, in 16:9 and 9:16. Click a spot in the picture
    and write what should change there: only that scene is made again. Look at each track alone, change the voice's speed, pitch and pauses,
    proofread the subtitles, add name titles, and go back to any version. Every video is measured for fast flashing before you approve it.
+6. **Export.** Choose the shapes and what to make: the whole video, tracks with a transparent background, a Premiere timeline with every track
+   on its own layer. Subtitle files, a transcript and the credits always come with it. Earlier exports are kept.
 
 ## Word by word transcripts
 
@@ -157,7 +159,8 @@ The marked parts of this README (badges, version, features, roadmap) are refresh
 3. **Topic to storyboard** (done): research, script, storyboard, animation styles, AI provider, transcripts
 4. **Tracks and preview** (done): separate tracks, 9:16 layouts, live preview, notes and undo
 5. **Images** (done): moving pictures, several in a scene, before and after, web pages
-6. **Export** (in progress): final files, installer and shortcut
+6. **Export** (done): final files, installer and shortcut
+7. **Styles that do their own thing** (in progress): graphics and a preview of its own for every style, then more styles
 <!-- /auto:roadmap -->
 
 The full plan is in [docs/APP_PLAN.md](docs/APP_PLAN.md).

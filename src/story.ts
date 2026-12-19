@@ -33,14 +33,17 @@ export type Film = {
   voice: {name: string; speed: number; pitch: number; gap: number} | null; sound: string | null; footage: {file: string; face: 'left' | 'centre' | 'right'} | null;
   check: {at: number; flashes: {shape: string; start: number; end: number}[]} | null; looked?: {version: number; found: number; by: string};
 };
-export type FilmVersion = Pick<Film, 'version' | 'parent' | 'made' | 'why'>;
+/** `approved` and `tracks`: which tracks are approved, and which ones have something on them. */
+export type FilmVersion = Pick<Film, 'version' | 'parent' | 'made' | 'why'> & {approved: string[]; tracks?: string[]};
+/** One finished export in a folder of its own. Written by studio/export.py, newest first. */
+export type Exported = {at: number; cut: CutName; version: number; why: string; folder: string; files: {file: string; what: string; shape: string; bytes: number}[]; flashes: {shape: string; start: number; end: number}[]; credits: boolean};
 export type StoryFile = 'research' | 'script' | 'script-vertical' | 'board' | 'board-vertical' | 'film' | 'film-vertical';
-export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'revise' | 'look' | 'flash';
+export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'revise' | 'look' | 'flash' | 'export';
 export type StoryData = {
   research: ResearchData | null; script: ScriptData | null; 'script-vertical': ScriptData | null; board: Board | null; 'board-vertical': Board | null;
   check: {made: number; lines: Checked[]} | null; suggestions: Record<string, {search: string; kind: string; found: Suggestion[]}> | null;
   transcript: {words: Word[]}[] | Word[] | Record<string, unknown> | null; head: unknown; media: Media[];
-  film: Film | null; 'film-vertical': Film | null; versions: Record<CutName, FilmVersion[]>; smallFootage: boolean;
+  film: Film | null; 'film-vertical': Film | null; versions: Record<CutName, FilmVersion[]>; smallFootage: boolean; exports: Exported[];
 };
 
 /** The versions with a script of their own. The same rule as cuts() in studio/story.py. */
