@@ -118,13 +118,14 @@ export const Note: React.FC<{icon?: IconName; children: React.ReactNode}> = ({ic
   <div className={`note ${icon === 'warn' ? 'warn' : ''}`}><Icon name={icon} /><span>{children}</span></div>
 );
 
-export type Item = {id: string; title: string; sub: string; image?: string; /** Drawn instead of an image. */ art?: React.ReactNode; badge?: IconName; tip?: string; icon?: IconName};
+export type Item = {/** Starts a new group in the list. */ heading?: string; id: string; title: string; sub: string; image?: string; /** Drawn instead of an image. */ art?: React.ReactNode; badge?: IconName; tip?: string; icon?: IconName};
 /** A list of cards on the left, the chosen one in full on the right. */
 export const MasterDetail: React.FC<{label: string; items: Item[]; on?: string; choose: (id: string) => void; children: React.ReactNode}> = ({label, items, on, choose, children}) => (
   <div className="master">
     <ul className="list" aria-label={label}>
       {items.map((i) => (
         <li key={i.id} title={i.tip}>
+          {i.heading && <h2 className="list-head">{i.heading}</h2>}
           <button type="button" className={`item ${on === i.id ? 'on' : ''}`} aria-current={on === i.id ? 'true' : undefined} onClick={() => choose(i.id)}>
             <span className="item-thumb">
               {i.art ? i.art : i.image ? <img src={i.image} alt="" loading="lazy" /> : <Icon name={i.icon ?? 'mic'} />}

@@ -1,0 +1,145 @@
+{
+  "note": "What each style with its own graphics really shows. The planner gets `about` and how every graphic looks in that style (`looks`), never offers the ones under `never`, and may use the style's `own` graphics. Drawn in engine/src/story/kits/. `plain` is the general graphic that takes over when the style of a finished storyboard changes.",
+  "kits": {
+    "type": {
+      "name": "Kinetic type",
+      "about": "Only moving words. No pictures, icons, bars, boxes or maps: the size, place, colour and movement of the words carry the meaning. Keep every text very short, 1 to 5 words a screen, and give each spoken idea its own scene.",
+      "never": ["drawing", "gallery", "wipe", "page", "image"],
+      "looks": {
+        "title": "the words slam in one after another and fill the frame",
+        "statement": "one word at a time, full screen, in time with the voice, then the whole sentence together",
+        "list": "each line pushes the one before it up and out of the way",
+        "number": "the number fills the frame",
+        "change": "the old number is struck out and knocked away by the new one",
+        "bars": "no bars: the larger the amount, the larger its words are set. Labels of one word",
+        "trend": "the first, the lowest or highest and the last value as words that grow or shrink",
+        "share": "the percentage, filled with colour up to its own height",
+        "count": "the figure itself, counted in digits",
+        "flow": "word, arrow, word",
+        "timeline": "the years roll past with a few words each",
+        "versus": "two halves in two colours, one word against the other",
+        "quote": "the quote set line by line, the key words large"
+      },
+      "own": []
+    },
+    "board": {
+      "name": "Chalkboard",
+      "about": "A teacher writes and draws on one blackboard with chalk while talking. Everything is handwritten or sketched in a chalk line: formulas, graphs with axes, tables, circled results, underlined words. It suits explaining how and why something works.",
+      "never": ["gallery", "wipe"],
+      "looks": {
+        "title": "the lesson's title written by hand and underlined",
+        "statement": "one sentence written out, the key word in coloured chalk",
+        "list": "points written under each other, each with a chalk dash",
+        "number": "a number written large and circled",
+        "change": "the old number crossed out, the new one written beside it",
+        "bars": "bars hatched with the side of the chalk on drawn axes",
+        "trend": "a curve sketched on drawn axes",
+        "share": "a circle with its part hatched",
+        "count": "tally marks or small figures sketched one by one",
+        "flow": "sketched circles joined by chalk arrows",
+        "timeline": "a drawn line with ticks and dates",
+        "versus": "a table with two columns drawn by hand",
+        "quote": "the sentence copied onto the board",
+        "drawing": "a chalk diagram. Outlines only, no filled areas, with short labels",
+        "image": "the photo taped to the board"
+      },
+      "own": [
+        {"id": "formula", "track": "t1", "label": "Formula", "needs": ["terms", "result"], "plain": "flow", "about": "A sum or formula written out term by term, the result circled. The best graphic of this style for a cause made of parts or a calculation. props: title?, terms:[{text (1-3 words or a symbol), note? (what it stands for), sign? ('+', '-', '×', '÷', before every term but the first), line?}] (2-4), result (1-3 words), note?"}
+      ]
+    },
+    "route": {
+      "name": "Map route",
+      "about": "Everything happens on a map, like a maps app filmed from above: pins, a route that draws itself, distance and time cards, place cards, the world from far away. Turn each line into places, distances, directions and stops on the way. An abstract idea becomes a journey with stops.",
+      "never": ["drawing", "gallery", "wipe", "page"],
+      "looks": {
+        "title": "a search typed into the map, then the pin drops",
+        "statement": "directions: one instruction card over the moving route",
+        "list": "stops along a route, each with its pin and card",
+        "number": "the distance or time on the route card, counting up as the route is driven",
+        "change": "the old road in grey with its number, a new shorter road in colour with the new one",
+        "bars": "roads side by side, each as long as its amount",
+        "trend": "the height profile of a route",
+        "share": "a route driven for that part of the way",
+        "count": "pins dropped over the city, the counted ones coloured",
+        "flow": "stops joined by the route",
+        "timeline": "a trip history: places with their dates",
+        "versus": "two routes to the same place, with a card each",
+        "quote": "a review of a place, with the name of who wrote it",
+        "image": "a place card with its photo, above its pin"
+      },
+      "own": [
+        {"id": "route", "track": "t1", "label": "Route", "needs": ["from", "to"], "plain": "flow", "about": "From one place to another: the road draws itself past its stops and the card counts up. The main graphic of this style. props: from, to (1-3 words each), value? (a number) and unit? (like 'min' or 'km'), note?, stops? (0-3 names of 1-3 words)"},
+        {"id": "map", "track": "t1", "label": "World map", "needs": ["places"], "plain": "flow", "about": "Real places on the world map, joined in order. Only for real places, with their true coordinates. props: title?, places:[{name, lat, lon (degrees, south and west are negative), note? (1-3 words), line?}] (1-6), route? (false for pins without a line)"}
+      ]
+    },
+    "game": {
+      "name": "PS2",
+      "about": "A city game of the early 2000s, seen while somebody plays it: low-poly streets at night, a car, people, a radar, a health bar, mission text, wanted stars, the garage, the driver select, the save screen. Tell the script as missions: a goal, obstacles, a reward. Texts are short, like in a game.",
+      "never": ["drawing", "gallery", "wipe", "page"],
+      "looks": {
+        "title": "the name of the mission over the street, the car driving",
+        "statement": "what a character says on the phone, as a game subtitle",
+        "list": "the objectives in the pause menu, ticked off one by one",
+        "number": "the reward counting up after a mission",
+        "change": "an upgrade in the garage, the old value and the new one",
+        "bars": "the stats of a car turning in the garage",
+        "trend": "the hills of a race course, with a car on them",
+        "share": "how much of the game is complete",
+        "count": "people in the street, the counted ones marked",
+        "flow": "checkpoints in the street, driven through in order",
+        "timeline": "save slots with their dates",
+        "versus": "the driver select: two characters with their traits",
+        "quote": "a cutscene with the words as a subtitle",
+        "image": "a billboard in the street with the photo on it"
+      },
+      "own": []
+    },
+    "comic": {
+      "name": "Comic book",
+      "about": "The page of a comic: panels, speech and thought bubbles, caption boxes, bursts, speed lines, halftone dots, and drawn people who react. Tell each line as a small scene in which somebody sees, says or does something. Texts are short and spoken.",
+      "never": ["drawing", "gallery", "wipe", "page"],
+      "looks": {
+        "title": "the cover: the title in a burst, the hero beside it",
+        "statement": "one shout that fills the page",
+        "list": "caption boxes, each with a face that reacts",
+        "number": "the number in a burst with a surprised character",
+        "change": "two panels: the old number in grey, then POW, the new one",
+        "bars": "drawn towers with people beside them",
+        "trend": "a character running along the line",
+        "share": "one person filled with colour up to that part",
+        "count": "a crowd, the counted people in colour",
+        "flow": "a strip of panels, a person in each saying the step in a bubble",
+        "timeline": "panels with the date in a caption box",
+        "versus": "two characters face to face, VS between them",
+        "quote": "the person says it in a speech bubble",
+        "image": "the photo printed in dots in a panel"
+      },
+      "own": []
+    },
+    "vox": {
+      "name": "Vox",
+      "about": "A paper collage moved by hand under a camera: real photos cut out with scissors and printed in black dots, torn strips for headlines, a yellow highlighter, red yarn between pins, newspaper cuttings, marker circles, a paper map of the world. Show the real thing whenever the line names one: give title, statement, list, number, quote and each side of versus a picture. Use the map when the line is about places.",
+      "never": ["drawing"],
+      "picture": ["title", "statement", "list", "number", "quote"],
+      "looks": {
+        "title": "torn headline strips beside a cut-out photo",
+        "statement": "strips of paper, the key words highlighted",
+        "list": "numbered torn strips beside a cut-out",
+        "number": "every digit cut from another page, like a ransom note",
+        "change": "the old figure crossed out in marker, the new one pasted over it",
+        "bars": "strips of coloured paper cut to length",
+        "trend": "red yarn from pin to pin on squared paper",
+        "share": "a paper disc with the piece pulled out",
+        "count": "a chain of paper people",
+        "flow": "notes pinned up and joined with red yarn",
+        "timeline": "dated cuttings on a string of yarn",
+        "versus": "one page torn in half",
+        "quote": "a newspaper cutting, the highlighter running over the words",
+        "image": "the photo cut out and laid on coloured paper"
+      },
+      "own": [
+        {"id": "map", "track": "t1", "label": "World map", "needs": ["places"], "plain": "flow", "about": "Real places on a paper world map, with pins and red yarn between them. Only for real places, with their true coordinates. props: title?, places:[{name, lat, lon (degrees, south and west are negative), note? (1-3 words), line?}] (1-6; a place without a name is only a bend in the yarn), route? (false for pins without yarn)"}
+      ]
+    }
+  }
+}

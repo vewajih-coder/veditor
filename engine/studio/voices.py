@@ -56,6 +56,7 @@ def resolve(ref: str | None, ref_text: str | None) -> tuple[str | None, str | No
 # ---- the app's Clone my voice window
 
 RATE, BEST = 24000, 20.0  # Qwen3-TTS copies a voice best from 10 to 20 s of speech
+ENGLISH = 5.0  # seconds of English that are enough to copy from alone
 LINE = "Hi, this is my own voice, made on my own computer. Every line of the script will sound like this."
 
 
@@ -108,8 +109,13 @@ def clone(request: Path) -> None:
         parts = []
         for i, p in enumerate(req["parts"]):
             x = speech(p["file"], d / "recordings" / f"{i + 1}.wav")
-            parts.append((x, (p.get("text") or "").strip()))
-        if len(parts) == 1 and not parts[0][1]:
+            parts.append((x, (p.get("text") or "").strip(), p.get("language") or "English"))
+        # The engine copies a voice best from English, because there it also knows the words. With enough of it, only that is used.
+        # From Urdu it takes the sound of the voice alone. Every recording stays with the voice, for an engine that speaks Urdu later.
+        english = [x for x in parts if x[2] == "English"]
+        known = sum(len(x[0]) for x in english) / RATE >= ENGLISH or len(english) == len(parts)
+        parts = [x[:2] for x in (english if known else parts)]
+        if known and len(parts) == 1 and not parts[0][1]:
             from . import transcribe
 
             step(0.1, "Writing down what you say")
@@ -125,19 +131,20 @@ def clone(request: Path) -> None:
         for x, text in parts:
             if used and seconds + len(x) / RATE > BEST:
                 continue
+            x = x[: int(BEST * RATE)]
             used.append((x, text))
             seconds += len(x) / RATE
         if seconds < 3:
             raise SystemExit(f"Only {seconds:.1f} seconds of speech were found. Record at least 10 seconds.")
         quiet = np.zeros(int(0.35 * RATE), np.float32)
         sf.write(d / "ref.wav", np.concatenate([y for x, _ in used for y in (x, quiet)]), RATE)
-        text = " ".join(t for _, t in used)
+        text = " ".join(t for _, t in used) if known else ""
         (d / "ref.txt").write_text(text, encoding="utf-8")
         step(0.35, "Loading the voice engine")
         engine = tts.load("qwen3", ref=str(d / "ref.wav"), ref_text=text)
         step(0.8, "Saying a first line in your voice")
         tts.narrate(engine, [LINE], d / "test.wav")
-        (d / "profile.json").write_text(json.dumps({"id": req["id"], "name": req["name"], "language": "English", "engine": "qwen3",
+        (d / "profile.json").write_text(json.dumps({"id": req["id"], "name": req["name"], "language": "English", "read": sorted({p.get("language") or "English" for p in req["parts"]}), "engine": "qwen3",
                                                     "seconds": round(seconds, 1), "made": int(time.time() * 1000)}, ensure_ascii=False, indent=1), encoding="utf-8")
         d.rename(final)
     finally:

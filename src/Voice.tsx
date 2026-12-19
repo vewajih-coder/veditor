@@ -34,10 +34,26 @@ export const usePlayer = () => {
   return {playing, play, stop};
 };
 
+/** The way to a voice of his own, wherever a voice is chosen. */
+export const CloneCard: React.FC<{start: (how: How) => void}> = ({start}) => (
+  <div className="clone-card">
+    <span className="clone-mark"><Icon name="mic" size={22} /></span>
+    <div>
+      <b>Clone your voice</b>
+      <p className="hint">Read two or three lines in English or Urdu, 6 to 15 seconds in all, or use a recording you have. Your videos are then spoken in your voice. It stays on this PC.</p>
+    </div>
+    <div className="toolbar">
+      <Button look="main" icon="mic" onClick={() => start('Read phrases')}>Record my voice</Button>
+      <Button icon="folder" onClick={() => start('Use a recording')}>Use a recording</Button>
+    </div>
+  </div>
+);
+
 /** Every voice with a button to hear it. `ask` adds a row for choosing none. */
 export const VoiceList: React.FC<{value: string; set: (id: string) => void; ask?: string}> = ({value, set, ask}) => {
   const {playing, play, stop} = usePlayer();
-  const [cloning, setCloning] = useState(false);
+  const [cloning, setCloning] = useState<How>();
+  const own = voices().filter((v) => v.own);
   const row = (v: Pick<Voice, 'id' | 'label' | 'about' | 'sample'>) => (
     <li key={v.id} className={value === v.id ? 'on' : ''}>
       {v.sample ? <button type="button" className="icon-btn" aria-label={`${playing === v.id ? 'Stop' : 'Play'} ${v.label}`} onClick={() => play(v.id, v.sample)}><Icon name={playing === v.id ? 'stop' : 'play'} /></button> : <span className="icon-gap" />}
@@ -49,39 +65,34 @@ export const VoiceList: React.FC<{value: string; set: (id: string) => void; ask?
   );
   return (
     <div role="group" aria-label="Voice">
+      <CloneCard start={(how) => (stop(), setCloning(how))} />
+      {own.length > 0 && <><h3 className="voice-head">Your voices</h3><ul className="voice-list">{own.map(row)}</ul><h3 className="voice-head">Built in</h3></>}
       <ul className="voice-list">
         {ask && row({id: '', label: ask, about: 'You choose one in each brief.'})}
-        {voices().map(row)}
-        <li className="add">
-          <span className="icon-gap"><Icon name="mic" /></span>
-          <button type="button" className="voice-pick" onClick={() => (stop(), setCloning(true))}>
-            <span><b>Clone your voice</b><span className="hint">Read a few lines, and the computer reads the rest in your voice.</span></span>
-            <Icon name="plus" size={16} />
-          </button>
-        </li>
+        {voices().filter((v) => !v.own).map(row)}
       </ul>
       <EngineOffer id="kokoro-cpu" />
       {value && !voiceOf(value) && <Note icon="warn">The voice this used is gone. Choose another one.</Note>}
-      {cloning && <CloneDialog close={(id) => (setCloning(false), id && set(id))} />}
+      {cloning && <CloneDialog how={cloning} close={(id) => (setCloning(undefined), id && set(id))} />}
     </div>
   );
 };
 
-type Take = {blob: Blob; url: string; seconds: number};
+export type How = 'Read phrases' | 'Use a recording';
+type Take = {language: string; text: string; blob: Blob; url: string; seconds: number};
 const languages = phrasesFile.languages;
-const phrases = languages.find((l) => l.id === 'en')!.phrases;
-const ENOUGH = 10; // seconds
+const ENOUGH = 6; // seconds
 const PLAYABLE = ['wav', 'mp3', 'm4a', 'flac', 'ogg', 'webm', 'mp4', 'mov', 'mkv'];
 
-export const CloneDialog: React.FC<{close: (voice?: string) => void}> = ({close}) => {
+export const CloneDialog: React.FC<{how?: How; close: (voice?: string) => void}> = ({how: first = 'Read phrases', close}) => {
   const {attempt, jobs, reloadLibrary} = useApp();
   const {playing, play, stop} = usePlayer();
   const [name, setName] = useState('');
   const [language, setLanguage] = useState('English');
-  const [how, setHow] = useState('Read phrases');
+  const [how, setHow] = useState<string>(first);
   const [mine, setMine] = useState(false);
   const [file, setFile] = useState('');
-  const [takes, setTakes] = useState<Record<number, Take>>({});
+  const [takes, setTakes] = useState<Record<string, Take>>({});
   const [at, setAt] = useState(0);
   const [recorder, setRecorder] = useState<MediaRecorder>();
   const [problem, setProblem] = useState('');
@@ -93,7 +104,8 @@ export const CloneDialog: React.FC<{close: (voice?: string) => void}> = ({close}
 
   const reading = how === 'Read phrases';
   const seconds = Object.values(takes).reduce((n, t) => n + t.seconds, 0);
-  const take = takes[at];
+  const {phrases, id: tongue} = languages.find((l) => l.label === language)!;
+  const take = takes[`${tongue}${at}`];
   const job = jobs.find((j) => j.id === jobId);
   const working = sending || (!!jobId && !job?.finished);
   const made = job?.status === 'done' ? voiceOf(job.kind.replace(/^clone-/, '')) : undefined;
@@ -114,7 +126,7 @@ export const CloneDialog: React.FC<{close: (voice?: string) => void}> = ({close}
     r.ondataavailable = (e) => parts.push(e.data);
     r.onstop = () => {
       const blob = new Blob(parts, {type: r.mimeType});
-      setTakes((t) => ({...t, [at]: {blob, url: URL.createObjectURL(blob), seconds: (performance.now() - began) / 1000}}));
+      setTakes((t) => ({...t, [`${tongue}${at}`]: {language, text: phrases[at].text, blob, url: URL.createObjectURL(blob), seconds: (performance.now() - began) / 1000}}));
       setRecorder(undefined);
     };
     r.start();
@@ -124,8 +136,8 @@ export const CloneDialog: React.FC<{close: (voice?: string) => void}> = ({close}
     stop();
     setSending(true);
     const j = await attempt(async () => {
-      const parts: Part[] = reading ? [] : [{file, text: ''}];
-      if (reading) for (const [i, t] of Object.entries(takes)) parts.push({file: await call.keepRecording(await t.blob.arrayBuffer()), text: phrases[Number(i)].text});
+      const parts: Part[] = reading ? [] : [{file, text: '', language}];
+      if (reading) for (const t of Object.values(takes)) parts.push({file: await call.keepRecording(await t.blob.arrayBuffer()), text: t.text, language: t.language});
       return call.cloneVoice(name, parts);
     });
     if (j) setJobId(j.id);
@@ -136,7 +148,7 @@ export const CloneDialog: React.FC<{close: (voice?: string) => void}> = ({close}
     setJobId(undefined);
     await reloadLibrary();
   };
-  const ready = engine && name.trim() && mine && language === 'English' && (reading ? seconds >= ENOUGH : file);
+  const ready = engine && name.trim() && mine && (reading ? seconds >= ENOUGH : file);
 
   const body = made ? (
     <>
@@ -160,10 +172,9 @@ export const CloneDialog: React.FC<{close: (voice?: string) => void}> = ({close}
       <EngineOffer id="qwen3" found={setEngine} />
       {job?.status === 'failed' && (job.missing && job.missing !== 'qwen3' ? <JobProblem job={job} /> : <Note icon="warn">{job.error}</Note>)}
       <Field label="Name"><input autoFocus value={name} maxLength={60} placeholder="My voice" onChange={(e) => setName(e.target.value)} /></Field>
-      <div className="field"><span className="field-label">Language</span><div><Segments label="Language" options={languages.map((l) => l.label)} on={language} set={setLanguage} /></div></div>
-      {language !== 'English' && <Note>The voice engine on this PC speaks English but not {language} yet. That comes once an engine passes a listening test.</Note>}
-      {language === 'English' && (
-        <>
+      <div className="field"><span className="field-label">You speak</span><div><Segments label="Language" options={languages.map((l) => l.label)} on={language} set={(l) => !recorder && (stop(), setAt(0), setLanguage(l))} /></div></div>
+      {language !== 'English' && <Note>Your voice is copied from {language} too, but the engine on this PC can only speak English with it for now. A few English lines as well bring it closest. The {language} recordings are kept for an engine that speaks {language}.</Note>}
+      <>
           <div className="field"><span className="field-label">Recording</span><div><Segments label="How to record" options={['Read phrases', 'Use a recording']} on={how} set={(h) => !recorder && (stop(), setHow(h))} /></div></div>
           {reading ? (
             <div className="reader">
@@ -171,7 +182,7 @@ export const CloneDialog: React.FC<{close: (voice?: string) => void}> = ({close}
                 <span className="hint">{phrases[at].group}, {at + 1} of {phrases.length}</span>
                 <span className="hint">{seconds < ENOUGH ? `${Math.floor(seconds)} of ${ENOUGH} seconds` : `${Math.floor(seconds)} seconds, enough to start`}</span>
               </div>
-              <p className="read-this">{phrases[at].text}</p>
+              <p className="read-this" dir="auto" lang={tongue}>{phrases[at].text}</p>
               <div className="toolbar">
                 {recorder
                   ? <Button look="main" icon="stop" onClick={() => recorder.state === 'recording' && recorder.stop()}>Stop</Button>
@@ -179,21 +190,20 @@ export const CloneDialog: React.FC<{close: (voice?: string) => void}> = ({close}
                 {take && !recorder && <Button icon={playing === String(at) ? 'stop' : 'play'} onClick={() => play(String(at), take.url)}>{playing === String(at) ? 'Stop' : 'Listen'}</Button>}
                 {at < phrases.length - 1 && <Button look="quiet" disabled={!!recorder} onClick={() => (stop(), setAt(at + 1))}>Next phrase</Button>}
                 <span className="dots">
-                  {phrases.map((p, i) => <button key={p.text} type="button" disabled={!!recorder} aria-label={`Phrase ${i + 1}${takes[i] ? ', recorded' : ''}`} aria-current={i === at ? 'true' : undefined} className={`${takes[i] ? 'done' : ''} ${i === at ? 'on' : ''}`} onClick={() => (stop(), setAt(i))} />)}
+                  {phrases.map((p, i) => <button key={p.text} type="button" disabled={!!recorder} aria-label={`Phrase ${i + 1}${takes[`${tongue}${i}`] ? ', recorded' : ''}`} aria-current={i === at ? 'true' : undefined} className={`${takes[`${tongue}${i}`] ? 'done' : ''} ${i === at ? 'on' : ''}`} onClick={() => (stop(), setAt(i))} />)}
                 </span>
               </div>
               <ul className="tips">{phrasesFile.tips.map((t) => <li key={t}>{t}</li>)}</ul>
             </div>
           ) : (
             <div className="reader">
-              <p>{file ? file.split(/[\\/]/).pop() : 'A video or sound file of only you talking, 10 seconds or longer. Up to 20 seconds from its start are used, and your file is not changed.'}</p>
+              <p>{file ? file.split(/[\\/]/).pop() : 'A video or sound file of only you talking, 6 seconds or longer. Up to 20 seconds from its start are used, and your file is not changed.'}</p>
               <div><Button icon="folder" onClick={() => void choose({title: 'A recording of you talking', filters: [{name: 'Sound and video', extensions: PLAYABLE}]}).then((f) => f && setFile(f))}>{file ? 'Choose another' : 'Choose a recording'}</Button></div>
             </div>
           )}
           {problem && <Note icon="warn">{problem}</Note>}
           <label className="check-line"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />This is my own voice, or I have this person's permission to copy it.</label>
-        </>
-      )}
+      </>
       <div className="actions">
         <Button look="quiet" onClick={() => close()}>Cancel</Button>
         <Button look="main" type="submit" disabled={!ready || !!recorder}>Make the voice</Button>

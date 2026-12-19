@@ -140,7 +140,7 @@ export type Engine = {
 export type EngineReport = {pc: {gpu: string; vram: number; useGpu: boolean; ram: number; disk: number; windows: string}; engines: Engine[]};
 
 /** A recording for a cloned voice, and what is said in it. Empty text is written down first. */
-export type Part = {file: string; text: string};
+export type Part = {file: string; text: string; language: string};
 
 /** Something Clean up may remove. */
 export type Junk = {path: string; group: string; name: string; bytes: number; project: string | null};
@@ -164,7 +164,7 @@ export const loadLibrary = async () => {
   const [found, saved, clones] = await Promise.all([call.settings(), invoke<SavedLook[]>('list_looks'), invoke<Profile[]>('list_voices')]);
   library = {
     looks: saved,
-    voices: clones.map((v) => ({id: v.id, label: v.name, about: 'Your cloned voice, English', own: true, notes: v.notes, sample: v.sample ? fileUrl(v.sample, v.tested ?? v.made ?? 0) : undefined})),
+    voices: clones.map((v) => ({id: v.id, label: v.name, about: 'Your cloned voice, speaks English', own: true, notes: v.notes, sample: v.sample ? fileUrl(v.sample, v.tested ?? v.made ?? 0) : undefined})),
     engines: found.engines,
     fonts: `${found.settings.projectsDir}\\_VEditor\\looks\\fonts\\`,
   };

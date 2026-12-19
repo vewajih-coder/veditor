@@ -10,9 +10,9 @@ import {camera, type Slot} from './slots';
 import {hand, useParts} from './style/material';
 
 type S<P> = React.FC<{p: P; dur: number}>;
-const isClip = /\.(mp4|webm|mov|m4v|mkv)(\?|$)/i;
+export const isClip = /\.(mp4|webm|mov|m4v|mkv)(\?|$)/i;
 const cover: React.CSSProperties = {position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover'};
-const Media: React.FC<{src: string; style: React.CSSProperties}> = ({src, style}) => (isClip.test(src) ? <OffthreadVideo src={asset(src)} muted style={style} /> : <Img src={asset(src)} style={style} />);
+export const Media: React.FC<{src: string; style: React.CSSProperties}> = ({src, style}) => (isClip.test(src) ? <OffthreadVideo src={asset(src)} muted style={style} /> : <Img src={asset(src)} style={style} />);
 const place = (b: Box): React.CSSProperties => ({position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, overflow: 'hidden'});
 
 /** A circle, box, arrow, underline or spotlight on what matters, drawn by hand where the style draws by hand. */

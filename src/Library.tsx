@@ -7,7 +7,7 @@ import {useApp} from './App';
 import {EngineOffer} from './Engines';
 import {LookEditor, LookView, tagsOf, useFilter} from './Looks';
 import {Bar, Button, Confirm, DetailHero, Field, MasterDetail, Note, Panel, Pill, Row, Segments} from './ui';
-import {CloneDialog, usePlayer} from './Voice';
+import {CloneCard, CloneDialog, usePlayer, type How} from './Voice';
 
 const KINDS: Record<string, Kind> = {Styles: 'style', 'Colours and fonts': 'set'};
 
@@ -88,7 +88,7 @@ export const Voices: React.FC = () => {
   const {found, change, attempt, say, reloadLibrary, jobs} = useApp();
   const {playing, play, stop} = usePlayer();
   const [on, setOn] = useState(found.settings.defaultVoice);
-  const [cloning, setCloning] = useState(false);
+  const [cloning, setCloning] = useState<How>();
   const [editing, setEditing] = useState<{name: string; notes: string}>();
   const [line, setLine] = useState('');
   const [removing, setRemoving] = useState(false);
@@ -138,9 +138,10 @@ export const Voices: React.FC = () => {
     <div className="page full">
       <header className="page-head">
         <h1>Voices</h1>
-        <div className="toolbar"><Button look="quiet" icon="folder" onClick={() => void fromFile()}>Add from a file</Button><Button icon="plus" onClick={() => (stop(), setCloning(true))}>Clone your voice</Button></div>
+        <div className="toolbar"><Button look="quiet" icon="folder" onClick={() => void fromFile()}>Add from a file</Button></div>
       </header>
-      <MasterDetail label="Voices" items={all.map((v) => ({id: v.id, title: v.label, sub: v.notes || v.about, badge: v.id === found.settings.defaultVoice ? 'check' : undefined}))} on={voice.id} choose={pickVoice}>
+      <CloneCard start={(how) => (stop(), setCloning(how))} />
+      <MasterDetail label="Voices" items={all.map((v, i) => ({heading: !i && v.own ? 'Your voices' : !v.own && (!i || all[i - 1].own) ? 'Built in' : undefined, id: v.id, title: v.label, sub: v.notes || v.about, badge: v.id === found.settings.defaultVoice ? 'check' : undefined}))} on={voice.id} choose={pickVoice}>
         <DetailHero status={isDefault ? <Pill tone="on">Your default</Pill> : <Pill>{voice.own ? 'Your voice' : 'Built in'}</Pill>} title={voice.label} about={`${voice.about}. Runs on this PC, with no limits and nothing to pay.`}>
           {voice.notes && !editing && <p className="soft">{voice.notes}</p>}
           <div className="toolbar">
@@ -177,9 +178,9 @@ export const Voices: React.FC = () => {
           </section>
         )}
         <EngineOffer id="kokoro-cpu" />
-        {voice.own && <section className="notes"><Note icon="info">Say when a voice is made by a computer where the platform asks for it. YouTube, TikTok and Meta have a setting for that when you upload.</Note><Note>Speed, pitch and trimming come with the voiceover track in phase 4.</Note></section>}
+        {voice.own && <section className="notes"><Note icon="info">Say when a voice is made by a computer where the platform asks for it. YouTube, TikTok and Meta have a setting for that when you upload.</Note><Note>Speed, pitch and trimming are in a project, on the Animate page, under Voice.</Note></section>}
       </MasterDetail>
-      {cloning && <CloneDialog close={(id) => (setCloning(false), id && setOn(id))} />}
+      {cloning && <CloneDialog how={cloning} close={(id) => (setCloning(undefined), id && setOn(id))} />}
       {removing && <Confirm title={`Delete ${voice.label}?`} text="The voice and its recordings go to the Recycle Bin. Videos that use it will ask for another voice." yes="Delete" onYes={() => void remove()} close={() => setRemoving(false)} />}
     </div>
   );

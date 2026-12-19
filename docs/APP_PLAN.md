@@ -97,6 +97,10 @@ His words: the first looks "are just changing the colors". So a **style** is now
 - The old looks are one style, **Clean motion**, with their colours and fonts as sets. Any set goes with any style.
 - **Names** use the brand name; when a brand has more than one they are numbered: Vox 1, Vox 2.
 - **Custom styles**: mix the parts by hand, or ask the AI in words, with examples. Versions, Restore, Save as my own.
+- **Every style has its own graphics** (asked for 2026-12-19: "each style does its own thing"). A kit in `engine/src/story/kits/` draws how
+  that style shows a number, a list, a comparison and so on, has graphics only it has, and its own preview about something that suits it.
+  `shared/kits.json` tells the planner what the style shows and what it never does; `docs/styles/` is made from it. Done: Vox 1, Map route,
+  Kinetic type, PS2, Chalkboard lesson, Comic book. The other styles still draw the general set in their own material.
 - Credits and licences are in each style's notes and in the README. Only openly licensed skills are used.
 
 ### AI provider (asked for 2026-12-19, built in phase 3)

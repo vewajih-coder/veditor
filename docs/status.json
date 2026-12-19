@@ -2,8 +2,8 @@
   "note": "The README's feature table and roadmap are made from this file by scripts/readme.mjs on every commit. status: done, now or next.",
   "features": [
     {"name": "The flow", "now": "Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene, then a moving preview with notes at a moment and a spot, and every version kept", "later": ""},
-    {"name": "Styles", "now": "48 animation styles with their own movement, and colours and fonts that fit any of them. Make your own by hand or by asking, with versions", "later": ""},
-    {"name": "Voices", "now": "6 built-in voices, and your own voice cloned from a short recording, in English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow", "later": "Urdu"},
+    {"name": "Styles", "now": "48 animation styles with their own movement, and colours and fonts that fit any of them. Six have graphics only they have, such as cut-outs and yarn or missions and a garage, and the storyboard is planned with those. Make your own by hand or by asking, with versions", "later": "Own graphics for the other styles"},
+    {"name": "Voices", "now": "6 built-in voices, and your own voice cloned from 6 seconds or more of reading in English or Urdu. It speaks English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow", "later": "Speaking Urdu"},
     {"name": "Talking head", "now": "Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face", "later": ""},
     {"name": "Transcribe", "now": "Any video or audio file to a transcript with a time for every word, made on this PC", "later": ""},
     {"name": "Subtitles", "now": "12 caption styles with a live sample, Urdu included. A proofreading page with your list of names. SRT, VTT and a transcript with every export, and a transparent track", "later": ""},

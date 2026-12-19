@@ -8,6 +8,7 @@ import {cleanParts} from '../styles';
 import {resolveTheme, type Theme} from '../theme';
 import {BUSY, Background, Finish} from './Background';
 import {BoxProvider, sceneBox} from './kit';
+import {KITS, plain} from './kits';
 import {scenes} from './scenes';
 import {Subtitles} from './Subtitles';
 import {WithCast} from './style/cast';
@@ -68,24 +69,26 @@ const PICTURES = new Set(['image', 'gallery', 'wipe', 'page']);
 /** Calms a busy background while a graphic is on it. */
 const Veil: React.FC<{type: string; dur: number}> = ({type, dur}) => {
   const frame = useCurrentFrame(), t = useTheme();
-  if (!BUSY.has((t.parts ?? cleanParts).backdrop) || type === 'title' || PICTURES.has(type)) return null;
+  if (KITS[(t.parts ?? cleanParts).kit]?.scenes[type] || !BUSY.has((t.parts ?? cleanParts).backdrop) || type === 'title' || PICTURES.has(type)) return null;
   return <AbsoluteFill style={{background: `color-mix(in srgb, ${t.colors.background} 66%, transparent)`, opacity: Math.max(0, Math.min(1, frame / 8, (dur - frame) / 5))}} />;
 };
 
 export const Scene: React.FC<{type: string; props: Record<string, any>; dur: number; turn?: number; first?: boolean; last?: boolean; veil?: boolean}> = ({type, props, dur, turn = 0, first = true, last = true, veil = true}) => {
   const frame = useCurrentFrame();
   const t = useTheme();
-  const {change, backdrop, cast} = t.parts ?? cleanParts;
+  const {change, backdrop, cast, kit} = t.parts ?? cleanParts, own = KITS[kit]?.scenes[type] as React.FC<{p: any; dur: number}> | undefined;
   // "colours" are this scene's own, asked for in a note.
   const theme = useMemo(() => {
     const base = backdrop === 'flat' ? turned(t, turn) : t;
     return props.colours ? {...base, colors: {...base.colors, ...props.colours}} : base;
   }, [t, turn, backdrop, props.colours]);
   const {fps} = useVideoConfig();
-  const Drawn = scenes[type];
+  // The style's own drawing of it. Else the general one, in the material of the style.
+  const other = own || type in scenes || !plain[type] ? null : plain[type](props);
+  const Drawn = own ?? KITS[kit]?.scenes[other?.type ?? type] ?? scenes[other?.type ?? type];
   // The whole graphic can wait. Its parts count from the start of the scene, so they come that much sooner after it.
   const wait = Math.min(Math.max(0, Math.round((Number(props.at) || 0) * fps)), Math.max(0, dur - fps));
-  const p = useMemo(() => (wait ? later(props, wait / fps) : props), [props, wait, fps]);
+  const p = useMemo(() => { const given = other?.props ?? props; return wait ? later(given, wait / fps) : given; }, [props, wait, fps, own]);
   if (!Drawn) return null;
   // A slow push keeps a held picture alive.
   const push = PICTURES.has(type) ? 1 : interpolate(frame, [0, dur], [1, 1.022]);
@@ -95,7 +98,7 @@ export const Scene: React.FC<{type: string; props: Record<string, any>; dur: num
       {veil && <Veil type={type} dur={dur} />}
       <AbsoluteFill style={sceneMove(change, frame, dur, first)}>
         {theme.colors.background !== t.colors.background && <AbsoluteFill style={{background: theme.colors.background}} />}
-        {cast === 'person' || cast === 'robot' || cast === 'stick' ? <WithCast type={type}>{inside}</WithCast> : inside}
+        {!own && (cast === 'person' || cast === 'robot' || cast === 'stick') ? <WithCast type={type}>{inside}</WithCast> : inside}
       </AbsoluteFill>
       <Cover change={change} frame={frame} dur={dur} first={first} last={last} theme={t} turn={turn} />
     </ThemeProvider>

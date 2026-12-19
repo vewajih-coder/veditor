@@ -5,6 +5,8 @@ import {AbsoluteFill, random, useCurrentFrame, useVideoConfig} from 'remotion';
 import {easeInOut, enter} from '../lib/anim';
 import {useTheme} from '../lib/context';
 import {isDark} from '../look';
+import {KITS} from './kits';
+import {Slate} from './kits/board';
 import {faint, jagged, mixed, sheet, useInks, useParts} from './style/material';
 import {SCENERY, type Draw} from './style/scenery';
 import {WORLDS, World} from './style/worlds';
@@ -118,15 +120,7 @@ const board: Draw = ({W, H, u}) => {
     </AbsoluteFill>
   );
 };
-const slate: Draw = ({W, H, u}) => {
-  const c = useInks();
-  return (
-    <AbsoluteFill>
-      <Svg W={W} H={H} style={{filter: `blur(${18 * u}px)`}}>{many(9).map((i) => <path key={i} d={`M${R(`a${i}`) * W} ${R(`b${i}`) * H}q${W * 0.12} ${(R(`e${i}`) - 0.5) * H * 0.3} ${W * 0.28} 0`} fill="none" stroke={faint(c.text, 6)} strokeWidth={70 * u} strokeLinecap="round" />)}</Svg>
-      <div style={{position: 'absolute', inset: 0, border: `${22 * u}px solid ${mixed('#8A5A34', 72, c.background)}`, boxShadow: `inset 0 0 ${30 * u}px ${faint('#000000', 60)}`}} />
-    </AbsoluteFill>
-  );
-};
+const slate: Draw = ({W, H, turn}) => <Slate W={W} H={H} turn={turn} />;
 const fine = (c: string, small: number, big: number): React.CSSProperties => ({
   backgroundImage: [2, 1].flatMap((w) => [`linear-gradient(${faint(c, w === 2 ? 15 : 6)} ${w}px, transparent ${w}px)`, `linear-gradient(90deg, ${faint(c, w === 2 ? 15 : 6)} ${w}px, transparent ${w}px)`]).join(','),
   backgroundSize: `${big}px ${big}px, ${big}px ${big}px, ${small}px ${small}px, ${small}px ${small}px`,
@@ -356,8 +350,9 @@ export const BUSY = new Set<string>([...Object.keys(WORLDS), 'map', 'globe', 'sy
 export const Background: React.FC<{starts?: number[]; turn?: number}> = ({starts = [], turn: from = 0}) => {
   const {width: W, height: H, fps} = useVideoConfig();
   const frame = useCurrentFrame();
-  const Drawn = all[useParts().backdrop];
-  if (!Drawn) return null;
+  const {backdrop, kit} = useParts(), Drawn = all[backdrop];
+  // Graphics that paint the whole frame need nothing behind them.
+  if (!Drawn || KITS[kit]?.full) return null;
   const now = Math.max(0, starts.filter((x) => x <= frame).length - 1), turn = from + now;
   return <AbsoluteFill><Drawn W={W} H={H} u={Math.min(W, H) / 1080} s={frame / fps} turn={turn} since={frame - (starts[now] ?? 0)} /></AbsoluteFill>;
 };

@@ -57,3 +57,17 @@ test('a font with a digit is asked for by the name it is registered under', () =
     assert.ok(real === family || source.includes(`'${family}': '${real}'`), `${family} is registered as ${real}`);
   }
 });
+
+test('what the planner is told about each kit fits the graphics there are', () => {
+  const read = (f: string) => JSON.parse(readFileSync(new URL(`../../shared/${f}`, import.meta.url), 'utf8'));
+  const general = new Set<string>(read('scenes.json').types.map((t: any) => t.id));
+  const kits = read('kits.json').kits as Record<string, any>;
+  assert.deepEqual(Object.keys(kits).sort(), Object.keys(PARTS.kit.options).filter((k) => k !== 'own').sort());
+  for (const [id, k] of Object.entries(kits)) {
+    for (const t of [...k.never, ...Object.keys(k.looks), ...(k.picture ?? [])]) assert.ok(general.has(t), `${id}: ${t}`);
+    assert.ok(!k.never.some((t: string) => k.looks[t]), `${id} describes a graphic it never shows`);
+    for (const t of k.own) assert.ok(!general.has(t.id) && general.has(t.plain) && t.label && t.needs.length && t.about, `${id}: ${t.id}`);
+    const drawn = readFileSync(new URL(`./story/kits/${id}.tsx`, import.meta.url), 'utf8').match(/scenes: \{([^}]*)\}/)![1];
+    for (const t of [...Object.keys(k.looks).filter((x) => x !== 'drawing'), ...k.own.map((x: any) => x.id)]) assert.ok(drawn.includes(`${t}:`), `${id} does not draw ${t}`);
+  }
+});

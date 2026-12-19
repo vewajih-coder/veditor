@@ -135,7 +135,14 @@ const Word: React.FC<{w: string; at: number; long: number; color: string; motion
 };
 /** The marker, its tip where the writing is. */
 const Pen: React.FC<{x: number; bob: number}> = ({x, bob}) => {
-  const t = useTheme();
+  const t = useTheme(), {material} = useParts();
+  // A stick of chalk, and the dust that falls from it.
+  if (material === 'chalk') return (
+    <svg className="ve-loose" viewBox="0 0 60 120" style={{position: 'absolute', left: `${x * 100}%`, top: `${0.6 + Math.sin(bob * 1.1) * 0.13}em`, width: '0.4em', height: '0.8em', overflow: 'visible', zIndex: 5}}>
+      {[0, 1, 2, 3, 4, 5].map((i) => { const p = (bob * 0.09 + i / 6) % 1; return <circle key={i} cx={((i * 37) % 23) - 14} cy={p * 110} r={2.6} fill="#FFFFFF" opacity={0.55 * (1 - p)} />; })}
+      <g transform="rotate(-34)"><rect x={-11} y={0} width={22} height={92} rx={7} fill="#F6F4EA" /><rect x={3} y={2} width={8} height={88} rx={4} fill="#C9C6B8" /></g>
+    </svg>
+  );
   return (
     <svg className="ve-loose" viewBox="0 0 60 200" style={{position: 'absolute', left: `${x * 100}%`, top: `${0.62 + Math.sin(bob * 1.1) * 0.12}em`, width: '0.62em', height: '2.05em', transform: 'rotate(-38deg)', transformOrigin: '50% 0', overflow: 'visible', zIndex: 5, filter: 'drop-shadow(0.06em 0.1em 0.06em rgba(0,0,0,0.3))'}}>
       <path d="M26 0h8l7 22H19Z" fill={t.colors.primary} /><path d="M15 22h30v26H15Z" fill="#D8D8D8" /><path d="M11 48h38v142a8 8 0 0 1-8 8H19a8 8 0 0 1-8-8Z" fill="#26282E" /><path d="M11 92h38v34H11Z" fill={t.colors.primary} /><path d="M17 52h6v136h-6Z" fill="rgba(255,255,255,0.22)" />

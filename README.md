@@ -19,7 +19,7 @@ VEditor is a personal Windows app that turns a topic, a script or camera footage
 PC: the voice, the graphics and the rendering are all local. Research and writing go through your own Claude Code or ChatGPT (Codex) login.
 
 <!-- auto:status -->
-> **Version 0.1.0, updated 2026-12-19.** Phase 7 of 7, Styles that do their own thing, is in progress.
+> **Version 0.1.0, updated 2026-12-20.** Phase 7 of 7, Styles that do their own thing, is in progress.
 > Anything marked with a phase below is planned, not built.
 <!-- /auto:status -->
 
@@ -31,8 +31,8 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 | | Today | Planned |
 |---|---|---|
 | **The flow** | Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene, then a moving preview with notes at a moment and a spot, and every version kept |  |
-| **Styles** | 48 animation styles with their own movement, and colours and fonts that fit any of them. Make your own by hand or by asking, with versions |  |
-| **Voices** | 6 built-in voices, and your own voice cloned from a short recording, in English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow | Urdu |
+| **Styles** | 48 animation styles with their own movement, and colours and fonts that fit any of them. Six have graphics only they have, such as cut-outs and yarn or missions and a garage, and the storyboard is planned with those. Make your own by hand or by asking, with versions | Own graphics for the other styles |
+| **Voices** | 6 built-in voices, and your own voice cloned from 6 seconds or more of reading in English or Urdu. It speaks English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow | Speaking Urdu |
 | **Talking head** | Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face |  |
 | **Transcribe** | Any video or audio file to a transcript with a time for every word, made on this PC |  |
 | **Subtitles** | 12 caption styles with a live sample, Urdu included. A proofreading page with your list of names. SRT, VTT and a transcript with every export, and a transparent track |  |
@@ -90,7 +90,9 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
 - **Your own style.** Mix the parts by hand or describe what you want to the AI. Every change is a version you can go back to, and **Restore**
   brings back the original.
 - **Subtitles.** 12 caption styles, with Urdu in Jameel Noori Nastaleeq when that font is on your PC.
-- **Voices.** Press **Clone your voice** and read a few lines. Clone only your own voice, or one you have permission to use.
+- **Styles with their own world.** Vox, Map route, Kinetic type, PS2, Chalkboard and Comic book each have their own graphics: what every one
+  looks like, and what that style never shows, is in [docs/styles](docs/styles).
+- **Voices.** On the Voices page or in the Brief, press **Record my voice** and read a few lines in English or Urdu, or choose a recording. Clone only your own voice, or one you have permission to use.
 - **Offline mode.** In Settings, Models. Voices and transcripts then run only from this PC. A missing model is named, with an Install button next to it.
 - **Optional engines.** In Settings, with what each one does and whether your PC can run it. **Install** does everything in one click, and nothing downloads before that.
 
@@ -125,6 +127,7 @@ Then open `src-tauri\target\release\veditor.exe` and choose the folder your proj
 | `shared/modes.json` | Kinds of video, their stages and tracks. Add a mode here |
 | `shared/platforms.json`, `shared/engines.json` | Lengths per platform, and every speech and voice engine with its needs, licence and source |
 | `engine/src/styles.ts`, `engine/src/story/` | The animation styles, and the scenes every style can draw in 16:9 and 9:16 |
+| `shared/kits.json`, `engine/src/story/kits/` | The graphics only one style has: what the planner is told about them, and how they are drawn |
 | `engine/src/look.ts` | The format of a style you make yourself (parts, colours, fonts, subtitles, inspiration) |
 | `engine/studio/` | Research, script, storyboard, transcripts and voices. `llm.py` is the only place that talks to an AI |
 | `engine/rules/motion.md` | Rules for movement, flashing and facts that every graphics prompt gets |

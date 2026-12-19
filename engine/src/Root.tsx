@@ -1,7 +1,7 @@
 import React from 'react';
 import {Composition} from 'remotion';
 import {Explainer} from './Explainer';
-import {LookSample, SAMPLE} from './LookSample';
+import {LookSample, sampleOf} from './LookSample';
 import {Reel, reelEnd, type ReelProject} from './Reel';
 import {TalkingHead} from './TalkingHead';
 import {Story} from './story/Story';
@@ -29,6 +29,7 @@ export const Root: React.FC = () => (
       defaultProps={{mode: 'story', scenes: []} as unknown as StoryProject}
       calculateMetadata={({props}) => sized(props as StoryProject, 1920, 1080, storyEnd(props as unknown as StoryProject))} />
     {/* Not a video: the picture of a look in the app (look-stills.mjs). */}
-    <Composition id="LookSample" component={LookSample} fps={SAMPLE.fps} width={SAMPLE.width} height={SAMPLE.height} durationInFrames={SAMPLE.frames} defaultProps={{theme: 'clean'}} />
+    <Composition id="LookSample" component={LookSample} fps={30} width={1920} height={1080} durationInFrames={282} defaultProps={{theme: 'clean'} as React.ComponentProps<typeof LookSample>}
+      calculateMetadata={({props}) => { const s = sampleOf(props.theme, props.palette); return {durationInFrames: s.frames, props: {...props, still: s.still}}; }} />
   </>
 );

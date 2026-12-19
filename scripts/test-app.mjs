@@ -179,6 +179,7 @@ try {
   await a.click('George');
   await until('the voice to be saved', () => JSON.parse(readFileSync(path.join(before, 'Lengths', 'project.json'), 'utf8')).voice === 'bm_george');
   await a.js(`document.querySelectorAll('.brief-part')[2].scrollIntoView()`);
+  assert.ok(await a.js(`[...document.querySelectorAll('.clone-card .btn')].map((b) => b.innerText).join()`) === 'Record my voice,Use a recording', 'the Brief does not offer to clone a voice');
   await a.shot('4c-brief-voices');
   await assert.rejects(a.invoke('create_project', {input: {name: 'Long', mode: 'topic', formats: ['16:9'], look: '', voice: '', minutes: 21}}), /20 minutes/);
   await a.invoke('recycle_project', {path: path.join(before, 'Lengths')});
@@ -561,8 +562,14 @@ try {
   await until('the install button', () => a.js(`[...document.querySelectorAll('.offer .btn')].some((b) => b.innerText === 'Install' && !b.disabled)`));
   await a.shot('6d-voices');
   // Clone a voice: record three phrases, make it, hear it, rename it, delete it.
-  await a.click('Clone your voice');
+  await a.click('Record my voice');
   await a.type('dialog input', 'Pretend George');
+  // The phrases are there in Urdu too, and English is asked for again before recording.
+  await a.click('Urdu');
+  await until('Urdu phrases', () => a.js(`/[\u0600-\u06ff]{3}/.test(document.querySelector('.read-this').innerText)`));
+  await a.shot('6e-clone-urdu');
+  await a.click('English');
+  await until('English phrases', () => a.js(`/^[A-Z]/.test(document.querySelector('.read-this').innerText)`));
   let opened;
   for (const [i, end] of said.entries()) {
     await a.click('Record');

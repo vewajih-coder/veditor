@@ -43,6 +43,8 @@ export const PARTS = {
     options: {fade: 'Short fade', cut: 'Stuttering cut', sheet: 'Next sheet slides in', iris: 'Closing circle', zoom: 'Zoom through', pan: 'Camera moves on', blur: 'Out of focus', band: 'Colour band', blocks: 'Blocks fill the frame', static: 'Tape static', doors: 'Doors', slats: 'Slats turn'},
   },
   cast: {label: 'Characters and props', options: {none: 'None', person: 'Cartoon person', robot: 'Pixel robot', stick: 'Stick person', pen: 'Pen that writes', string: 'Red string and pins'}},
+  // What a number, a list or a comparison IS in this style. 'own': the general set, drawn in the other parts. See shared/kits.json.
+  kit: {label: 'Graphics', options: {own: 'Cards and charts', type: 'Only moving words', board: 'Worked out in chalk', route: 'Routes, stops and pins', game: 'Screens of a console game', comic: 'Panels, bubbles and people', vox: 'Cut-outs, torn paper and yarn'}},
   finish: {label: 'Texture on top', options: {none: 'None', grain: 'Paper grain', film: 'Fine film grain', scan: 'Screen lines', vignette: 'Darker edges'}},
 } as const;
 export type PartName = keyof typeof PARTS;
@@ -62,7 +64,7 @@ export type Style = {
   look: Pick<Theme, 'colors' | 'fonts' | 'motion' | 'titleStyle'> & Partial<Theme>;
 };
 
-const CLEAN: StyleParts = {backdrop: 'own', motion: 'smooth', material: 'flat', title: 'own', change: 'fade', cast: 'none', finish: 'none'};
+const CLEAN: StyleParts = {backdrop: 'own', motion: 'smooth', material: 'flat', title: 'own', change: 'fade', cast: 'none', kit: 'own', finish: 'none'};
 /** What an unknown or older choice falls back to: the one set of animations the app had before. */
 export const cleanParts = CLEAN;
 
@@ -76,8 +78,8 @@ const style = (id: string, name: string, about: string, parts: Partial<StylePart
 export const styles: Record<string, Style> = Object.fromEntries([
   style('clean', 'Clean motion', 'Flat shapes and bold type that slide in quickly, hold still and fade. The calm one that fits any topic.', {},
     look({bg: '#0B0C10', text: '#F4F4F2', main: '#F5A623', second: '#5EC8F2', third: '#9BE15D', muted: '#A3A3A8'}, 'Barlow Condensed', 'Barlow Condensed', 'Inter'), ['Calm', 'Any topic']),
-  style('vox', 'Vox 1', 'A printed page with cut-outs, torn strips, a highlighter and one bright circle. Everything snaps in with choppy stop-motion, as if moved by hand.',
-    {backdrop: 'paper', motion: 'stepped', material: 'cutout', title: 'torn', change: 'cut', finish: 'grain'},
+  style('vox', 'Vox 1', 'A paper collage moved by hand: real pictures cut out and printed in dots, torn strips, a highlighter, red yarn between pins, newspaper cuttings and a paper map of the world.',
+    {backdrop: 'paper', motion: 'stepped', material: 'cutout', title: 'torn', change: 'cut', kit: 'vox', finish: 'grain'},
     look({bg: '#EFE9DC', text: '#17130E', main: '#E23B2E', second: '#1E8FC6', third: '#F2A71B', muted: '#6B6254'}, 'Fraunces', 'Fraunces', 'Archivo'), ['Paper', 'News', 'Stop-motion']),
   style('paperclip', 'Paper clip desk', 'Sheets, index cards and photos dropped on a desk, held by paper clips and tape and joined with red string, like a case being put together.',
     {backdrop: 'desk', motion: 'drop', material: 'clipped', title: 'card', change: 'sheet', cast: 'string', finish: 'vignette'},
@@ -91,8 +93,8 @@ export const styles: Record<string, Style> = Object.fromEntries([
   style('whiteboard', 'Whiteboard', 'A marker pen writes every word and draws every line and box as it is said, then circles what matters.',
     {backdrop: 'board', motion: 'write', material: 'marker', title: 'written', change: 'pan', cast: 'pen'},
     look({bg: '#FBFBF8', text: '#22252B', main: '#E4572E', second: '#1F6FB2', third: '#2E9E5B', muted: '#666C76'}, 'Patrick Hand', 'Patrick Hand', 'Patrick Hand', 'JetBrains Mono', 12), ['Hand drawn', 'Teaching', 'Bright']),
-  style('chalkboard', 'Chalkboard lesson', 'A dark school board. Chalk writes, boxes the answer and draws the curve slowly, one idea at a time.',
-    {backdrop: 'slate', motion: 'chalk', material: 'chalk', title: 'written', change: 'pan', finish: 'vignette'},
+  style('chalkboard', 'Chalkboard lesson', 'A school board with its wooden frame and wiped-out smears. Chalk works everything out by hand: sums, tallies, hatched bars, a T-table, and the answer in a box.',
+    {backdrop: 'slate', motion: 'chalk', material: 'chalk', title: 'written', change: 'pan', cast: 'pen', kit: 'board'},
     look({bg: '#16241F', text: '#F1F0E6', main: '#F7DC6F', second: '#7EC8E3', third: '#F1948A', muted: '#A9B8AE'}, 'Kalam', 'Kalam', 'Kalam', 'JetBrains Mono', 14), ['Hand drawn', 'Teaching', 'Dark']),
   style('graph-paper', 'Dark graph paper', 'Black measuring paper with a slow scanner light. Thin precise lines and small readouts trace themselves in. Quiet and technical.',
     {backdrop: 'graph', motion: 'trace', material: 'draft', title: 'plate', change: 'fade'},
@@ -103,14 +105,14 @@ export const styles: Record<string, Style> = Object.fromEntries([
   style('glass', 'Frosted glass', 'App-like panes of frosted glass, gently bobbing over big soft blobs of colour.',
     {backdrop: 'blobs', motion: 'glide', material: 'glass', title: 'window', change: 'blur'},
     look({bg: '#DCE2FB', text: '#1C2250', main: '#D6246E', second: '#3557E8', third: '#0F9F7B', muted: '#545C8C'}, 'Plus Jakarta Sans', 'Plus Jakarta Sans', 'Inter', 'JetBrains Mono', 16), ['Premium', 'App', 'Bright']),
-  style('kinetic', 'Kinetic type', 'Words are the animation. One huge word after another slams in and fills the frame, while full-screen colours change behind.',
-    {backdrop: 'flat', motion: 'slam', material: 'type', title: 'poster', change: 'band'},
+  style('kinetic', 'Kinetic type', 'Nothing but words. They slam in, push each other away and fill the frame, and their size says how much. No cards, no bars, no icons.',
+    {backdrop: 'flat', motion: 'slam', material: 'type', title: 'poster', change: 'band', kit: 'type'},
     look({bg: '#FFCE2E', text: '#121212', main: '#E02B12', second: '#13294B', third: '#0B7A5B', muted: '#5E4C10'}, 'Archivo Black', 'Archivo Black', 'Archivo'), ['Type', 'Loud', 'Fast']),
   style('neon', 'Neon signs', 'Glowing tubes on a dark street. Signs flicker on, frames rush past like a tunnel, and charts are bent from light.',
     {backdrop: 'tunnel', motion: 'flicker', material: 'tube', title: 'sign', change: 'zoom'},
     look({bg: '#12061F', text: '#FFE9FB', main: '#FF5AD9', second: '#5FF4FF', third: '#B7FF4A', muted: '#C3A5D6'}, 'Righteous', 'Righteous', 'Montserrat'), ['Neon', 'Night', 'Retro']),
-  style('comic', 'Comic book', 'Inked panels, bursts, speed rays and printed dots. Things pop out with a bang.',
-    {backdrop: 'rays', motion: 'bounce', material: 'ink', title: 'burst', change: 'band', finish: 'none'},
+  style('comic', 'Comic book', 'Every graphic is a page of a comic: inked panels with caption boxes, speech and shout bubbles, printed dots, speed lines, and drawn people who react to what is said.',
+    {backdrop: 'rays', motion: 'bounce', material: 'ink', title: 'burst', change: 'band', kit: 'comic'},
     look({bg: '#FFE45C', text: '#141414', main: '#D7263D', second: '#1B5FBF', third: '#FFFFFF', muted: '#5B4E12'}, 'Bangers', 'Bangers', 'Comic Neue'), ['Cartoon', 'Loud', 'Playful']),
   style('pixel', 'Pixel game', 'An old video game: dialog boxes, blocks that jump into place, bars that fill like health, and a small robot.',
     {backdrop: 'pixels', motion: 'block', material: 'pixel', title: 'dialog', change: 'blocks', cast: 'robot'},
@@ -145,8 +147,8 @@ export const styles: Record<string, Style> = Object.fromEntries([
   style('isometric', 'Isometric blocks', 'A little world of solid blocks that rise and fall in a wave. Charts are stacked in three tones.',
     {backdrop: 'blocks', motion: 'bounce', material: 'iso', title: 'skyline', change: 'pan'},
     look({bg: '#E9DCF7', text: '#2A2150', main: '#2A7FB8', second: '#E0527A', third: '#1E9C86', muted: '#655C88'}, 'Montserrat', 'Montserrat', 'Montserrat'), ['3D look', 'Data', 'Bright']),
-  style('ps2', 'PS2', 'An early console game: a car drives through a neon city at night, drawn in big pixels, with game panels and mission titles on top.',
-    {backdrop: 'city', motion: 'slam', material: 'hud', title: 'mission', change: 'cut', finish: 'scan'},
+  style('ps2', 'PS2', 'Every graphic is a screen of an early console game: a mission that starts, a pause menu, a garage with stat bars, a character select, a loading screen. Radar and stars stay in the corners.',
+    {backdrop: 'city', motion: 'slam', material: 'hud', title: 'mission', change: 'cut', kit: 'game', finish: 'scan'},
     look({bg: '#150E2B', text: '#FFFFFF', main: '#FFC53D', second: '#6C8CFF', third: '#FF5C8A', muted: '#C4BCE0'}, 'Oswald', 'Oswald', 'Barlow Condensed', 'JetBrains Mono', 9), ['3D', 'Game', 'Night'], {by: 'Artem Novitckii', from: 'claude-animation-skills', url: 'https://github.com/artemnovitckii/claude-animation-skills', licence: 'MIT'}),
   style('sims', 'Sims', 'A cut-away doll house seen from above with somebody living in it, a floating green crystal and glossy game panels.',
     {backdrop: 'house', motion: 'bounce', material: 'panel', title: 'panel', change: 'iris'},
@@ -178,8 +180,8 @@ export const styles: Record<string, Style> = Object.fromEntries([
   style('stick-figure', 'Stick figure', 'A white stick person on a wooden deck under a wide sky, who talks, points and panics. Thick outlines and outlined captions.',
     {backdrop: 'deck', motion: 'bounce', material: 'toon', title: 'sticker', change: 'iris', cast: 'stick'},
     look({bg: '#9CD3F2', text: '#1A1A1A', main: '#D8342B', second: '#2F62B0', third: '#F5B93A', muted: '#43566B'}, 'Poppins', 'Poppins', 'Poppins', 'JetBrains Mono', 9), ['Character', 'Funny', 'Cartoon'], {by: 'Artem Novitckii', from: 'claude-animation-skills', url: 'https://github.com/artemnovitckii/claude-animation-skills', licence: 'MIT'}),
-  style('map-route', 'Map route', 'A white paper city from above. A blue route draws itself through the streets, and facts arrive on map cards.',
-    {backdrop: 'streets', motion: 'glide', material: 'app', title: 'route', change: 'fade'},
+  style('map-route', 'Map route', 'Everything happens on a map. Routes draw themselves through a white city, steps are stops, amounts are distances and a comparison is two ways to the same pin.',
+    {backdrop: 'streets', motion: 'glide', material: 'app', title: 'route', change: 'fade', kit: 'route'},
     look({bg: '#F3F5F8', text: '#14181F', main: '#1F6FEB', second: '#12A150', third: '#F59E0B', muted: '#5D6876'}, 'Inter', 'Inter', 'Inter', 'JetBrains Mono', 16), ['3D', 'Map', 'Clean'], {by: 'Artem Novitckii', from: 'claude-animation-skills', url: 'https://github.com/artemnovitckii/claude-animation-skills', licence: 'MIT'}),
   style('breakdown', 'Breakdown', 'One device comes apart in the air: its layers lift off each other and turn slowly, while thin lines and labels explain the parts.',
     {backdrop: 'layers', motion: 'trace', material: 'draft', title: 'quiet', change: 'fade', finish: 'film'},

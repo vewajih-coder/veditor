@@ -420,6 +420,9 @@ struct Part {
     /// What is said in it. Empty: it is written down first.
     #[serde(default)]
     text: String,
+    /// "Urdu" when it is not English.
+    #[serde(default)]
+    language: String,
 }
 
 #[tauri::command(async)]

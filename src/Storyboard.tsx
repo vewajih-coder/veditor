@@ -1,7 +1,7 @@
 import {getCurrentWebview} from '@tauri-apps/api/webview';
 import {open as choose} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import scenesFile from '../shared/scenes.json';
+import {TYPES} from './types';
 import {slots, withSlot, type Slot} from '../engine/src/story/slots';
 import {call, fileUrl, splitLook, type FoundMedia} from './api';
 import {useApp} from './App';
@@ -10,7 +10,6 @@ import {StepAi, StoryTask, type StageProps} from './Research';
 import {clock, cutsOf, fileOf, type Board, type CutName, type Scene, type Suggestion} from './story';
 import {Button, Confirm, Dialog, Field, Icon, Note, Pill, Segments, Switch} from './ui';
 
-const TYPES = new Map(scenesFile.types.map((t) => [t.id, t.label]));
 const PICTURES = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
 const VIDEOS = ['mp4', 'mov', 'webm', 'm4v', 'mkv'];
 const usable = (f: string) => [...PICTURES, ...VIDEOS].includes(f.split('.').pop()!.toLowerCase());

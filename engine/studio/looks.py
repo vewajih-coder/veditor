@@ -72,6 +72,19 @@ def catalog() -> dict:
     return json.loads(r.stdout)
 
 
+@functools.cache
+def kits() -> dict:
+    """What each style with its own graphics shows, and what it never does."""
+    return json.loads((Path(__file__).resolve().parents[2] / "shared" / "kits.json").read_text(encoding="utf-8"))["kits"]
+
+
+def kit(look) -> dict | None:
+    """The own graphics of the style a look is made of. None for a style that draws the general set."""
+    own = record(look) or {}
+    parts = own.get("parts") or (catalog()["styles"].get(own.get("base") or look) or {}).get("parts") or {}
+    return kits().get(parts.get("kit"))
+
+
 def in_words(look) -> str:
     """The style of a look: its name, how it looks and moves, and what each part is."""
     all_, own = catalog(), record(look) or {}

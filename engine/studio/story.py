@@ -29,7 +29,8 @@ from .head import read, write
 from .progress import notice, result, step
 
 CATALOG = json.loads((Path(__file__).resolve().parents[2] / "shared" / "scenes.json").read_text(encoding="utf-8"))["types"]
-TYPES = {t["id"]: t for t in CATALOG}
+OWN = {t["id"]: t for k in looks.kits().values() for t in k["own"]}  # graphics only some styles have
+TYPES = {**{t["id"]: t for t in CATALOG}, **OWN}
 WPM = 150
 
 
@@ -293,9 +294,16 @@ ALWAYS = {"statement"}
 
 
 def allowed(p: dict) -> list[dict]:
-    """Only graphics of the tracks he ticked. T4a finds the pictures that T4b moves, so either one allows them."""
-    ticked = set(p["tracks"])
-    return [t for t in CATALOG if t["track"] in ticked or (t["track"] == "t4b" and "t4a" in ticked)]
+    """Only graphics of the tracks he ticked, and only those his style really does, each with how it looks there.
+    T4a finds the pictures that T4b moves, so either one allows them."""
+    ticked, kit = set(p["tracks"]), looks.kit(p.get("look")) or {"never": [], "looks": {}, "own": []}
+    here = [t for t in [*kit["own"], *CATALOG] if t["id"] not in kit["never"] and (t["track"] in ticked or (t["track"] == "t4b" and "t4a" in ticked))]
+    return [{**t, "about": t["about"] + (" It may also have picture:{search (2-5 plain words for a photo of the real thing)}." if t["id"] in kit.get("picture", []) else "")
+             + (f" In this style: {kit['looks'][t['id']]}." if t["id"] in kit["looks"] else "")} for t in here]
+
+
+def listing(types: list[dict]) -> str:
+    return "\n".join(f"- {t['id']}: {t['about']}" for t in types)
 
 
 def look_words(p: dict) -> str:
@@ -303,6 +311,8 @@ def look_words(p: dict) -> str:
     theme = looks.record(p.get("look")) or {}
     style = looks.in_words(p.get("look"))
     about = f"\nSTYLE of this video: {style}\nChoose graphics, and ideas for drawings, that this style shows at its best.\n" if style else ""
+    if kit := looks.kit(p.get("look")):
+        about += f"This style has its own world, and every graphic above is drawn in it: {kit['about']}\nWhere this asks for something else than the general rules, such as which graphic to use most, follow the style. In \"idea\", describe only what that graphic shows in this style, as told above. It cannot draw other objects or make anything act.\n"
     notes = [f"- {i['at'] if i['kind'] == 'link' else Path(i['at']).name}: {i['note']}" for i in theme.get("inspiration", []) if i.get("note")]
     return about + ("\nHE LIKES, for this look:\n" + "\n".join(notes) + "\n" if notes else "")
 
@@ -375,8 +385,7 @@ def board(project: Path, name: str) -> None:
 
 
 def prompt(p: dict, types: list[dict], full: bool) -> str:
-    listed_types = "\n".join(f"- {t['id']}: {t['about']}" for t in types)
-    return BOARD.format(gaps=" and every line belongs to one" if full else ". Lines that need no graphic are left out", types=listed_types, look=(FOOTAGE if p["mode"] == "footage" else "") + look_words(p), rules=looks.motion_rules())
+    return BOARD.format(gaps=" and every line belongs to one" if full else ". Lines that need no graphic are left out", types=listing(types), look=(FOOTAGE if p["mode"] == "footage" else "") + look_words(p), rules=looks.motion_rules())
 
 
 FOOTAGE = '''
@@ -443,8 +452,8 @@ def scene(s: dict, lines: list[dict], types: set[str]) -> dict:
             "props": props, **({"show": "full" if TYPES[kind]["track"] == "t4b" else s["show"]} if s.get("show") in ("full", "beside") else {}), "idea": s["idea"], "state": "open", "note": "", "warn": unknown_numbers(kind, props, mine)}
 
 
-MANY = {"gallery": ("pictures", 2, 4), "list": ("items", 2, 7), "bars": ("bars", 2, 6), "trend": ("points", 2, 16), "flow": ("steps", 2, 6), "timeline": ("events", 2, 7), "drawing": ("parts", 3, 60)}
-EACH = {"pictures": ("search",), "items": ("text",), "bars": ("label", "value"), "points": ("value",), "steps": ("text",), "events": ("date", "text"), "parts": ("shape",)}
+MANY = {"gallery": ("pictures", 2, 4), "list": ("items", 2, 7), "bars": ("bars", 2, 6), "trend": ("points", 2, 16), "flow": ("steps", 2, 6), "timeline": ("events", 2, 7), "drawing": ("parts", 3, 60), "map": ("places", 1, 8), "formula": ("terms", 2, 4)}
+EACH = {"pictures": ("search",), "items": ("text",), "bars": ("label", "value"), "points": ("value",), "steps": ("text",), "events": ("date", "text"), "parts": ("shape",), "places": ("lat", "lon"), "terms": ("text",)}
 
 
 LINK = ("src", "kind", "size", "found")  # what comes with a linked file
@@ -491,6 +500,8 @@ def complete(kind, props, types: set[str]) -> dict | None:
             props[key] = [{"text": x} if isinstance(x, str) else x for x in props[key]]
         props[key] = [x for x in props[key] if isinstance(x, dict) and all(x.get(k) not in (None, "") for k in EACH[key])][:most] if isinstance(props[key], list) else []
         ok = len(props[key]) >= least
+    if ok and kind == "map":
+        ok = all((a := number(x["lat"])) is not None and (o := number(x["lon"])) is not None and abs(a) <= 90 and abs(o) <= 180 for x in props["places"]) and any(x.get("name") for x in props["places"])
     if ok and kind == "versus":
         ok = all(isinstance(props[k], dict) and props[k].get("title") for k in ("left", "right"))
     if ok and kind == "wipe":

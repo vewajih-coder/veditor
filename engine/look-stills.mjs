@@ -20,7 +20,7 @@ const serveUrl = await bundle({entryPoint: path.join(here, 'src', 'index.ts'), p
 const browser = await openBrowser('chrome');
 for (const {name, inputProps} of pictures) {
   const composition = await selectComposition({serveUrl, id: 'LookSample', inputProps, puppeteerInstance: browser});
-  await renderStill({serveUrl, composition, inputProps, frame: 62, output: path.join(out, `${name}.jpg`), imageFormat: 'jpeg', jpegQuality: 80, scale: 0.25, overwrite: true, puppeteerInstance: browser});
+  await renderStill({serveUrl, composition, inputProps, frame: composition.props.still, output: path.join(out, `${name}.jpg`), imageFormat: 'jpeg', jpegQuality: 80, scale: 0.25, overwrite: true, puppeteerInstance: browser});
 }
 await browser.close({silent: true});
 rmSync(outDir, {recursive: true, force: true});

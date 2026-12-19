@@ -47,7 +47,9 @@ class Qwen3(Engine):
         self.ref, self.ref_text, self.lang = ref, ref_text, language
 
     def say(self, text):
-        wavs, sr = self.m.generate_voice_clone(text=text, language=self.lang, ref_audio=self.ref, ref_text=self.ref_text)
+        # Without the words of the recording only the sound of the voice is copied. That is how a recording in a language the engine
+        # does not know, such as Urdu, still gives a voice that speaks English.
+        wavs, sr = self.m.generate_voice_clone(text=text, language=self.lang, ref_audio=self.ref, ref_text=self.ref_text or None, x_vector_only_mode=not self.ref_text)
         self.sr = sr
         return np.asarray(wavs[0], dtype=np.float32)
 

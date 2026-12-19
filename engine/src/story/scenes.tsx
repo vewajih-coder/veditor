@@ -1,28 +1,20 @@
 // Every graphic of shared/scenes.json. Each one lays itself out for 16:9 and for 9:16 instead of being cropped.
 import React, {useMemo} from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
-import {countUp, decimalsOf, easeOut, enter, fmt} from '../lib/anim';
+import {countUp, easeOut, enter, fmt} from '../lib/anim';
 import {useTheme} from '../lib/context';
 import {bounds} from './bounds';
 import {Fit, Head, In, Small, Words, draw, face, hairline, paint, useBox, useShape, useTimes} from './kit';
 import {Gallery, ImageScene, PageScene, Wipe} from './Pictures';
 import {Bar, Bullet, Card, Link, Unit, cardFill, cardInk, coat, drawn, faint, hand, mixed, ring, useParts} from './style/material';
 import {StyledTitle} from './style/titles';
+import {noStop, num, places, withUnit} from './values';
 
 export type SceneProps<P> = {p: P; dur: number};
 type S<P> = React.FC<SceneProps<P>>;
 type At = {at?: number};
 
-const num = (v: unknown) => {
-  const n = Number(String(v ?? '').replace(/[,\s]/g, ''));
-  return Number.isFinite(n) ? n : 0;
-};
-const places = (v: unknown) => Math.min(3, decimalsOf(String(v ?? '').replace(/[,\s]/g, '')));
-/** A number next to its unit: "40%", "$40", "40 kg". */
-const withUnit = (text: string, unit = '') => (!unit ? text : /^[$£€₹]/.test(unit) ? unit + text : /^(%|°|x$)/i.test(unit) ? text + unit : `${text} ${unit}`);
-
 // ---------- titles (T3). They come in, hold and leave smoothly, never with a full stop
-const noStop = (s: string) => s.trim().replace(/(?<!\.)[.۔]$/, '');
 const Title: S<{text: string; accent?: string; kicker?: string; number?: number}> = ({p}) => <StyledTitle p={{...p, text: noStop(p.text)}} />;
 
 // ---------- lists (T2). 16:9 keeps the right 40% free for the speaker. 9:16 is centred

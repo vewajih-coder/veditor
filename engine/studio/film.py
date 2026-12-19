@@ -401,10 +401,9 @@ def revise(project: Path, cut: str, ask: dict) -> None:
             s = next(x for x in film["scenes"] if x["id"] == id_)
             told.append(f"SCENE {id_}, {s['start']:.2f} to {s['end']:.2f}, {s['type']}\nprops now: {json.dumps(s['props'], ensure_ascii=False)}\nspoken: {s['text']}\n"
                         + "\n".join(f"Note at {n['at']:.2f} (frame note-{notes.index(n) + 1}.jpg{', the ring marks the spot' if n.get('spot') else ''}): {n['text']}" for n in mine))
-        listed = "\n".join(f"- {t['id']}: {t['about']}" for t in types)
         lines = [{"section": "", "facts": [], **x} for x in film["lines"]]
         step(0.15, f"{llm.name()} is changing {len(by)} scene{'s' if len(by) > 1 else ''}")
-        res = llm.ask_json(CHANGE.format(types=listed, look=story.look_words(p), rules=looks.motion_rules()), story.script_text(lines) + "\n\nCHANGE THESE:\n\n" + "\n\n".join(told),
+        res = llm.ask_json(CHANGE.format(types=story.listing(types), look=story.look_words(p), rules=looks.motion_rules()), story.script_text(lines) + "\n\nCHANGE THESE:\n\n" + "\n\n".join(told),
                            folder=Path(tmp), on=story.working(0.15, 0.95), effort="high")
     done = apply(film, by, story.listed(res.get("scenes"), "id"), {t["id"] for t in types}, lines)
     if not done and any(n.get("said") for n in notes):

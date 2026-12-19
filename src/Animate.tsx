@@ -1,5 +1,5 @@
 import React, {Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import scenesFile from '../shared/scenes.json';
+import {TYPES} from './types';
 import type {PlayerRef} from '../engine/src/FilmPlayer';
 import {defaultSubtitles} from '../engine/src/look';
 import type {PreviewNote} from '../engine/src/project-file';
@@ -16,7 +16,6 @@ import {Button, Confirm, Dialog, Field, Icon, Note, Segments, type IconName} fro
 
 const FilmPlayer = lazy(() => import('../engine/src/FilmPlayer'));
 const FPS = 30;
-const TYPES = new Map(scenesFile.types.map((t) => [t.id, t.label]));
 const id = () => `n${Math.random().toString(36).slice(2, 8)}`;
 const fine = (t: number) => `${clock(t)}.${Math.floor((t % 1) * 10)}`;
 
@@ -128,7 +127,7 @@ const VoiceTab: React.FC<{film: Film; p: Project; locked: boolean; here: (f: str
   return (
     <>
       {p.voice && p.voice !== v.name && <Note icon="warn">The Brief now says {chosen?.label ?? 'another voice'}. <button type="button" className="link" disabled={locked} onClick={() => run({})}>Record it again with {chosen?.label ?? 'that voice'}</button></Note>}
-      <p className="soft">Read by {now?.label ?? v.name}. Every change moves the graphics along with the words.</p>
+      <p className="soft">Read by {now?.label ?? v.name}. Every change moves the graphics along with the words. <button type="button" className="link" onClick={brief}>Choose another voice, or clone yours</button></p>
       <Slider label="Speed" shown={`${draft.speed.toFixed(2)}x`} help="How fast the voice talks. 1.00 is how it was recorded." value={draft.speed} min={0.7} max={1.4} step={0.05} disabled={locked} set={(speed) => setDraft({...draft, speed})} />
       <Slider label="Pitch" shown={draft.pitch ? `${draft.pitch > 0 ? '+' : ''}${draft.pitch}` : 'As it is'} help="Higher or lower, in half tones, without changing the speed." value={draft.pitch} min={-5} max={5} step={0.5} disabled={locked} set={(pitch) => setDraft({...draft, pitch})} />
       <Slider label="Pause between lines" shown={`${draft.gap.toFixed(2)} s`} help="A new section gets a little more." value={draft.gap} min={0.05} max={1.2} step={0.05} disabled={locked} set={(gap) => setDraft({...draft, gap})} />
