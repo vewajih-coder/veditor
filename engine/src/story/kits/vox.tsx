@@ -12,17 +12,17 @@ import {isUrdu} from '../words';
 import {Layer, R, Svg, Txt, clamp, ease, many, mix, part, rowsOf, useFrame, type At, type Kit, type S} from './base';
 import {Printed, useCutout} from './cutout';
 
-const INK = '#17130E', WHITE = '#FBF8F0';
+export const INK = '#17130E', WHITE = '#FBF8F0';
 type Pt = [number, number];
 /** Ten pictures a second, like paper moved by hand under a camera. */
-const beat = (f: number) => Math.floor(f / 3) * 3;
-const put = (f: number, at: number, long = 9) => enter(beat(f), at, long, easeOut);
-const drawn = (f: number, at: number, long: number) => ease(beat(f), at, long);
+export const beat = (f: number) => Math.floor(f / 3) * 3;
+export const put = (f: number, at: number, long = 9) => enter(beat(f), at, long, easeOut);
+export const drawn = (f: number, at: number, long: number) => ease(beat(f), at, long);
 /** It never lies quite still. */
-const boil = (f: number, seed: string | number, much = 0.5) => (R(`${seed}${Math.floor(f / 9) % 3}`) - 0.5) * much;
+export const boil = (f: number, seed: string | number, much = 0.5) => (R(`${seed}${Math.floor(f / 9) % 3}`) - 0.5) * much;
 
 /** The table it all lies on: old paper, with the corner of a coloured sheet. */
-const Table: React.FC<{seed: string; color?: string; at?: 'left' | 'right' | 'low'}> = ({seed, color, at = 'right'}) => {
+export const Table: React.FC<{seed: string; color?: string; at?: 'left' | 'right' | 'low'}> = ({seed, color, at = 'right'}) => {
   const {W, H, c, u, f} = useFrame(), ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const g = ref.current!.getContext('2d')!; g.fillStyle = c.background; g.fillRect(0, 0, W, H);
@@ -34,7 +34,7 @@ const Table: React.FC<{seed: string; color?: string; at?: 'left' | 'right' | 'lo
   return <Layer><canvas ref={ref} width={W} height={H} style={{position: 'absolute', inset: 0, width: '100%', height: '100%'}} />{color && <div style={{position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, transform: `${at === 'low' ? `translateY(${go}px) rotate(-2.5deg)` : `translateX(${go}px) rotate(${at === 'right' ? 4 : -4}deg)`}`, filter: `drop-shadow(0 ${6 * u}px ${12 * u}px rgba(0,0,0,.28))`}}><div style={{position: 'absolute', inset: 0, background: WHITE, clipPath: jagged(`${seed}w`, 1.5, 40)}} /><div style={{position: 'absolute', inset: `${8 * u}px`, background: color, clipPath: jagged(`${seed}c`, 1.7, 44)}} /></div>}</Layer>;
 };
 /** A piece of paper. Cut with scissors, or torn so its white inside shows. */
-const Scrap: React.FC<{b: Box; at?: number; seed: string | number; fill?: string; turn?: number; torn?: boolean; from?: number; children?: React.ReactNode; over?: React.ReactNode}> = ({b, at = 0, seed, fill = WHITE, turn, torn, from, children, over}) => {
+export const Scrap: React.FC<{b: Box; at?: number; seed: string | number; fill?: string; turn?: number; torn?: boolean; from?: number; children?: React.ReactNode; over?: React.ReactNode}> = ({b, at = 0, seed, fill = WHITE, turn, torn, from, children, over}) => {
   const {f, u} = useFrame(), p = put(f, at), side = from ?? (R(`${seed}f`) > 0.5 ? 1 : -1), rest = turn ?? (R(`${seed}t`) - 0.5) * 3.4, origin = `${b.x + b.w / 2}px ${b.y + b.h / 2}px`;
   return (
     <Layer style={{opacity: f >= at ? 1 : 0, transformOrigin: origin, transform: `translate(${(1 - p) * 110 * side * u}px, ${(1 - p) * 60 * u}px) rotate(${rest + (1 - p) * 13 * side + boil(f, seed)}deg)`}}>
@@ -43,12 +43,12 @@ const Scrap: React.FC<{b: Box; at?: number; seed: string | number; fill?: string
     </Layer>
   );
 };
-const Say: React.FC<{text: string; b: Box; max: number; color?: string; kind?: 'title' | 'display' | 'body'; weight?: number; align?: 'left' | 'center'}> = ({text, b, max, color = INK, kind = 'body', weight, align}) => <Txt text={text} box={b} max={max} color={color} kind={kind} weight={weight ?? (kind === 'body' ? 700 : undefined)} align={align} style={{lineHeight: isUrdu(text) ? undefined : 1.12}} still />;
-const wide = (text: string, size: number, most: number, k = 0.56) => Math.min(most, text.length * size * k + size * 1.1);
+export const Say: React.FC<{text: string; b: Box; max: number; color?: string; kind?: 'title' | 'display' | 'body'; weight?: number; align?: 'left' | 'center'}> = ({text, b, max, color = INK, kind = 'body', weight, align}) => <Txt text={text} box={b} max={max} color={color} kind={kind} weight={weight ?? (kind === 'body' ? 700 : undefined)} align={align} style={{lineHeight: isUrdu(text) ? undefined : 1.12}} still />;
+export const wide = (text: string, size: number, most: number, k = 0.56) => Math.min(most, text.length * size * k + size * 1.1);
 const Label: React.FC<{text?: string; b: Box; at?: number; fill?: string; color?: string; max?: number; seed?: string; turn?: number; kind?: 'title' | 'body'}> = ({text, b, at = 0, fill = INK, color = WHITE, max = 54, seed, turn, kind = 'body'}) => { const {u} = useFrame(); return text ? <Scrap b={b} at={at} seed={seed ?? text} fill={fill} turn={turn}><Say text={text} b={{x: b.x + 16 * u, y: b.y + b.h * 0.08, w: b.w - 32 * u, h: b.h * 0.84}} max={max * u} color={color} kind={kind} /></Scrap> : null; };
 
 /** A headline on strips of paper, a highlighter over what matters. */
-const Headline: React.FC<{text: string; accent?: string | string[]; b: Box; max: number; at?: number; align?: 'left' | 'center'; lines?: number}> = ({text, accent, b, max, at = 4, align = 'center', lines}) => {
+export const Headline: React.FC<{text: string; accent?: string | string[]; b: Box; max: number; at?: number; align?: 'left' | 'center'; lines?: number}> = ({text, accent, b, max, at = 4, align = 'center', lines}) => {
   const {f, c, t} = useFrame(), ur = isUrdu(text), clean = noStop(text), k = b.w / b.h, n = lines ?? clamp(Math.round(Math.sqrt((clean.length * 0.62) / k)), 1, 6), rows = rowsOf(clean, n), bare = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''), hot = new Set((Array.isArray(accent) ? accent : [accent ?? '']).flatMap((a) => a.split(/\s+/)).map(bare).filter(Boolean));
   return (
     <Fit max={max} what={[rows]} box={b} align={align} gap="0.13em">
@@ -65,7 +65,7 @@ const Headline: React.FC<{text: string; accent?: string | string[]; b: Box; max:
   );
 };
 /** A picture that was cut out and put down. While no picture is linked yet it says which one belongs here. */
-const Cut: React.FC<{p?: Slot; b: Box; at?: number; seed?: string; turn?: number; drift?: number; sit?: 'middle' | 'bottom'}> = ({p, b, at = 0, seed = 'pic', turn = -2, drift = 1, sit = 'middle'}) => {
+export const Cut: React.FC<{p?: Slot; b: Box; at?: number; seed?: string; turn?: number; drift?: number; sit?: 'middle' | 'bottom'}> = ({p, b, at = 0, seed = 'pic', turn = -2, drift = 1, sit = 'middle'}) => {
   const {f, u, c, t} = useFrame(), clip = p?.src && isClip.test(p.src) ? p.src : undefined, still = clip ? undefined : p?.src, pic = useCutout(still), q = put(f, at, 10);
   if (!p) return null;
   const k = pic ? pic.width / pic.height : p.size ? p.size[0] / p.size[1] : 1.35, w = Math.min(b.w, b.h * k), h = w / k, x = b.x + (b.w - w) / 2, y = sit === 'bottom' ? b.y + b.h - h : b.y + (b.h - h) / 2;
@@ -81,11 +81,11 @@ const Yarn: React.FC<{a: Pt; b: Pt; go: number; sag?: number; color?: string; w?
   const {u, c} = useFrame(), id = useId().replace(/\W/g, ''), d = yarn(a, b, sag ?? Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.07), col = color ?? c.primary;
   return go > 0 ? <g fill="none" strokeLinecap="round"><mask id={id} maskUnits="userSpaceOnUse" x={-5000} y={-5000} width={12000} height={12000}><path d={d} stroke="#FFFFFF" strokeWidth={44 * u} pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - go} /></mask><g mask={`url(#${id})`}><path d={d} transform={`translate(${5 * u} ${11 * u})`} stroke="rgba(0,0,0,.26)" strokeWidth={w * u} /><path d={d} stroke={mixed(col, 72, '#000000')} strokeWidth={w * u} /><path d={d} stroke={mixed(col, 84, '#FFFFFF')} strokeWidth={w * 0.62 * u} strokeDasharray={`${7 * u} ${6 * u}`} strokeLinecap="butt" /></g></g> : null;
 };
-const Pin: React.FC<{at: Pt; from?: number; color?: string; size?: number}> = ({at: [x, y], from = 0, color, size = 19}) => { const {f, u, c} = useFrame(), p = put(f, from, 6), r = size * u, col = color ?? c.primary; return f >= from ? <g transform={`translate(${x} ${y - (1 - p) * 60 * u})`}><ellipse cx={r * 0.6} cy={r * 0.9} rx={r} ry={r * 0.6} fill="rgba(0,0,0,.3)" /><circle r={r} fill={mixed(col, 78, '#000000')} /><circle cx={-r * 0.1} cy={-r * 0.14} r={r * 0.84} fill={col} /><circle cx={-r * 0.34} cy={-r * 0.4} r={r * 0.26} fill="#FFFFFF" opacity={0.85} /></g> : null; };
+export const Pin: React.FC<{at: Pt; from?: number; color?: string; size?: number}> = ({at: [x, y], from = 0, color, size = 19}) => { const {f, u, c} = useFrame(), p = put(f, from, 6), r = size * u, col = color ?? c.primary; return f >= from ? <g transform={`translate(${x} ${y - (1 - p) * 60 * u})`}><ellipse cx={r * 0.6} cy={r * 0.9} rx={r} ry={r * 0.6} fill="rgba(0,0,0,.3)" /><circle r={r} fill={mixed(col, 78, '#000000')} /><circle cx={-r * 0.1} cy={-r * 0.14} r={r * 0.84} fill={col} /><circle cx={-r * 0.34} cy={-r * 0.4} r={r * 0.26} fill="#FFFFFF" opacity={0.85} /></g> : null; };
 /** A ring drawn round something with a thick marker. */
-const Ring: React.FC<{b: Box; at: number; color?: string}> = ({b, at, color}) => { const {f, u, c} = useFrame(), p = drawn(f, at, 16), pts = many(34).map((i) => { const a = -2 + (i / 30) * Math.PI * 2, k = 1 + (i / 34) * 0.07; return `${b.x + b.w / 2 + Math.cos(a) * b.w * 0.5 * k} ${b.y + b.h / 2 + Math.sin(a) * b.h * 0.5 * k}`; }); return <path d={`M${pts.join('L')}`} fill="none" stroke={color ?? c.primary} strokeWidth={15 * u} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} opacity={p ? 0.9 : 0} />; };
-const Grain: React.FC<{id: string; color: string; size: number}> = ({id, color, size}) => <pattern id={id} width={size} height={size} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx={size / 2} cy={size / 2} r={size * 0.3} fill={color} /></pattern>;
-const rough = (b: Box, seed: string | number, much: number): string => { const n = 7, j = (k: string) => (R(`${seed}${k}`) - 0.5) * much; return `M${[...many(n).map((i) => `${b.x + (b.w * i) / n} ${b.y + j(`a${i}`)}`), ...many(n).map((i) => `${b.x + b.w + j(`b${i}`)} ${b.y + (b.h * i) / n}`), ...many(n).map((i) => `${b.x + b.w - (b.w * i) / n} ${b.y + b.h + j(`c${i}`)}`), ...many(n).map((i) => `${b.x + j(`d${i}`)} ${b.y + b.h - (b.h * i) / n}`)].join('L')}Z`; };
+export const Ring: React.FC<{b: Box; at: number; color?: string}> = ({b, at, color}) => { const {f, u, c} = useFrame(), p = drawn(f, at, 16), pts = many(34).map((i) => { const a = -2 + (i / 30) * Math.PI * 2, k = 1 + (i / 34) * 0.07; return `${b.x + b.w / 2 + Math.cos(a) * b.w * 0.5 * k} ${b.y + b.h / 2 + Math.sin(a) * b.h * 0.5 * k}`; }); return <path d={`M${pts.join('L')}`} fill="none" stroke={color ?? c.primary} strokeWidth={15 * u} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - p} opacity={p ? 0.9 : 0} />; };
+export const Grain: React.FC<{id: string; color: string; size: number}> = ({id, color, size}) => <pattern id={id} width={size} height={size} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx={size / 2} cy={size / 2} r={size * 0.3} fill={color} /></pattern>;
+export const rough = (b: Box, seed: string | number, much: number): string => { const n = 7, j = (k: string) => (R(`${seed}${k}`) - 0.5) * much; return `M${[...many(n).map((i) => `${b.x + (b.w * i) / n} ${b.y + j(`a${i}`)}`), ...many(n).map((i) => `${b.x + b.w + j(`b${i}`)} ${b.y + (b.h * i) / n}`), ...many(n).map((i) => `${b.x + b.w - (b.w * i) / n} ${b.y + b.h + j(`c${i}`)}`), ...many(n).map((i) => `${b.x + j(`d${i}`)} ${b.y + b.h - (b.h * i) / n}`)].join('L')}Z`; };
 const Src: React.FC<{text?: string}> = ({text}) => { const {box, u} = useFrame(); if (!text) return null; const w = wide(text, 28 * u, box.w, 0.5), b = {x: box.x, y: box.y + box.h - 44 * u, w, h: 44 * u}; return <Scrap b={b} at={20} seed={text} turn={0.6}><Say text={text} b={part(b, 0.05, 0.06, 0.9, 0.88)} max={28 * u} color="#5b5244" /></Scrap>; };
 const val = (v: unknown, unit?: string) => withUnit(fmt(num(v), places(v as number)), unit);
 type Pic = {picture?: Slot};
@@ -123,7 +123,7 @@ const Number_: S<{value: number | string; prefix?: string; suffix?: string; labe
 };
 /** The old figure is crossed out, the new one is pasted over its corner. */
 const Change: S<{before: number; after: number; unit?: string; label?: string; source?: string}> = ({p, dur}) => {
-  const {f, box, tall, c, u} = useFrame(), turn = Math.round(Math.min(34, dur * 0.34)), a = tall ? part(box, 0, 0.2, 0.78, 0.32) : part(box, 0.02, 0.26, 0.46, 0.48), b = tall ? part(box, 0.12, 0.5, 0.88, 0.4) : part(box, 0.44, 0.3, 0.55, 0.6), x = drawn(f, turn - 8, 12), zig = `M${a.x + a.w * 0.08} ${a.y + a.h * 0.64}L${a.x + a.w * 0.92} ${a.y + a.h * 0.3}L${a.x + a.w * 0.14} ${a.y + a.h * 0.5}L${a.x + a.w * 0.94} ${a.y + a.h * 0.66}`;
+  const {f, box, tall, c, u} = useFrame(), turn = Math.round(Math.min(34, dur * 0.34)), a = tall ? part(box, 0, 0.2, 0.78, 0.32) : part(box, 0, 0.22, 0.45, 0.46), b = tall ? part(box, 0.12, 0.5, 0.88, 0.4) : part(box, 0.46, 0.38, 0.54, 0.58), x = drawn(f, turn - 8, 12), zig = `M${a.x + a.w * 0.08} ${a.y + a.h * 0.64}L${a.x + a.w * 0.92} ${a.y + a.h * 0.3}L${a.x + a.w * 0.14} ${a.y + a.h * 0.5}L${a.x + a.w * 0.94} ${a.y + a.h * 0.66}`;
   return <><Table seed="change" color={c.info} at={tall ? 'low' : 'left'} /><Label text={p.label && noStop(p.label)} b={head(p.label, box, u, tall)} max={84} kind="title" turn={-1} /><Scrap b={a} at={4} seed="old" turn={-3} torn><Say text={val(p.before, p.unit)} b={part(a, 0.07, 0.1, 0.86, 0.8)} max={a.h * 0.66} kind="display" color="#6d6353" /></Scrap><Svg><path d={zig} fill="none" stroke={c.primary} strokeWidth={17 * u} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray="1 1" strokeDashoffset={1 - x} opacity={x ? 0.92 : 0} /></Svg><Scrap b={b} at={turn + 4} seed="new" fill={c.alt} turn={2.4} torn><Say text={val(p.after, p.unit)} b={part(b, 0.07, 0.1, 0.86, 0.8)} max={b.h * 0.7} kind="display" /></Scrap><Src text={p.source} /></>;
 };
 /** Strips of paper, cut to length. */

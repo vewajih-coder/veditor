@@ -11,9 +11,9 @@ import {noStop, num, places, withUnit} from '../values';
 import {Big, Layer, R, Svg, Three, Txt, clamp, ease, many, mix, part, useFrame, type At, type Kit, type S, type View3} from './base';
 
 // ---------- the models
-const matte = (color: THREE.ColorRepresentation, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({color, roughness: 0.8, flatShading: true, ...o});
+export const matte = (color: THREE.ColorRepresentation, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({color, roughness: 0.8, flatShading: true, ...o});
 const lit = (color: THREE.ColorRepresentation) => new THREE.MeshBasicMaterial({color, toneMapped: false});
-const mesh = (g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) => { const a = new THREE.Mesh(g, m); a.position.set(x, y, z); a.castShadow = true; a.receiveShadow = true; return a; };
+export const mesh = (g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) => { const a = new THREE.Mesh(g, m); a.position.set(x, y, z); a.castShadow = true; a.receiveShadow = true; return a; };
 const box = (w: number, h: number, d: number, m: THREE.Material | THREE.Material[], x = 0, y = 0, z = 0) => mesh(new THREE.BoxGeometry(w, h, d), m, x, y, z);
 const painted = (w: number, h: number, paint: (g: CanvasRenderingContext2D) => void, sharp = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; if (sharp) t.magFilter = THREE.NearestFilter; return t; };
 /** The side of a car, pushed out to its width. */
@@ -28,7 +28,7 @@ const makeCar = (color: string) => {
   return {car, wheels};
 };
 type Look = {shirt: string; legs: string; skin: string; hair: string; flower?: string; jacket?: boolean};
-const makeMan = ({shirt, legs, skin, hair, flower, jacket}: Look) => {
+export const makeMan = ({shirt, legs, skin, hair, flower, jacket}: Look) => {
   const man = new THREE.Group(), cloth = flower ? matte('#FFFFFF', {map: painted(32, 32, (g) => { g.fillStyle = shirt; g.fillRect(0, 0, 32, 32); many(14).forEach((i) => { g.fillStyle = i % 3 ? flower : '#FFF3D0'; const x = Math.floor(R(`fx${i}`) * 30), y = Math.floor(R(`fy${i}`) * 30); g.fillRect(x, y, 3, 3); g.fillRect(x - 1, y + 1, 5, 1); }); })}) : matte(shirt), trousers = matte(legs), flesh = matte(skin), top = matte(hair), shoe = matte('#1C1A22');
   const limb = (a: number, b: number, h: number, m: THREE.Material) => { const g = new THREE.CylinderGeometry(a, b, h, 6); g.translate(0, -h / 2, 0); return mesh(g, m); };
   const torso = mesh(new THREE.CylinderGeometry(0.33, 0.25, 0.72, 8), cloth, 0, 1.36, 0); torso.scale.z = 0.62; man.add(torso, box(0.46, 0.16, 0.3, trousers, 0, 0.98, 0), mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.14, 6), flesh, 0, 1.78, 0));
@@ -38,7 +38,7 @@ const makeMan = ({shirt, legs, skin, hair, flower, jacket}: Look) => {
   const leg = (x: number) => { const a = new THREE.Group(); a.position.set(x, 0.95, 0); a.add(limb(0.125, 0.1, 0.46, trousers)); const low = new THREE.Group(); low.position.y = -0.45; low.add(limb(0.1, 0.085, 0.44, trousers), box(0.14, 0.1, 0.3, shoe, 0, -0.46, -0.06)); a.add(low); man.add(a); return {a, low}; };
   return {man, head, arms: [arm(-0.38), arm(0.38)], legs: [leg(-0.13), leg(0.13)]};
 };
-type Man = ReturnType<typeof makeMan>;
+export type Man = ReturnType<typeof makeMan>;
 const walk = (m: Man, s: number) => { const q = s * 7; m.legs.forEach((l, i) => { const k = Math.sin(q + i * Math.PI); l.a.rotation.x = -k * 0.62; l.low.rotation.x = -Math.max(0, -Math.cos(q + i * Math.PI)) * 0.9; }); m.arms.forEach((a, i) => { a.a.rotation.x = Math.sin(q + i * Math.PI) * 0.5; a.a.rotation.z = i ? 0.1 : -0.1; a.low.rotation.x = 0.4; }); m.man.position.y = Math.abs(Math.sin(q)) * 0.04; };
 const stand = (m: Man, s: number, pose: number) => { const b = Math.sin(s * 1.9 + pose); m.arms.forEach((a, i) => { const z = i ? 1 : -1; if (pose % 2) { a.a.rotation.set(0.55, 0, z * 0.12); a.low.rotation.set(1.5, 0, -z * 0.75); } else { a.a.rotation.set(0.1 + b * 0.03, 0, z * 0.42); a.low.rotation.set(0.2, 0, -z * 1.25); } }); m.legs.forEach((l, i) => (l.a.rotation.z = (i ? 1 : -1) * 0.07)); m.head.rotation.set(b * 0.04, Math.sin(s * 0.8 + pose * 2) * 0.22, 0); m.man.scale.y = 1 + b * 0.006; };
 const palm = () => { const p = new THREE.Group(), bark = matte('#5B4034'), leaf = matte('#2E6B4F', {side: THREE.DoubleSide}); many(5).forEach((i) => p.add(mesh(new THREE.CylinderGeometry(0.13 - i * 0.012, 0.16 - i * 0.012, 1.3, 5), bark, i * i * 0.05, 0.65 + i * 1.25, 0))); many(8).forEach((i) => { const g = new THREE.BufferGeometry(), v = [0, 0, 0, 0.9, 0.36, 0.2, 0.9, 0.36, -0.2, 2.2, -0.5, 0]; g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex([0, 2, 1, 1, 2, 3]); g.computeVertexNormals(); const l = mesh(g, leaf, 0.8, 6.2, 0); l.rotation.y = (i / 8) * Math.PI * 2; p.add(l); }); return p; };
@@ -51,7 +51,7 @@ const dusk = (scene: THREE.Scene, c: Ink) => {
   const fog = mid.clone().lerp(a, 0.55); scene.fog = new THREE.Fog(fog, 22, 105);
   scene.add(new THREE.HemisphereLight(mid.clone().lerp(new THREE.Color('#FFFFFF'), 0.35), '#2A1E3C', 2.1)); const sun = new THREE.DirectionalLight(low.clone().lerp(new THREE.Color('#FFFFFF'), 0.4), 2.6); sun.position.set(-8, 9, 10); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, {left: -14, right: 14, top: 14, bottom: -14, far: 50}); scene.add(sun);
 };
-const fronts = (c: Ink) => many(6).map((k) => { const t = painted(48, 96, (g) => { g.fillStyle = ['#3B2F5C', '#54395F', '#2F3A66'][k % 3]; g.fillRect(0, 0, 48, 96); many(5).forEach((x) => many(11).forEach((y) => { const on = R(`g${k}${x}${y}`); g.fillStyle = on > 0.66 ? (on > 0.93 ? hex([c.primary, c.info, c.alt][k % 3]) : '#FFD596') : '#221B3D'; g.fillRect(4 + x * 9, 4 + y * 8.4, 5, 5); })); }); return matte('#FFFFFF', {map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0.55}); });
+export const fronts = (c: Ink) => many(6).map((k) => { const t = painted(48, 96, (g) => { g.fillStyle = ['#3B2F5C', '#54395F', '#2F3A66'][k % 3]; g.fillRect(0, 0, 48, 96); many(5).forEach((x) => many(11).forEach((y) => { const on = R(`g${k}${x}${y}`); g.fillStyle = on > 0.66 ? (on > 0.93 ? hex([c.primary, c.info, c.alt][k % 3]) : '#FFD596') : '#221B3D'; g.fillRect(4 + x * 9, 4 + y * 8.4, 5, 5); })); }); return matte('#FFFFFF', {map: t, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0.55}); });
 const road = () => painted(64, 128, (g) => { g.fillStyle = '#3A3450'; g.fillRect(0, 0, 64, 128); many(260).forEach((i) => { g.fillStyle = i % 2 ? '#443D5C' : '#322C46'; g.fillRect(Math.floor(R(`rx${i}`) * 64), Math.floor(R(`ry${i}`) * 128), 2, 1); }); g.fillStyle = '#F4C64E'; g.fillRect(30, 8, 3, 62); g.fillStyle = '#D8D3E6'; g.fillRect(3, 0, 2, 128); g.fillRect(59, 0, 2, 128); });
 
 type Now = {s: number; turn: number; go?: number; W: number; H: number; shift?: [number, number]};
@@ -123,16 +123,16 @@ const course = (c: Ink, n: number, wide: number): View3 => {
 const eye = (camera: THREE.PerspectiveCamera, n: number, now: Now) => { camera.fov = 26; const need = now.W > now.H ? (n * GAP * 1.1) / (now.W / now.H) : n * GAP * 1.34, away = need / 2 / Math.tan((13 * Math.PI) / 180); camera.near = 1; camera.far = away * 4; camera.position.set(0, away * 0.76, away * 0.65); camera.lookAt(0, 0, 0); aimed(camera, now); camera.updateMatrixWorld(); };
 
 type Shots = 'drive' | 'walk' | 'garage' | 'one' | 'two' | 'aside' | 'prize' | 'course';
-const Shot: React.FC<{name: Shots; turn?: number; n?: number; go?: number; shift?: [number, number]; still?: boolean; style?: React.CSSProperties}> = ({name, turn = 0, n = 3, go = 0, shift, still, style}) => {
+export const Shot: React.FC<{name: Shots; turn?: number; n?: number; go?: number; shift?: [number, number]; still?: boolean; style?: React.CSSProperties}> = ({name, turn = 0, n = 3, go = 0, shift, still, style}) => {
   const {f, W, H, c} = useFrame(), ink = {background: c.background, primary: c.primary, info: c.info, alt: c.alt};
   const build = (wide: number): View3 => (name === 'drive' ? avenue(ink, 'car', wide) : name === 'walk' ? avenue(ink, 'man', wide) : name === 'garage' ? garage(ink, wide) : name === 'prize' ? prize(ink, wide) : name === 'course' ? course(ink, n, wide) : people(ink, name, wide));
   return <Three what={`${name} ${n} ${Object.values(ink).join()}`} build={build} now={{s: still ? 1 : f / 30, turn, go, W, H, shift}} coarse={2.4} exposure={1.2} style={style} />;
 };
 
 // ---------- what the game shows on top
-const BLACK = '#05030C';
-const edge = (w = 0.1): React.CSSProperties => ({WebkitTextStroke: `${w}em ${BLACK}`, paintOrder: 'stroke fill', textShadow: `0.06em 0.07em 0 ${BLACK}`, fontStyle: 'italic'});
-const Dark: React.FC<{much?: number}> = ({much = 0.6}) => { const {c} = useFrame(); return <Layer style={{background: mixed(c.background, 70, '#000000'), opacity: much}} />; };
+export const BLACK = '#05030C';
+export const edge = (w = 0.1): React.CSSProperties => ({WebkitTextStroke: `${w}em ${BLACK}`, paintOrder: 'stroke fill', textShadow: `0.06em 0.07em 0 ${BLACK}`, fontStyle: 'italic'});
+export const Dark: React.FC<{much?: number}> = ({much = 0.6}) => { const {c} = useFrame(); return <Layer style={{background: mixed(c.background, 70, '#000000'), opacity: much}} />; };
 /** Radar, stars and health: the corners of the screen while the game runs. */
 const Hud: React.FC<{stars?: number; radar?: boolean}> = ({stars = 3, radar = true}) => {
   const {f, box, u, c, tall} = useFrame(), r = (tall ? 78 : 88) * u, x = box.x + r, y = box.y + box.h - r, s = 30 * u, right = box.x + box.w, a = -0.3 + Math.sin(f / 46) * 0.35, w = 230 * u;
@@ -150,7 +150,7 @@ const Hud: React.FC<{stars?: number; radar?: boolean}> = ({stars = 3, radar = tr
 };
 /** Where words can go while the corners are in use. */
 const clearOf = (b: Box, tall: boolean): Box => (tall ? part(b, 0, 0.14, 1, 0.64) : part(b, 0.14, 0.2, 0.82, 0.8));
-const Head: React.FC<{text?: string; b: Box; color?: string; align?: 'left' | 'center'}> = ({text, b, color, align = 'left'}) => { const {f, c} = useFrame(), p = enter(f, 0, 8, easeOut); return text ? <Layer style={{opacity: p, transform: `translateX(${(1 - p) * -60}px)`}}><Txt text={noStop(text)} box={b} max={b.h * 0.86} kind="title" align={align} color={color ?? c.primary} style={edge()} still /></Layer> : null; };
+export const Head: React.FC<{text?: string; b: Box; color?: string; align?: 'left' | 'center'}> = ({text, b, color, align = 'left'}) => { const {f, c} = useFrame(), p = enter(f, 0, 8, easeOut); return text ? <Layer style={{opacity: p, transform: `translateX(${(1 - p) * -60}px)`}}><Txt text={noStop(text)} box={b} max={b.h * 0.86} kind="title" align={align} color={color ?? c.primary} style={edge()} still /></Layer> : null; };
 const Panel: React.FC<{b: Box; at?: number; on?: boolean; children?: React.ReactNode}> = ({b, at = 0, on, children}) => { const {f, u, c} = useFrame(), p = enter(f, at, 7, easeOut); return <Layer style={{opacity: p}}><div style={{position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: 'border-box', background: on ? faint(c.primary, 92) : `linear-gradient(180deg, ${faint(c.info, 40)}, ${faint(BLACK, 72)})`, border: `${4 * u}px solid ${on ? '#FFFFFF' : faint(c.info, 80)}`, clipPath: `polygon(${18 * u}px 0, 100% 0, 100% calc(100% - ${18 * u}px), calc(100% - ${18 * u}px) 100%, 0 100%, 0 ${18 * u}px)`}} />{children}</Layer>; };
 const Src: React.FC<{text?: string}> = ({text}) => { const {box, c, u} = useFrame(); return text ? <Txt text={text} box={{...box, y: box.y + box.h - 40 * u, h: 40 * u}} max={30 * u} color={c.muted} still /> : null; };
 const val = (v: unknown, unit?: string) => withUnit(fmt(num(v), places(v as number)), unit);
@@ -182,7 +182,7 @@ const Number_: S<{value: number | string; prefix?: string; suffix?: string; labe
 };
 /** A speedometer whose needle goes from the old value to the new one. */
 const Change: S<{before: number; after: number; unit?: string; label?: string; source?: string}> = ({p, dur}) => {
-  const {f, box, tall, c, u, t} = useFrame(), a = num(p.before), b = num(p.after), top = Math.max(Math.abs(a), Math.abs(b)) * 1.15 || 1, go = ease(f, Math.min(34, dur * 0.35), 26), first = ease(f, 4, 14), v = mix(a * first, b, go), g = part(box, 0, p.label ? 0.2 : 0.04, 1, p.label ? 0.78 : 0.92), r = Math.min(g.w / 2, g.h * 0.6), x = g.x + g.w / 2, y = g.y + r + (tall ? g.h * 0.12 : 0), ang = (k: number) => Math.PI * (0.86 + 1.28 * k), at = (k: number, d: number): [number, number] => [x + Math.cos(ang(k)) * d, y + Math.sin(ang(k)) * d], arc = (k0: number, k1: number, d: number) => { const s = at(k0, d), e = at(k1, d); return `M${s}A${d} ${d} 0 ${k1 - k0 > 0.78 ? 1 : 0} 1 ${e}`; }, share = (k: number) => clamp(Math.abs(k) / top), tip = at(share(v), r * 0.78);
+  const {f, box, tall, c, u, t} = useFrame(), a = num(p.before), b = num(p.after), top = Math.max(Math.abs(a), Math.abs(b)) * 1.15 || 1, go = ease(f, Math.min(34, dur * 0.35), 26), first = ease(f, 4, 14), v = mix(a * first, b, go), g = part(box, 0, p.label ? 0.2 : 0.04, 1, p.label ? 0.78 : 0.92), r = Math.min(g.w / 2, g.h * 0.58), x = g.x + g.w / 2, y = g.y + r * 1.08 + (tall ? g.h * 0.12 : 0), ang = (k: number) => Math.PI * (0.86 + 1.28 * k), at = (k: number, d: number): [number, number] => [x + Math.cos(ang(k)) * d, y + Math.sin(ang(k)) * d], arc = (k0: number, k1: number, d: number) => { const s = at(k0, d), e = at(k1, d); return `M${s}A${d} ${d} 0 ${k1 - k0 > 0.78 ? 1 : 0} 1 ${e}`; }, share = (k: number) => clamp(Math.abs(k) / top), tip = at(share(v), r * 0.78);
   return (
     <>
       <Shot name="drive" turn={1} /><Dark much={0.52} /><Head text={p.label} b={part(box, 0, 0, 1, 0.16)} align="center" color="#FFFFFF" />
@@ -202,7 +202,7 @@ const Bars: S<{title?: string; unit?: string; bars: ({label: string; value: numb
   const {f, box, W, H, tall, c, u} = useFrame(), times = useTimes(p.bars, dur, 12), n = p.bars.length, most = Math.max(...p.bars.map((b) => Math.abs(num(b.value))), 1e-9), a = tall ? part(box, 0, 0.42, 1, 0.58) : part(box, 0, 0.2, 0.54, p.source ? 0.74 : 0.8), h = a.h / n, cells = 18, colors = [c.primary, c.info, c.alt];
   return (
     <>
-      <Shot name="garage" shift={tall ? [0, H / 2 - (box.y + box.h * 0.24)] : [-W * 0.25, 0]} /><Head text={p.title} b={part(box, 0, 0, tall ? 1 : 0.6, 0.15)} align={tall ? 'center' : 'left'} />
+      <Shot name="garage" shift={tall ? [0, H / 2 - (box.y + box.h * 0.29)] : [-W * 0.25, 0]} /><Head text={p.title} b={part(box, 0, 0, tall ? 1 : 0.6, 0.15)} align={tall ? 'center' : 'left'} />
       {p.bars.map((b, i) => {
         const y = a.y + i * h, go = ease(f, times[i], 22) * (Math.abs(num(b.value)) / most), rowH = Math.min(h * 0.4, 62 * u), by = y + h * 0.5, w = (a.w - (cells - 1) * 6 * u) / cells, on = Math.round(go * cells);
         return <Layer key={i} style={{opacity: enter(f, times[i] - 4, 6)}}><Txt text={b.label} box={{x: a.x, y, w: a.w * 0.62, h: h * 0.46}} max={64 * u} kind="title" align="left" color="#FFFFFF" style={edge()} still /><Txt text={withUnit(fmt(num(b.value) * ease(f, times[i], 22), places(b.value)), p.unit)} box={{x: a.x + a.w * 0.62, y, w: a.w * 0.38, h: h * 0.46}} max={68 * u} kind="display" color={colors[i % 3]} style={{...edge(), whiteSpace: 'nowrap', alignSelf: 'flex-end'}} align="left" still /><Svg>{many(cells).map((k) => <path key={k} transform={`translate(${a.x + k * (w + 6 * u)} ${by})`} d={`M${rowH * 0.22} 0H${w}L${w - rowH * 0.22} ${rowH}H0Z`} fill={k < on ? colors[i % 3] : faint('#FFFFFF', 18)} stroke={BLACK} strokeWidth={3 * u} />)}</Svg></Layer>;
