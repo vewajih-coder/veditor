@@ -45,3 +45,6 @@ models/
 
 # stills of the styles and colour sets: not the ones kept on this PC only
 src/assets/looks/ae-*.jpg
+
+# The approved trailer, shown in the README. Every other video stays out.
+!docs/trailer/veditor-trailer.mp4

@@ -18,6 +18,11 @@
 VEditor is a personal Windows app that turns a topic, a script or camera footage into an edited, animated video. It runs on your own
 PC: the voice, the graphics and the rendering are all local. Research and writing go through your own Claude Code or ChatGPT (Codex) login.
 
+<p align="center">
+  <a href="docs/trailer/veditor-trailer.mp4"><img src="docs/trailer/trailer-loop.webp" width="100%" alt="The VEditor trailer: one app, the whole video, in any style" /></a>
+  <br /><a href="docs/trailer/veditor-trailer.mp4">Watch the trailer with sound</a>, 29 seconds
+</p>
+
 <!-- auto:status -->
 > **Version 0.1.0, updated 2026-12-20.** Phase 7 of 7, Styles that do their own thing, is in progress.
 > Anything marked with a phase below is planned, not built.
@@ -191,6 +196,7 @@ The full plan is in [docs/APP_PLAN.md](docs/APP_PLAN.md).
   named in the app with their authors.
 - The caption styles follow [auto-captions-skill](https://github.com/social-media-skills/auto-captions-skill) (MIT), and the motion rules
   borrow from [motion-skills](https://github.com/iart-ai/motion-skills) (MIT).
+- Trailer music: Funk Finesse (licensed track from the owner's library). <!-- TODO: confirm where the track came from and the exact licence wording. -->
 - Map shapes: [Natural Earth](https://www.naturalearthdata.com), public domain.
 
 Style names that mention a channel, a game or a company only describe the kind of picture. None of them made or approved this app.
