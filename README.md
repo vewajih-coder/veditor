@@ -19,8 +19,8 @@ VEditor is a personal Windows app that turns a topic, a script or camera footage
 PC: the voice, the graphics and the rendering are all local. Research and writing go through your own Claude Code or ChatGPT (Codex) login.
 
 <p align="center">
-  <a href="docs/trailer/veditor-trailer.mp4"><img src="docs/trailer/trailer-loop.webp" width="100%" alt="The VEditor trailer: one app, the whole video, in any style" /></a>
-  <br /><a href="docs/trailer/veditor-trailer.mp4">Watch the trailer with sound</a>, 29 seconds
+  <a href="https://github.com/vewajih-coder/veditor/releases/download/v0.2.0/veditor-trailer.mp4"><img src="docs/trailer/trailer-loop.webp" width="100%" alt="The VEditor trailer: one app, the whole video, in any style" /></a>
+  <br /><a href="https://github.com/vewajih-coder/veditor/releases/download/v0.2.0/veditor-trailer.mp4">Watch the trailer with sound</a>, 29 seconds
 </p>
 
 <!-- auto:status -->
@@ -29,6 +29,90 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 <!-- /auto:status -->
 
 ![The Home page](docs/screenshots/home.png)
+
+## Install it, step by step
+
+You need a PC with **Windows 11**, and about **20 GB** of free disk space if you want everything. An **NVIDIA graphics card** with 8 GB makes it
+fast, and voice cloning needs one. You do not have to know anything about programming.
+
+### Step 1. Download and install VEditor
+
+1. On the page of this repository, click **Releases** on the right. While the repository is private, sign in to GitHub first.
+2. Under the newest version, click `VEditor-0.2.0-setup.exe`. It is 4.4 MB.
+3. Open the downloaded file. If Windows shows a blue box, **Windows protected your PC**, click **More info**, then **Run anyway**. It says this
+   because the file has no paid certificate.
+4. Click through the setup. It installs for your Windows account only and does not ask for an administrator.
+
+Check: **VEditor** is in your Start menu.
+
+### Step 2. Choose the folder for your videos
+
+Open VEditor. It asks for a projects folder, and every video gets its own folder in there. Click **Use this folder**, or **Browse** to choose
+another one. If your Documents are in OneDrive, choose a folder outside it, or every video is uploaded.
+
+Check: the **System check** page opens.
+
+### Step 3. Install the tools it needs
+
+On **System check**, click **Install** next to each of these, from top to bottom. VEditor gets them from their makers.
+
+| | Tool | What for | Download | Comes from |
+|---|---|---|---|---|
+| 1 | Node.js | Runs the animation engine. Windows asks for permission: click **Yes** | 40 MB | nodejs.org |
+| 2 | FFmpeg | Cuts and joins video and sound | 250 MB | gyan.dev |
+| 3 | Remotion | Draws the animations | 400 MB | npmjs.com |
+| 4 | Python tools | Run the voices and transcripts. Python itself is included | 4 GB | python.org, pytorch.org, pypi.org |
+
+**Graphics card**, **Disk space**, **WebView2** and **Fonts** only need a look: they are part of your PC. **Git** is optional.
+
+Check: each row says **Installed**. If one fails, click **Retry**. If it says winget is missing, get **App Installer** from the Microsoft Store
+first.
+
+### Step 4. Connect Claude or ChatGPT
+
+The AI does the research, the scripts and the storyboards, on your own subscription. One of the two is enough.
+
+1. Open **Settings**, **AI provider**.
+2. On the card of **Claude Code** or **ChatGPT**, click **Install**. A window opens with the maker's own installer. Wait until it is done, then
+   close it and click **Check again**.
+3. Click **Sign in**. Their own sign-in opens. VEditor never sees your password, and you need no API key.
+
+Check: the card says **Connected**.
+
+### Step 5. Install the speech and voice models
+
+Still on **System check**, or in **Settings**, **Models** and **Settings**, **Optional engines**. Click **Install** next to the ones you want.
+Only the first two are needed.
+
+1. **[Whisper](https://huggingface.co/Systran/faster-whisper-large-v3)**, needed. Writes down speech with a time for every word. 3.1 GB, MIT.
+2. **[Kokoro](https://huggingface.co/hexgrad/Kokoro-82M)**, needed. Six built-in English voices. 0.4 GB, Apache 2.0, and one helper is GPL 3.0.
+3. **[WhisperX](https://github.com/m-bain/whisperX)**, good to have. Puts every word at a more exact time. 4 GB, BSD 2-Clause.
+4. **[Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base)**, for your own voice. Clones a voice in English. 4.6 GB, Apache 2.0. Needs an NVIDIA card.
+5. **[OmniVoice](https://huggingface.co/k2-fsa/OmniVoice)**, for Urdu in your own voice. 3.4 GB, CC BY-NC. Needs an NVIDIA card. **Non-commercial use only: not for
+   paid, client or monetized videos.** VEditor shows these rules and asks you to agree first.
+6. **Sound effects** ([earshot](https://github.com/Leonxlnx/earshot) and [sfxwright](https://github.com/m4bwav/sfxwright)). Make small sounds for your animations. 60 MB, MIT.
+7. **[CLAP](https://huggingface.co/laion/larger_clap_general)**, only with Sound effects. Keeps the sound that fits its words best. 780 MB, Apache 2.0. Not tested yet.
+8. **[AST](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593)**, only with Sound effects. Notices a sound that is heard as something else. 350 MB, BSD 3-Clause. Not tested yet.
+9. **Kokoro (CPU)** and **Whisper small (CPU)**, only for a PC without an NVIDIA card. 1.8 GB (Apache 2.0, one helper GPL 3.0) and 0.9 GB (MIT). Slower, and not tested yet.
+
+Anything from 1 GB asks once more before it downloads. To take a model away again: **Settings**, **Storage**, **Remove**.
+
+**Fonts** come by themselves with each style. For Urdu on screen, choose a Jameel Noori Nastaleeq font file in **Settings**, **General**.
+
+### Step 6. Make your first video
+
+1. At the bottom of **System check**, click **Make a 10-second test video**. It plays on that page when it is done. The first time takes
+   longer, because Remotion fetches the small browser it draws with.
+2. Click **New video** in the sidebar, choose **Topic**, and give it a name. VEditor takes you from one step to the next.
+3. Finished videos are in the `renders` folder of each project. **Show folder** on the Export page opens it.
+
+The test video is in `_VEditor\test` in your projects folder.
+
+### More help
+
+The [guide](docs/guide/README.md) explains the rest: [updating and removing](docs/guide/install.md#update), [every setting](docs/guide/settings.md),
+[making a video](docs/guide/make-a-video.md), [voices and languages](docs/guide/voices.md), [folders](docs/guide/folders.md), and
+[what to do when something goes wrong](docs/guide/help.md).
 
 ## What it does
 
@@ -124,42 +208,6 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
 - **Offline mode.** In Settings, Models. Voices and transcripts then run only from this PC. A missing model is named, with an Install button next to it.
 - **Optional engines.** In Settings, with what each one does and whether your PC can run it. **Install** does everything in one click, and nothing downloads before that.
 - **Small by itself.** The program is about 12 MB. Settings, Storage shows what every downloaded model takes, with a **Remove** button.
-
-## Install
-
-1. Download `VEditor-0.2.0-setup.exe` from the **Releases** page of this repository. It is 4.4 MB.
-2. Run it. It installs for your Windows account only, without an administrator.
-3. Open VEditor and choose a projects folder. **System check** then shows what is missing, each with an **Install** button.
-
-Windows may warn about an unknown publisher, because the setup file has no paid certificate: choose **More info**, then **Run anyway**.
-
-The [guide](docs/guide/README.md) has the details: [installing, updating and removing](docs/guide/install.md),
-[every setting](docs/guide/settings.md), [making a video](docs/guide/make-a-video.md), [voices and languages](docs/guide/voices.md),
-[folders](docs/guide/folders.md), and [what to do when something goes wrong](docs/guide/help.md).
-
-## What you need
-
-- Windows 11 and an NVIDIA graphics card (made and tested with 8 GB), and about 20 GB of free disk space for everything
-- Claude Code or ChatGPT (Codex), signed in with your own subscription
-
-The setup file is small because nothing else is in it. Node.js, FFmpeg, Remotion, the Python tools and the models download when you press
-their button, and anything from 1 GB asks once more.
-
-| Model | What it does | Download | Licence |
-|---|---|---|---|
-| [Whisper large-v3](https://huggingface.co/Systran/faster-whisper-large-v3) | Transcripts with a time for every word | 3.1 GB | MIT |
-| [WhisperX](https://github.com/m-bain/whisperX) | Tighter word times | 4 GB | BSD 2-Clause |
-| [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) | The built-in voices | 0.4 GB | Apache 2.0, one helper is GPL 3.0 |
-| [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) | Cloned voices in English | 4.6 GB | Apache 2.0 |
-| Optional: Kokoro (CPU) | The built-in voices without an NVIDIA card | 1.8 GB | Apache 2.0, one helper is GPL 3.0 |
-| Optional: Whisper small | Transcripts without an NVIDIA card | 0.9 GB | MIT |
-| Optional: [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) | Urdu in a cloned voice | 3.4 GB | CC BY-NC, **non-commercial use only** |
-| Optional: sound effects (earshot, sfxwright) | Makes and checks small sounds | 60 MB | MIT |
-| Optional: [CLAP](https://huggingface.co/laion/larger_clap_general) | Keeps the sound that fits its words best | 780 MB | Apache 2.0 |
-| Optional: [AST](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593) | Notices when a sound is heard as something else | 350 MB | BSD 3-Clause |
-
-**Settings, Storage** shows what every model takes and removes the ones you do not use. Kokoro (CPU), Whisper small, CLAP and AST are not
-tested yet.
 
 ## Build it from source
 
