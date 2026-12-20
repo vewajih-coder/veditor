@@ -128,7 +128,7 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
 ## Install
 
 1. Download `VEditor-0.2.0-setup.exe` from the **Releases** page of this repository. It is 4.4 MB.
-2. Run it. It installs for your Windows account only, without an administrator and without touching the firewall.
+2. Run it. It installs for your Windows account only, without an administrator.
 3. Open VEditor and choose a projects folder. **System check** then shows what is missing, each with an **Install** button.
 
 Windows may warn about an unknown publisher, because the setup file has no paid certificate: choose **More info**, then **Run anyway**.

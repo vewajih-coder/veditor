@@ -16,8 +16,7 @@
 
 1. Open the **Releases** page of this repository and download `VEditor-<version>-setup.exe`. While the repository is private, you have to be
    signed in to GitHub with an account that may see it.
-2. Open the file. It installs for your Windows account only, in `%LOCALAPPDATA%\VEditor`. It does not ask for an administrator, and it adds
-   no firewall rule, driver or service.
+2. Open the file. It installs for your Windows account only, in `%LOCALAPPDATA%\VEditor`. It does not ask for an administrator.
 3. VEditor is now in the Start menu and, if you left that box ticked, on the desktop.
 
 **Windows may show "Windows protected your PC".** The setup file has no paid certificate, so Windows does not know who made it. If you
@@ -90,5 +89,4 @@ the desktop. `npm run setup:build` makes the setup file in `src-tauri\target`.
 
 ## What it does on the network
 
-The engine's own small web server listens only on this PC itself (`127.0.0.1`), so Windows Firewall has nothing to ask. VEditor goes online
-for what you ask it to do: the AI, research, pictures of web pages, free picture suggestions, fonts of the styles, and downloads.
+The engine's own small web server listens only on this PC itself (`127.0.0.1`). There is nothing to set up for it. VEditor goes online for what you ask it to do: the AI, research, pictures of web pages, free picture suggestions, fonts of the styles, and downloads.
