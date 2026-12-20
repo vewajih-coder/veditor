@@ -25,7 +25,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import llm, looks, render, sounds, stills, story, urdu, ways, words
+from . import llm, looks, optional, render, sounds, stills, story, urdu, ways, words
 from .head import ffmpeg, read, write
 from .progress import notice, result, step
 

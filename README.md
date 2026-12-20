@@ -125,43 +125,58 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
 - **Optional engines.** In Settings, with what each one does and whether your PC can run it. **Install** does everything in one click, and nothing downloads before that.
 - **Small by itself.** The program is about 12 MB. Settings, Storage shows what every downloaded model takes, with a **Remove** button.
 
-## Optional models
+## Install
 
-Nothing here comes with the app. Each has a button in Settings and can be removed again.
+1. Download `VEditor-0.2.0-setup.exe` from the **Releases** page of this repository. It is 4.4 MB.
+2. Run it. It installs for your Windows account only, without an administrator and without touching the firewall.
+3. Open VEditor and choose a projects folder. **System check** then shows what is missing, each with an **Install** button.
 
-| Model | What it adds | Download | Licence |
-|---|---|---|---|
-| Kokoro (CPU) | The built-in voices on a PC without an NVIDIA card | 1.8 GB | Apache 2.0, one helper is GPL 3.0 |
-| Whisper small | Transcripts on a PC without an NVIDIA card | 0.9 GB | MIT |
-| OmniVoice | Urdu in a cloned voice | 3.4 GB | CC BY-NC 4.0, non-commercial only |
-| Sound effects (earshot, sfxwright) | Makes and checks small sounds | 60 MB | MIT |
-| [CLAP](https://huggingface.co/laion/larger_clap_general) by LAION | Keeps the sound that fits its words best | 780 MB | Apache 2.0 |
-| [AST](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593) by MIT | Names what a sound is heard as | 350 MB | BSD 3-Clause |
+Windows may warn about an unknown publisher, because the setup file has no paid certificate: choose **More info**, then **Run anyway**.
+
+The [guide](docs/guide/README.md) has the details: [installing, updating and removing](docs/guide/install.md),
+[every setting](docs/guide/settings.md), [making a video](docs/guide/make-a-video.md), [voices and languages](docs/guide/voices.md),
+[folders](docs/guide/folders.md), and [what to do when something goes wrong](docs/guide/help.md).
 
 ## What you need
 
-- Windows 11 and an NVIDIA graphics card (made and tested with 8 GB)
-- Node.js, Rust with the Microsoft C++ build tools, Python and ffmpeg
-- Claude Code or Codex (ChatGPT), signed in
+- Windows 11 and an NVIDIA graphics card (made and tested with 8 GB), and about 20 GB of free disk space for everything
+- Claude Code or ChatGPT (Codex), signed in with your own subscription
 
-**System check** in the app shows every part with its version and place. What is missing has an **Install** button, and **Check for updates** asks
-the makers for newer versions. Nothing is downloaded before you press a button, and anything from 1 GB asks once more. Remotion and the Python
-tools stay at the versions VEditor was tested with ([engine/constraints.txt](engine/constraints.txt)).
+The setup file is small because nothing else is in it. Node.js, FFmpeg, Remotion, the Python tools and the models download when you press
+their button, and anything from 1 GB asks once more.
 
-## Run it from source
+| Model | What it does | Download | Licence |
+|---|---|---|---|
+| [Whisper large-v3](https://huggingface.co/Systran/faster-whisper-large-v3) | Transcripts with a time for every word | 3.1 GB | MIT |
+| [WhisperX](https://github.com/m-bain/whisperX) | Tighter word times | 4 GB | BSD 2-Clause |
+| [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) | The built-in voices | 0.4 GB | Apache 2.0, one helper is GPL 3.0 |
+| [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) | Cloned voices in English | 4.6 GB | Apache 2.0 |
+| Optional: Kokoro (CPU) | The built-in voices without an NVIDIA card | 1.8 GB | Apache 2.0, one helper is GPL 3.0 |
+| Optional: Whisper small | Transcripts without an NVIDIA card | 0.9 GB | MIT |
+| Optional: [OmniVoice](https://huggingface.co/k2-fsa/OmniVoice) | Urdu in a cloned voice | 3.4 GB | CC BY-NC, **non-commercial use only** |
+| Optional: sound effects (earshot, sfxwright) | Makes and checks small sounds | 60 MB | MIT |
+| Optional: [CLAP](https://huggingface.co/laion/larger_clap_general) | Keeps the sound that fits its words best | 780 MB | Apache 2.0 |
+| Optional: [AST](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593) | Notices when a sound is heard as something else | 350 MB | BSD 3-Clause |
 
-Licensed fonts and private looks stay on the PC they belong to. The Python tools are not in the repository either: after the first start,
-**Install** on the System check page makes them in `engine/.venv` (about 4 GB).
+**Settings, Storage** shows what every model takes and removes the ones you do not use. Kokoro (CPU), Whisper small, CLAP and AST are not
+tested yet.
+
+## Build it from source
+
+You also need Git, Node.js, and Rust with the Microsoft C++ build tools.
 
 ```powershell
+gh repo clone <owner>/veditor
+cd veditor
 npm install
 npm --prefix engine install
-npm run app:build
+npm run app:build      # the program: src-tauri\target\release\veditor.exe
+npm run setup:build    # the setup file, in src-tauri\target
 ```
 
-Then open `src-tauri\target\release\veditor.exe` and choose the folder your projects go in.
+Licensed fonts and private looks stay on the PC they belong to, so they are not in the repository or the setup file.
 
-## Folders
+## What is in this repository
 
 | Folder | What it is |
 |---|---|
@@ -223,7 +238,7 @@ The full plan is in [docs/APP_PLAN.md](docs/APP_PLAN.md).
 - Sound effects are planned and made with ideas and tools from [earshot](https://github.com/Leonxlnx/earshot) and
   [sfxwright](https://github.com/m4bwav/sfxwright) (both MIT). They are downloaded when you press **Install**, not kept here.
 - Urdu speech: [OmniVoice](https://github.com/k2-fsa/OmniVoice). Its model is CC BY-NC 4.0, for non-commercial use only.
-- Trailer music: Funk Finesse (licensed track from the owner's library). <!-- TODO: confirm where the track came from and the exact licence wording. -->
+- Trailer music: Funk Finesse. Only the finished trailer is here, not the track.
 - Map shapes: [Natural Earth](https://www.naturalearthdata.com), public domain.
 
 Style names that mention a channel, a game or a company only describe the kind of picture. None of them made or approved this app.
