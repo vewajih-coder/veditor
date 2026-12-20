@@ -2,7 +2,7 @@
 
 This file is the working copy of the approved plan.
 
-Named VEditor by the owner on 2026-12-18 (the build folder is still called `explainer-studio-app`).
+Named VEditor on 2026-12-18 (the build folder is still called `explainer-studio-app`).
 A personal desktop app for this laptop only. The code is in his own private GitHub repository (asked for 2026-12-18), with a commit
 and a push after each phase. No public release, no signing. Built phase by
 phase, with a report after each. The existing `explainer-studio` folder and the Premiere Auto Editor are
@@ -312,7 +312,7 @@ the folder. The sample project of every phase is marked `"test": true`. Versions
 - The background follows the chosen look. Navy only for the look that asks for it.
 - Every graphic type gets its own 9:16 layout, never a crop of the 16:9 one, and **everything in it, lists
   included, is centred inside the vertical safe zone**: clear of the top bar, the bottom caption area and the
-  right-side buttons of Shorts, Reels and TikTok (the owner, 2026-12-11).
+  right-side buttons of Shorts, Reels and TikTok (decided 2026-12-11).
 
 ### Talking head
 
