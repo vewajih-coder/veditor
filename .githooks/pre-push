@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stops a push with a cloned voice anywhere in its commits.
+exec node scripts/guard.mjs push

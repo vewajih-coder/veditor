@@ -1,6 +1,7 @@
 #!/bin/sh
-# Keeps the README up to date. Only ever warns: it never stops a commit.
-if command -v node >/dev/null 2>&1 && node scripts/readme.mjs && git add README.md; then :; else
+# Stops a commit with a cloned voice in it. Then keeps the README up to date, which only ever warns.
+node scripts/guard.mjs commit || exit 1
+if node scripts/readme.mjs && git add README.md; then :; else
   echo "README was not updated. The commit continues." >&2
 fi
 exit 0

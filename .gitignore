@@ -32,6 +32,14 @@ models/
 *.onnx
 *.gguf
 
+# cloned voices and what they are made from: only ever on this PC (scripts/guard.mjs checks this too)
+my-voices/
+old voices/
+voice tests/
+saved voices/
+*.npy
+*.npz
+
 # media
 *.mp4
 *.mov
@@ -40,6 +48,10 @@ models/
 *.wav
 *.mp3
 *.m4a
+*.flac
+*.aac
+*.ogg
+*.opus
 # except the short samples of the built-in voices
 !src/assets/voices/*.mp3
 

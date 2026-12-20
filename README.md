@@ -37,7 +37,7 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 |---|---|---|
 | **The flow** | Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene, then a moving preview with notes at a moment and a spot, and every version kept |  |
 | **Styles** | 48 animation styles with their own movement, and colours and fonts that fit any of them. Six have graphics only they have, such as cut-outs and yarn or missions and a garage, and the storyboard is planned with those. Make your own by hand or by asking, with versions | Every style draws every kind of animation, and new animations made for a project can be kept |
-| **Voices** | 6 built-in voices, and your own voice cloned from 6 seconds or more of reading, quiet or mixed recordings included. It speaks English, and Urdu with the optional OmniVoice model (non-commercial use only). Speed, pitch, pauses and stressed words for the whole voice or one line, takes and trim, and the graphics follow | Ready-made ways of speaking, such as calm, trailer or news |
+| **Voices** | 6 built-in voices, and your own voice cloned from 6 seconds or more of reading, quiet or mixed recordings included. It speaks English, and Urdu with the optional OmniVoice model (non-commercial use only). Speed, pitch, pauses and stressed words for the whole voice or one line, takes and trim, and the graphics follow. Six ways of speaking, such as calm, trailer or news, plus your own, for a video or one line |  |
 | **Talking head** | Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face |  |
 | **Transcribe** | Any video or audio file to a transcript with a time for every word, made on this PC |  |
 | **Subtitles** | 12 caption styles with a live sample, Urdu included. A proofreading page with your list of names. SRT, VTT and a transcript with every export, and a transparent track |  |
@@ -46,7 +46,7 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 | **Images** | Photos and clips with a camera that moves to what matters and marks it, several sharing the frame, before and after, and web pages that scroll to the words that prove a fact. Free ones are suggested as links, and small ones are pointed out |  |
 | **Music and sounds** | Your own music, lowered under the voice, with its beat found and the cuts put on it. Sound effects made on this PC: off, on their own track, or inside the animations |  |
 | **Export** | Any approved version in 16:9 and 9:16, in a folder of its own that is never replaced. Single tracks with a transparent background (ProRes 4444 or WebM), a Premiere timeline with every track on its own layer, and the credits. Measured again for fast flashing |  |
-| **Engines** | For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet |  |
+| **Engines** | For every speech and voice engine: what it does, what it needs and whether it works on this PC. The size of each on the disk, with a Remove button. The optional ones for a PC without an NVIDIA card, and the two that listen to sound effects, are built but not tested yet |  |
 | **System check** | Every part VEditor uses with its version, its place and whether it fits this PC. Install, Update and Repair buttons that use the makers' own sources, and a check for updates |  |
 | **Clean-up** | Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage |  |
 <!-- /auto:features -->
@@ -114,12 +114,29 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
   looks like, and what that style never shows, is in [docs/styles](docs/styles).
 - **Voices.** On the Voices page or in the Brief, press **Record my voice** and read a few lines in English or Urdu, or choose a recording. Clone only your own voice, or one you have permission to use.
   A cloned voice stays on the PC it was made on.
+- **Ways of speaking.** Calm, Energetic, Trailer, Narrator, Conversational and News, for a whole video or one line. Hear each in the voice you
+  chose, make your own with a name, or record yourself speaking that way so a cloned voice copies it.
 - **Urdu in your own voice.** Needs the optional OmniVoice model (3.4 GB). **Non-commercial use only (CC BY-NC): not for paid, client or
   monetized videos.** The app says so before the download and again before an export, and writes the credit for you.
 - **Sound effects.** Small sounds for things that land, turn or get drawn. Choose **Off**, **On their own track** or **In the animations** for
   each project. They are made on your PC, and you can ask for one in your own words. Music is never added by itself.
+  Two optional models can listen to the result: CLAP keeps the take that fits its words best, and AST notices a sound that is heard as something else.
 - **Offline mode.** In Settings, Models. Voices and transcripts then run only from this PC. A missing model is named, with an Install button next to it.
 - **Optional engines.** In Settings, with what each one does and whether your PC can run it. **Install** does everything in one click, and nothing downloads before that.
+- **Small by itself.** The program is about 12 MB. Settings, Storage shows what every downloaded model takes, with a **Remove** button.
+
+## Optional models
+
+Nothing here comes with the app. Each has a button in Settings and can be removed again.
+
+| Model | What it adds | Download | Licence |
+|---|---|---|---|
+| Kokoro (CPU) | The built-in voices on a PC without an NVIDIA card | 1.8 GB | Apache 2.0, one helper is GPL 3.0 |
+| Whisper small | Transcripts on a PC without an NVIDIA card | 0.9 GB | MIT |
+| OmniVoice | Urdu in a cloned voice | 3.4 GB | CC BY-NC 4.0, non-commercial only |
+| Sound effects (earshot, sfxwright) | Makes and checks small sounds | 60 MB | MIT |
+| [CLAP](https://huggingface.co/laion/larger_clap_general) by LAION | Keeps the sound that fits its words best | 780 MB | Apache 2.0 |
+| [AST](https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593) by MIT | Names what a sound is heard as | 350 MB | BSD 3-Clause |
 
 ## What you need
 
