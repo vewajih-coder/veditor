@@ -46,7 +46,7 @@ class FakeMaker:
     def __init__(self):
         self.asked = []
 
-    def ask(self, words, seconds, seed, loud, out):
+    def ask(self, words, seconds, seed, loud, out, listen=False):
         self.asked.append((words, seed))
         sf.write(out, np.r_[np.zeros(480), 0.5, np.zeros(4319)].astype(np.float32), 48000)
         return {"ok": True, "id": "paper/swish", "seconds": 0.1, "peak": 0.01, "flags": ["CLICK"] if seed == 0 else []}

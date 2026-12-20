@@ -7,6 +7,7 @@ import {useApp} from './App';
 import {EngineOffer, UrduRule} from './Engines';
 import {LookEditor, LookView, tagsOf, useFilter} from './Looks';
 import {Bar, Button, Confirm, DetailHero, Field, MasterDetail, Note, Panel, Pill, Row, Segments} from './ui';
+import {WayPick} from './Ways';
 import {CloneCard, CloneDialog, usePlayer, type How} from './Voice';
 
 const KINDS: Record<string, Kind> = {Styles: 'style', 'Colours and fonts': 'set'};
@@ -177,6 +178,11 @@ export const Voices: React.FC = () => {
             {saying?.status === 'done' && <p className="hint">Press Hear it to listen. It stays as the sample of this voice.</p>}
           </section>
         )}
+        <section className="block">
+          <h2>Ways of speaking</h2>
+          <p className="soft">{voice.own ? 'Hear each one in this voice. For the closest result, record yourself speaking that way once with the microphone button.' : 'Hear each one in this voice. You choose one for a video in its Brief.'}</p>
+          <WayPick key={voice.id} voice={voice.id} record />
+        </section>
         {voice.own && (hasEngine('omnivoice') ? <UrduRule /> : <EngineOffer id="omnivoice" />)}
         <EngineOffer id="kokoro-cpu" />
         {voice.own && <section className="notes"><Note icon="info">Say when a voice is made by a computer where the platform asks for it. YouTube, TikTok and Meta have a setting for that when you upload.</Note><Note>Speed, pitch and trimming are in a project, on the Animate page, under Voice.</Note></section>}

@@ -3,6 +3,7 @@
 
 use crate::checks;
 use crate::settings::Settings;
+use crate::storage;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -57,6 +58,8 @@ pub struct Engine {
     state: &'static str,
     detail: String,
     fit: Fit,
+    /// What it takes on this disk. 0 when it is part of something else or not there.
+    bytes: u64,
 }
 
 #[derive(Serialize)]
@@ -206,7 +209,8 @@ pub fn report(s: &Settings, only: &[String]) -> Report {
                         let c = checks::run(&e.id, s);
                         (if c.ok { "ready" } else { "missing" }, c.detail)
                     };
-                    Engine { fit: fit(&e, pc, state == "ready"), info, state, detail }
+                    let bytes = size(s, &e.id);
+                    Engine { fit: fit(&e, pc, state == "ready"), info, state, detail, bytes }
                 })
             })
             .collect();
@@ -215,10 +219,42 @@ pub fn report(s: &Settings, only: &[String]) -> Report {
     Report { pc, engines }
 }
 
-/// Deletes one optional engine. It can be downloaded again, so it does not fill the Recycle Bin.
+/// The folder of a model in the Hugging Face layout, and the files of it that are really on the disk. Some are only links in its
+/// folder, with the file itself beside it in `hub/blobs`.
+fn files_of(s: &Settings, id: &str) -> Option<(PathBuf, Vec<PathBuf>)> {
+    let e = file().into_iter().find(|e| e["id"] == id)?;
+    let hub = s.models().join("hub");
+    let dir = hub.join(format!("models--{}", e["repo"].as_str()?.replace('/', "--")));
+    let inside = hub.canonicalize().ok()?;
+    let mut found: Vec<PathBuf> = std::fs::read_dir(dir.join("snapshots"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .flat_map(|d| e["files"].as_array().into_iter().flatten().filter_map(|f| d.path().join(f.as_str()?).canonicalize().ok()).collect::<Vec<_>>())
+        .filter(|f| f.starts_with(&inside) && f.is_file())
+        .collect();
+    found.sort();
+    found.dedup();
+    Some((dir, found))
+}
+
+fn size(s: &Settings, id: &str) -> u64 {
+    let shared = files_of(s, id).map_or(0, |(_, files)| files.iter().filter_map(|f| f.metadata().ok()).map(|m| m.len()).sum());
+    shared + storage::size(&root(s).join(id))
+}
+
+/// Deletes one engine. It can be downloaded again, so it does not fill the Recycle Bin.
 pub fn remove(s: &Settings, id: &str) -> Result<(), String> {
-    if !info(id).is_some_and(|e| e.optional) {
+    if info(id).is_none() {
         return Err("That engine can not be removed here.".into());
+    }
+    if let Some((dir, files)) = files_of(s, id) {
+        for f in files {
+            std::fs::remove_file(&f).map_err(|e| format!("Could not remove all of it: {e}. Close anything that uses it and try again."))?;
+        }
+        if dir.is_dir() {
+            std::fs::remove_dir_all(&dir).map_err(|e| format!("Could not remove all of it: {e}."))?;
+        }
     }
     let dir = root(s).join(id);
     if !dir.is_dir() {
@@ -270,7 +306,7 @@ mod tests {
     }
 
     #[test]
-    fn only_optional_engines_are_removed() {
+    fn only_the_chosen_engine_is_removed() {
         let d = tempfile::tempdir().unwrap();
         let s = Settings { models_dir: d.path().to_string_lossy().into_owned(), ..Default::default() };
         let one = root(&s).join("kokoro-cpu");
@@ -287,11 +323,18 @@ mod tests {
         assert!(root(&s).join("whisper-small/venv").is_dir());
         tidy(&s, |_| false);
         assert!(!root(&s).join("whisper-small/venv").exists() && root(&s).join("whisper-small/cache").is_dir());
-        for bad in ["kokoro", "../hub", "", "."] {
+        for bad in ["../hub", "", ".", "models--a"] {
             assert!(remove(&s, bad).is_err(), "{bad}");
         }
         remove(&s, "kokoro-cpu").unwrap();
         assert!(!one.exists() && d.path().join("hub/models--a").is_dir());
+        // A model of the normal ones: only its own folder goes, and its size is that of its files.
+        let snap = d.path().join("hub/models--hexgrad--Kokoro-82M/snapshots/abc");
+        std::fs::create_dir_all(&snap).unwrap();
+        std::fs::write(snap.join("config.json"), "12345").unwrap();
+        assert_eq!(size(&s, "kokoro"), 5);
+        remove(&s, "kokoro").unwrap();
+        assert!(size(&s, "kokoro") == 0 && d.path().join("hub/models--a").is_dir() && !d.path().join("hub/models--hexgrad--Kokoro-82M").exists());
     }
 
     #[test]

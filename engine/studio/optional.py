@@ -2,6 +2,7 @@
 environment, packages and model, so it can not change the ones that already work. Deleting the folder removes it."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -59,6 +60,12 @@ ENGINES = {
             ("Downloading sfxwright", ["-c", SFXWRIGHT]),
         ],
     },
+    # Only files, for the sound effects tool: it runs them with its own packages. The checksums are the ones their publishers give.
+    "clap": {"files": ("laion/larger_clap_general", "16c8cc3159a3c8a31e8ff5ef1f66b0d9ab3667db", {
+        "config.json": "", "preprocessor_config.json": "", "merges.txt": "", "special_tokens_map.json": "", "tokenizer.json": "", "tokenizer_config.json": "", "vocab.json": "",
+        "model.safetensors": "c3d0e564a97cb5eccea412f11d5c51c8a1ccceb80c51e3c6957bb5a796b423b6"})},
+    "ast": {"files": ("MIT/ast-finetuned-audioset-10-10-0.4593", "f826b80d28226b62986cc218e5cec390b1096902", {
+        "config.json": "", "preprocessor_config.json": "", "model.safetensors": "ae0c1e2ad4e1381d851fa9bf298ba13ebc9c5a914cdee2dbe427a6583869924d"})},
     # Not asked through a worker: studio/words.py starts it with workers/align.py.
     "whisperx": {
         "steps": [
@@ -125,6 +132,8 @@ def install(name: str, size_gb: float) -> None:
         raise SystemExit(f"This engine needs Python 3.10 to 3.12. Yours is {sys.version_info[0]}.{sys.version_info[1]}.")
     (d / "ready.json").unlink(missing_ok=True)
     d.mkdir(parents=True, exist_ok=True)
+    if "files" in ENGINES[name]:
+        return fetch(name, d, size_gb)
     steps, label, stop = ENGINES[name]["steps"], ["Making its own Python environment"], threading.Event()
 
     def watch():
@@ -157,8 +166,47 @@ def install(name: str, size_gb: float) -> None:
         if not done:
             shutil.rmtree(d / "venv", ignore_errors=True)
     shutil.rmtree(d / "cache", ignore_errors=True)
+    ready(name, d)
+
+
+def ready(name: str, d: Path) -> None:
     (d / "ready.json").write_text(json.dumps({"id": name, "made": int(time.time() * 1000), "bytes": size_of(d)}), encoding="utf-8")
     step(1, "Ready")
+
+
+def fetch(name: str, d: Path, size_gb: float) -> None:
+    """A model that is only files: downloaded at one fixed version, then compared with the checksum of its publisher."""
+    from huggingface_hub import hf_hub_download
+
+    repo, version, files = ENGINES[name]["files"]
+    stop = threading.Event()
+
+    def watch():
+        while not stop.wait(1):
+            step(min(0.95, size_of(d) / (size_gb * 1.02e9)), "Downloading the model")
+
+    threading.Thread(target=watch, daemon=True).start()
+    try:
+        for f, right in files.items():
+            try:
+                got = Path(hf_hub_download(repo, f, revision=version, local_dir=d / "model"))
+            except Exception as e:  # noqa: BLE001  every way a download can fail looks the same to him
+                raise SystemExit(f"The download stopped ({type(e).__name__}). Check the internet connection and press Retry.") from e
+            if right:
+                with got.open("rb") as h:
+                    same = hashlib.file_digest(h, "sha256").hexdigest() == right
+                if not same:
+                    got.unlink()
+                    raise SystemExit("The downloaded file is not the one its publisher made, so it was deleted. Press Retry.")
+    finally:
+        stop.set()
+    shutil.rmtree(d / "model" / ".cache", ignore_errors=True)
+    ready(name, d)
+
+
+def ears() -> dict:
+    """Where the models are that listen to a sound, for the sound effects tool."""
+    return {f"EARSHOT_{n.upper()}": str(d / "model") for n in ("clap", "ast") if (d := home(n)) and (d / "ready.json").is_file()}
 
 
 def check(name: str, py: Path, d: Path) -> None:
@@ -186,7 +234,7 @@ class Worker:
         py, d = py or python(name), d or home(name)
         if not py or not d:
             raise SystemExit("This engine is not installed. Open Settings, Optional engines.")
-        self.p = subprocess.Popen([str(py), str(WORKERS / ENGINES[name]["worker"])], env=environment(d, card=ENGINES[name].get("card", False)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        self.p = subprocess.Popen([str(py), str(WORKERS / ENGINES[name]["worker"])], env=environment(d, card=ENGINES[name].get("card", False)) | ({"EARSHOT_HOME": str(d / "earshot"), **ears()} if name == "sound-effects" else {}), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
 
     def ask(self, **request) -> dict:
         try:

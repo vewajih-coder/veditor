@@ -45,7 +45,7 @@ fn children(dir: &Path) -> Vec<PathBuf> {
 }
 
 /// `in_use` says whether a task is working on a project, `busy` whether any task is running at all.
-pub fn list(s: &Settings, home: &Path, in_use: impl Fn(&str) -> bool, busy: bool) -> Vec<Item> {
+pub fn list(s: &Settings, home: &Path, engine: Option<&Path>, in_use: impl Fn(&str) -> bool, busy: bool) -> Vec<Item> {
     let mut out = vec![];
     let mut add = |path: PathBuf, group, name: &str, project: Option<&Entry>| {
         let bytes = size(&path);
@@ -83,6 +83,9 @@ pub fn list(s: &Settings, home: &Path, in_use: impl Fn(&str) -> bool, busy: bool
         add(own.join("voices"), "Test video and voice samples", "Voice samples", None);
         add(own.join("temp"), "Temporary files", "Left by renders", None);
         add(own.join("cache"), "Preview stills and caches", "Prepared graphics, made again at the next render", None);
+    }
+    if let (Some(e), false) = (engine, busy) {
+        add(e.join("node_modules").join(".cache"), "Preview stills and caches", "Working files of the animation engine, made again at the next render", None);
     }
     if !busy {
         add(home.join("logs").join("tasks"), "Logs", "Logs of finished tasks", None);
@@ -138,7 +141,7 @@ mod tests {
         fs::create_dir_all(root.path().join("his holiday")).unwrap();
         fs::write(root.path().join("his holiday/a.mp4"), "123").unwrap();
 
-        let all = list(&s, home.path(), |_| false, false);
+        let all = list(&s, home.path(), None, |_| false, false);
         let mut paths: Vec<&str> = all.iter().map(|i| i.path.as_str()).collect();
         paths.sort();
         let r = |p: &str| Path::new(&real.path).join(p).to_string_lossy().into_owned();
@@ -154,7 +157,7 @@ mod tests {
         assert!(c.count == 1 && c.bytes >= 20 && c.failed.is_empty());
 
         // While a task runs, its project and the shared folders are left alone.
-        let busy = list(&s, home.path(), |p| p == test.path, true);
+        let busy = list(&s, home.path(), None, |p| p == test.path, true);
         assert!(busy.iter().all(|i| i.project.as_deref() == Some(real.path.as_str())), "{busy:?}");
     }
 }

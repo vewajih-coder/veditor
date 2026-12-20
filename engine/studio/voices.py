@@ -189,22 +189,97 @@ class Own:
     sr = RATE
 
     def __init__(self, voice: str):
-        self.voice, self.on, self.engine = voice, None, None
+        self.voice, self.on, self.engine, self.usual = voice, None, None, ("", "")
 
-    def say(self, text: str):
+    def say(self, text: str, way: dict | None = None):
         from . import models, stills, tts
 
         want = "omnivoice" if stills.URDU.search(text) else "qwen3"
         if want != self.on:
             self.engine = self.on = None
             models.free_gpu()
-            ref, words = reference(self.voice, want == "omnivoice")
-            self.engine = tts.load(want, ref=ref, ref_text=words)
+            self.usual = reference(self.voice, want == "omnivoice")
+            self.engine = tts.load(want, ref=self.usual[0], ref_text=self.usual[1])
             self.on = want
-        x = self.engine.say(text)
+        self.engine.ref, self.engine.ref_text = way and way_reference(self.voice, way["id"], want == "omnivoice") or self.usual
+        x = self.engine.say(text, way) if way else self.engine.say(text)
         if self.engine.sr != RATE:
             raise SystemExit("The voice engine answered in another quality than expected.")
         return x
+
+
+def way_reference(voice: str, way: str, urdu: bool) -> tuple[str, str] | None:
+    """The recording he made of this way of speaking, if there is one in this language."""
+    f = VOICES / voice / "ways" / f"{way}{'-ur' if urdu else ''}.wav"
+    return (str(f), f.with_suffix(".txt").read_text(encoding="utf-8").strip()) if f.is_file() and f.with_suffix(".txt").is_file() else None
+
+
+def record_way(request: Path) -> None:
+    """Keeps a recording of one way of speaking with a cloned voice: {voice, way, file, text, language}."""
+    import numpy as np
+    import soundfile as sf
+
+    from . import models, transcribe
+    from .progress import result, step
+
+    req = json.loads(request.read_text(encoding="utf-8"))
+    d = VOICES / req["voice"]
+    if not (d / "ref.wav").is_file() or not re.fullmatch(r"[a-z][a-z0-9-]{0,59}", req["way"]):
+        raise SystemExit("The voice was not found.")
+    urdu = req.get("language") == "Urdu"
+    (d / "ways").mkdir(exist_ok=True)
+    out = d / "ways" / f"{req['way']}{'-ur' if urdu else ''}.wav"
+    part = out.with_name(f".{out.name}")
+    try:
+        step(0.1, "Cleaning the recording")
+        x, text, most = speech(req["file"], part), (req.get("text") or "").strip(), URDU if urdu else BEST
+        if not text or len(x) > (most + 1) * RATE:
+            step(0.4, "Writing down what you say")
+            heard = [p for p in transcribe.phrases(x, RATE) if p["language"] == ("ur" if urdu else "en")]
+            models.free_gpu()
+            used, seconds = [], 0.0
+            for p in heard:
+                if not used or seconds + p["end"] - p["start"] <= most:
+                    used.append(p)
+                    seconds += p["end"] - p["start"]
+            if not used:
+                raise SystemExit(f"No {'Urdu' if urdu else 'English'} was heard in this recording.")
+            quiet = np.zeros(int(0.35 * RATE), np.float32)
+            x, text = np.concatenate([y for p in used for y in (x[int(p["start"] * RATE): int(p["end"] * RATE)], quiet)]), " ".join(p["text"] for p in used)
+        if len(x) < 3 * RATE:
+            raise SystemExit("That was too short. Read all of it, at least 3 seconds.")
+        sf.write(part, x, RATE, format="WAV")
+        out.with_suffix(".txt").write_text(text, encoding="utf-8")
+        part.replace(out)
+    finally:
+        part.unlink(missing_ok=True)
+    result(out)
+
+
+def hear_way(voice: str, way: str, out: Path, urdu: bool = False) -> None:
+    """One line in a voice and a way of speaking, as it sounds in a video."""
+    import numpy as np
+    import soundfile as sf
+
+    from . import film, ways
+    from .progress import result, step
+
+    w = ways.clean(json.loads(way))
+    step(0.05, "Loading the voice engine")
+    engine = engine_for(voice)
+    step(0.5, "Saying it")
+    x = []
+    for line in HEAR["Urdu" if urdu else "English"]:
+        y = film.tight(np.asarray(engine.say(line, w) if w else engine.say(line), dtype=np.float32), engine.sr)
+        x += [film.bent(y, engine.sr, 1 if not w or ways.paced(voice, line) else w["speed"], w["pitch"] if w else 0), np.zeros(int((w or {"gap": 0.35})["gap"] * engine.sr), np.float32)]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    part = out.with_name(f".{out.name}")
+    sf.write(part, np.concatenate(x[:-1]), engine.sr, format="WAV")
+    part.replace(out)
+    result(out)
+
+
+HEAR = {"English": ["This is how I sound in this way of speaking.", "Every line of your video can be read like this."], "Urdu": ["اس انداز میں میری آواز ایسی لگتی ہے۔", "آپ کی video کی ہر لائن اسی طرح پڑھی جا سکتی ہے۔"]}
 
 
 def reference(voice: str, urdu: bool) -> tuple[str, str]:
@@ -244,6 +319,9 @@ def engine_for(voice: str):
 FILES = {"profile.json": 100_000, "ref.txt": 100_000, "ref.wav": 200_000_000, "ref-ur.txt": 100_000, "ref-ur.wav": 200_000_000, "test.wav": 200_000_000}
 
 
+WAY = re.compile(r"ways/[a-z][a-z0-9-]{0,62}\.(wav|txt)")
+
+
 def export(name: str, to: Path) -> None:
     """A voice as one file: a zip with its sound, its words and its name."""
     import zipfile
@@ -258,13 +336,15 @@ def export(name: str, to: Path) -> None:
         for f in FILES:
             if (d / f).is_file():
                 z.write(d / f, f)
+        for f in (d / "ways").glob("*.*"):
+            if WAY.fullmatch(f"ways/{f.name}"):
+                z.write(f, f"ways/{f.name}")
     part.replace(to)
     result(to)
 
 
 def bring(file: Path) -> None:
-    """Adds a voice from such a file. Only the four known names are read from it, never a path."""
-    import re
+    """Adds a voice from such a file. Only the known names are read from it, never another path."""
     import shutil
     import time
     import zipfile
@@ -275,9 +355,10 @@ def bring(file: Path) -> None:
     try:
         with zipfile.ZipFile(file) as z:
             have = {i.filename: i for i in z.infolist()}
-            if "ref.wav" not in have or "profile.json" not in have or any(f in have and have[f].file_size > most for f, most in FILES.items()):
+            known = FILES | {f: FILES["ref.wav" if f.endswith(".wav") else "ref.txt"] for f in have if WAY.fullmatch(f)}
+            if "ref.wav" not in have or "profile.json" not in have or len(known) > 200 or any(f in have and have[f].file_size > most for f, most in known.items()):
                 raise SystemExit(wrong)
-            got = {f: z.read(f) for f in FILES if f in have}
+            got = {f: z.read(f) for f in known if f in have}
         profile = json.loads(got["profile.json"].decode("utf-8"))
         name = str(profile["name"]).strip()[:60]
     except (OSError, ValueError, KeyError, TypeError, RuntimeError, zipfile.BadZipFile):
@@ -290,6 +371,7 @@ def bring(file: Path) -> None:
     shutil.rmtree(d, ignore_errors=True)
     d.mkdir(parents=True)
     try:
+        (d / "ways").mkdir()
         for f, data in got.items():
             (d / f).write_bytes(data)
         (d / "profile.json").write_text(json.dumps({**profile, "id": id_, "name": name, "made": int(time.time() * 1000)}, ensure_ascii=False, indent=1), encoding="utf-8")

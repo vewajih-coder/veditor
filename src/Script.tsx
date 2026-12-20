@@ -1,6 +1,6 @@
 import {open as choose} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
-import {retime} from '../engine/src/story/words';
+import {isHindi, retime} from '../engine/src/story/words';
 import type {Sentence} from '../engine/src/cuts';
 import {call, type Transcript} from './api';
 import {useApp} from './App';
@@ -175,6 +175,7 @@ export const Script: React.FC<StageProps> = ({p, set, story, path, go}) => {
   const locked = busy || !!s.locked;
   const check = !topic ? story.data.check?.lines ?? [] : [];
   const doubtful = check.filter((c) => c.verdict !== 'ok' && lines.some((l) => l.id === c.id && l.text === c.text)).length;
+  const hindi = lines.filter((l) => isHindi(l.text)).length;
   const empty = lines.some((l) => !l.text.trim()) || !lines.length;
   const others = cuts.filter((c) => c !== on && !story.data![fileOf('script', c)]?.locked);
   const approve = async () => {
@@ -204,6 +205,7 @@ export const Script: React.FC<StageProps> = ({p, set, story, path, go}) => {
         </div>
       </div>
       <div className="notes">
+        {hindi > 0 && <Note icon="warn">{hindi === 1 ? 'One line is' : `${hindi} lines are`} in Hindi letters. The voice reads Urdu letters only. Write {hindi === 1 ? 'it' : 'them'} in Urdu, and English words in English letters.</Note>}
         {s.timed && <Note icon="clock">{s.timed.kind === 'words' ? `Found a transcript with a time for every word: ${s.timed.words} words. The animations follow these times exactly.` : `Found a transcript with a time for every block. Words inside a block share its time evenly. For exact words, bring it again with the recording attached.`}</Note>}
         {!s.timed && !topic && !s.locked && <Note>Found a plain script. Its times are estimated at {WPM} words a minute until the voice is recorded.</Note>}
         {topic && r && !r.approved && <Note icon="warn">You changed the research after this was written. Approve it again there to write a new script from it.</Note>}

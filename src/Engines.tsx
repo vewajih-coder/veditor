@@ -2,9 +2,11 @@ import React, {useCallback, useEffect, useState} from 'react';
 import enginesFile from '../shared/engines.json';
 import {call, hasEngine, type Engine, type EngineReport, type Job} from './api';
 import {useApp} from './App';
-import {Bar, Button, Confirm, Dialog, Note, Pill} from './ui';
+import {Bar, Button, Confirm, Dialog, Note, Panel, Pill, Row} from './ui';
 
 const gb = (n: number) => (n < 1 ? `${Math.round(n * 1000)} MB` : `${n} GB`);
+
+const size = (n: number) => (n < 1e9 ? `${Math.max(1, Math.round(n / 1e6))} MB` : `${(n / 1e9).toFixed(1)} GB`);
 
 /** What was found on this PC for these engines, looked up again whenever an installation ends. */
 const useEngines = (ids?: string[]): [EngineReport | undefined, () => Promise<void>] => {
@@ -134,6 +136,28 @@ export const JobProblem: React.FC<{job: Job}> = ({job}) => {
   );
 };
 
+const RemoveEngine: React.FC<{e: Engine; remove: () => void; close: () => void}> = ({e, remove, close}) => (
+  <Confirm title={`Remove ${e.name}?`} text={`This frees ${size(e.bytes)}. ${e.optional ? 'It has a folder of its own, so nothing else is touched.' : 'VEditor needs it for some steps, and another program on this PC that uses the same model would have to download it again too.'} You can install it again any time.`} yes="Remove" onYes={remove} close={close} />
+);
+
+/** What every downloaded model takes on this disk, the largest first, and the sum. */
+export const ModelSizes: React.FC = () => {
+  const {attempt, reloadLibrary} = useApp();
+  const [report, look] = useEngines();
+  const [removing, setRemoving] = useState<Engine>();
+  const here = (report?.engines ?? []).filter((e) => e.bytes > 0).sort((a, b) => b.bytes - a.bytes);
+  const remove = async (id: string) => {
+    await attempt(() => call.removeEngine(id));
+    await Promise.all([look(), reloadLibrary()]);
+  };
+  return (
+    <Panel title="Models on this PC" about={!report ? 'Measuring' : here.length ? `${size(here.reduce((n, e) => n + e.bytes, 0))} in all. The app itself is small: only what you download takes space.` : 'Nothing was downloaded yet.'}>
+      {here.map((e) => <Row key={e.id} label={e.name} help={e.does}><span className="hint">{size(e.bytes)}</span><Button look="quiet" icon="trash" aria-label={`Remove ${e.name}`} onClick={() => setRemoving(e)}>Remove</Button></Row>)}
+      {removing && <RemoveEngine e={removing} remove={() => void remove(removing.id)} close={() => setRemoving(undefined)} />}
+    </Panel>
+  );
+};
+
 /** What each engine is for, whether it runs on this PC, and its installation. */
 export const Engines: React.FC<{optional: boolean}> = ({optional}) => {
   const {attempt, jobs, reloadLibrary} = useApp();
@@ -142,6 +166,7 @@ export const Engines: React.FC<{optional: boolean}> = ({optional}) => {
   if (!report) return <p className="soft" role="status">Looking at this PC</p>;
   const {pc} = report;
   const list = report.engines.filter((e) => e.optional === optional);
+  const gone = list.find((e) => e.id === removing);
   const remove = async (id: string) => {
     await attempt(() => call.removeEngine(id));
     await Promise.all([look(), reloadLibrary()]);
@@ -169,14 +194,14 @@ export const Engines: React.FC<{optional: boolean}> = ({optional}) => {
           {e.rules && <div className="rules"><b>{e.short}</b><ul>{e.rules.map((r) => <li key={r}>{r}</li>)}</ul></div>}
           {e.untested && e.state !== 'ready' && <Note>Not tested on this PC yet.</Note>}
           <footer>
-            {!jobs.some((j) => j.kind === `engine-${e.id}` && !j.finished) && <span className="hint">{e.detail}</span>}
-            {e.optional && e.state === 'ready' && <Button look="quiet" icon="trash" onClick={() => setRemoving(e.id)}>Remove</Button>}
+            {!jobs.some((j) => j.kind === `engine-${e.id}` && !j.finished) && <span className="hint">{e.detail}{e.bytes > 0 && `. Takes ${size(e.bytes)}`}</span>}
+            {e.bytes > 0 && <Button look="quiet" icon="trash" onClick={() => setRemoving(e.id)}>Remove</Button>}
             <InstallButton e={e} />
           </footer>
         </article>
       ))}
       {optional && <Note>Nothing downloads until you press its button.</Note>}
-      {removing && <Confirm title={`Remove ${list.find((e) => e.id === removing)?.name}?`} text="Its folder is deleted. You can install it again any time, and your other voices are not touched." yes="Remove" onYes={() => void remove(removing)} close={() => setRemoving(undefined)} />}
+      {gone && <RemoveEngine e={gone} remove={() => void remove(gone.id)} close={() => setRemoving(undefined)} />}
     </div>
   );
 };

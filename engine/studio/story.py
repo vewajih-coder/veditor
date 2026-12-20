@@ -24,7 +24,7 @@ import time
 import urllib.parse
 from pathlib import Path
 
-from . import llm, looks, render, sources, stills, words
+from . import llm, looks, render, sources, stills, urdu, words
 from .head import read, write
 from .progress import notice, result, step
 
@@ -89,6 +89,16 @@ Return JSON only: {"summary": str, "facts": [{"claim": str, "number": str, "kind
 "his" is true when the fact comes from HIS SOURCES."""
 
 
+def ask_in(p: dict, system: str, user: str, **kw):
+    """Asks for words that are spoken or shown. In an Urdu project an answer in Hindi letters is sent back once, and never used."""
+    res = llm.ask_json(system, user, **kw)
+    if p.get("language") == "Urdu" and urdu.HINDI.search(json.dumps(res, ensure_ascii=False)):
+        res = llm.ask_json(system, f"{user}\n\nYour last answer had words in Hindi letters. This is Urdu: use the Urdu alphabet only, and English letters for English words.", **kw)
+        if urdu.HINDI.search(json.dumps(res, ensure_ascii=False)):
+            raise SystemExit(f"{llm.name()} wrote Hindi letters instead of Urdu, twice. Nothing was changed. Try again.")
+    return res
+
+
 def facts_from(raw, known: set[str]) -> list[dict]:
     out = []
     for f in listed(raw, "claim"):
@@ -109,7 +119,7 @@ def brief(p: dict, cut: dict) -> str:
     minutes = cut["minutes"]
     long = f"{round(minutes * 60)} seconds" if minutes else "not decided"
     shape = " and ".join(cut["formats"])
-    return f"Topic: {p['name']}\nDirection: {p.get('direction') or 'none given'}\nLength: {long}\nFormat: {shape}" + ("\nLanguage: write the script in Urdu, in Urdu script. Names and everyday English words may stay as people say them." if p.get("language") == "Urdu" else "")
+    return f"Topic: {p['name']}\nDirection: {p.get('direction') or 'none given'}\nLength: {long}\nFormat: {shape}" + ("\nLanguage: write the script in Urdu, in the Urdu alphabet, never in Hindi letters. Everyday spoken Urdu as in Pakistan, not formal. Keep the English words people really use, such as video, channel, YouTube or editing, and always write them, and names and brands from English, in English letters inside the Urdu sentence: اس نے میری video دیکھی" if p.get("language") == "Urdu" else "")
 
 
 def research(project: Path) -> None:
@@ -205,7 +215,7 @@ def script(project: Path, name: str) -> None:
     cut = cuts(load(project))[name]
     user, facts = story_so_far(project, cut)
     step(0.05, f"{llm.name()} is writing the script")
-    res = llm.ask_json(SCRIPT, user, on=working(0.05, 0.95), effort="high")
+    res = ask_in(load(project), SCRIPT, user, on=working(0.05, 0.95), effort="high")
     sections = sections_from(res.get("sections"), facts)
     if not sections:
         raise SystemExit(f"{llm.name()} sent back an empty script. Try again.")
@@ -225,7 +235,7 @@ def section(project: Path, name: str, ask: dict) -> None:
         user, facts = brief(load(project), {"minutes": None, "formats": load(project)["formats"]}) + "\n\nFACTS:\nonly what the script itself already says", []
     whole = "\n\n".join(f"[{x['name']}]\n" + "\n".join(y["text"] for y in x["lines"]) for x in s["sections"])
     step(0.1, f"{llm.name()} is rewriting {s['sections'][at]['name'] or 'the section'}")
-    res = llm.ask_json(SCRIPT, f"{user}\n\nTHE SCRIPT NOW:\n{whole}\n\nRewrite only the section [{s['sections'][at]['name']}], about as long as it is now, so it still fits before and after.\nHis note: {ask.get('note') or 'make it better'}\nReturn it as the only entry of \"sections\".", on=working(0.1, 0.95), effort="medium")
+    res = ask_in(load(project), SCRIPT, f"{user}\n\nTHE SCRIPT NOW:\n{whole}\n\nRewrite only the section [{s['sections'][at]['name']}], about as long as it is now, so it still fits before and after.\nHis note: {ask.get('note') or 'make it better'}\nReturn it as the only entry of \"sections\".", on=working(0.1, 0.95), effort="medium")
     new = sections_from(res.get("sections"), facts)
     if not new:
         raise SystemExit(f"{llm.name()} sent back an empty section. Try again.")
@@ -374,7 +384,7 @@ def board(project: Path, name: str) -> None:
     step(0.05, f"{llm.name()} is planning the scenes")
     with tempfile.TemporaryDirectory(prefix="studio-board-") as tmp:
         seen = p["mode"] == "footage" and frame_of(project, Path(tmp) / "frame.jpg")
-        res = llm.ask_json(prompt(p, types, full), script_text(lines) + ("\n\nfile in this folder: frame.jpg, a frame of his recording. Open it to see where he is." if seen else ""),
+        res = ask_in(p, prompt(p, types, full), script_text(lines) + ("\n\nfile in this folder: frame.jpg, a frame of his recording. Open it to see where he is." if seen else ""),
                            folder=Path(tmp) if seen else None, on=working(0.05, 0.75), effort="high", max_tokens=64000)
     scenes = scenes_from(res.get("scenes"), lines, {t["id"] for t in types}, full)
     if not scenes:
@@ -581,7 +591,7 @@ def redo(project: Path, name: str) -> None:
             raise SystemExit("The script changed after this storyboard was made. Make the storyboard again.")
         want.append(f"Lines {min(mine)} to {max(mine)}, now {s['type']} {json.dumps(s['props'], ensure_ascii=False)}\nHis note: {s['note']}")
     step(0.05, f"{llm.name()} is changing {len(asked)} scene{'s' if len(asked) > 1 else ''}")
-    res = llm.ask_json(prompt(p, types, False), script_text(lines) + "\n\nOnly make these scenes again, each as one scene over the same lines, doing what his note asks:\n\n" + "\n\n".join(want), on=working(0.05, 0.75), effort="high")
+    res = ask_in(p, prompt(p, types, False), script_text(lines) + "\n\nOnly make these scenes again, each as one scene over the same lines, doing what his note asks:\n\n" + "\n\n".join(want), on=working(0.05, 0.75), effort="high")
     made = scenes_from(res.get("scenes"), lines, {t["id"] for t in types}, False)
     by_first = {s["lines"][0]: s for s in made}
     for i, s in enumerate(b["scenes"]):

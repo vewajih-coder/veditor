@@ -32,6 +32,8 @@ export type Settings = {
   defaultPalette: string;
   defaultSubtitles: SubtitleStyle | null;
   defaultVoice: string;
+  /** Ways of speaking he saved under a name. */
+  ways: Way[];
   defaultSfx: Sfx;
   useGpu: boolean;
   /** null: on by itself once every model is here. */
@@ -78,6 +80,8 @@ export type Project = {
   /** Other colours and fonts than the style's own. */
   palette?: string;
   voice: string;
+  /** How the voice reads it. Left out: as it is. */
+  way?: Way | null;
   captions: boolean;
   /** Left out: as the style has them. */
   subtitles?: SubtitleStyle | null;
@@ -150,6 +154,8 @@ export type Engine = {
   state: 'ready' | 'partly' | 'missing';
   detail: string;
   fit: Fit;
+  /** What it takes on this disk. */
+  bytes: number;
 };
 export type EngineReport = {pc: {gpu: string; vram: number; useGpu: boolean; ram: number; disk: number; windows: string}; engines: Engine[]};
 
@@ -169,8 +175,10 @@ export const tracks = modesFile.tracks as {id: string; label: string}[];
 export const modeOf = (id: string) => modes.find((m) => m.id === id) ?? modes[0];
 export const stageOf = (id: string) => stages.find((s) => s.id === id) ?? stages[0];
 
-export type Voice = {id: string; label: string; about: string; sample?: string; own?: boolean; notes?: string};
-type Profile = {id: string; name: string; seconds?: number; made?: number; tested?: number; notes?: string; sample: string | null};
+/** A way of speaking: shared/ways.json, and his own. speed 1, pitch 0 and lively 0.5 change nothing. */
+export type Way = {id: string; label: string; speed: number; pitch: number; gap: number; lively: number};
+export type Voice = {/** The ways he recorded for it: calm, and calm-ur for Urdu. */ ways?: string[]; id: string; label: string; about: string; sample?: string; own?: boolean; notes?: string};
+type Profile = {ways?: string[]; id: string; name: string; seconds?: number; made?: number; tested?: number; notes?: string; sample: string | null};
 
 /** Looks and voices he made, and the engines he added. Read by the functions below, filled by the app when they change. */
 let library = {looks: [] as SavedLook[], voices: [] as Voice[], engines: [] as string[], fonts: ''};
@@ -178,7 +186,7 @@ export const loadLibrary = async () => {
   const [found, saved, clones] = await Promise.all([call.settings(), invoke<SavedLook[]>('list_looks'), invoke<Profile[]>('list_voices')]);
   library = {
     looks: saved,
-    voices: clones.map((v) => ({id: v.id, label: v.name, about: found.engines.includes('omnivoice') ? 'Your cloned voice, speaks English and Urdu' : 'Your cloned voice, speaks English', own: true, notes: v.notes, sample: v.sample ? fileUrl(v.sample, v.tested ?? v.made ?? 0) : undefined})),
+    voices: clones.map((v) => ({id: v.id, label: v.name, about: found.engines.includes('omnivoice') ? 'Your cloned voice, speaks English and Urdu' : 'Your cloned voice, speaks English', own: true, notes: v.notes, ways: v.ways, sample: v.sample ? fileUrl(v.sample, v.tested ?? v.made ?? 0) : undefined})),
     engines: found.engines,
     fonts: `${found.settings.projectsDir}\\_VEditor\\looks\\fonts\\`,
   };
@@ -282,6 +290,9 @@ export const call = {
   importVoice: (file: string) => invoke<Job>('import_voice', {file}),
   recycleVoice: (id: string) => invoke<void>('recycle_voice', {id}),
   keepRecording: (sound: ArrayBuffer) => invoke<string>('keep_recording', sound),
+  hearWay: (voice: string, way: Way | null, urdu: boolean) => invoke<{file: string | null; job: Job | null}>('hear_way', {voice, way, urdu}),
+  recordWay: (voice: string, way: Way, part: Part) => invoke<Job>('record_way', {voice, way: way.id, label: way.label, part}),
+  forgetWay: (voice: string, way: string) => invoke<void>('forget_way', {voice, way}),
   cloneVoice: (name: string, parts: Part[]) => invoke<Job>('clone_voice', {name, parts}),
   engines: (only?: string[]) => invoke<EngineReport>('list_engines', {only}),
   removeEngine: (id: string) => invoke<void>('remove_engine', {id}),

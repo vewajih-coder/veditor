@@ -1,6 +1,6 @@
 // What the Research, Script and Storyboard pages share: the files behind them, saved while he types, and the steps that make them.
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {call, type Job, type Media, type Project, type ProviderId} from './api';
+import {call, type Job, type Media, type Project, type ProviderId, type Way} from './api';
 import {useApp} from './App';
 import type {Effect, Music} from '../engine/src/story/sound';
 import type {PreviewNote} from '../engine/src/project-file';
@@ -28,12 +28,12 @@ export type CutName = 'main' | 'vertical';
 /** The moving tracks, made by studio/film.py. */
 export type FilmLine = {id: string; text: string; start: number; end: number; new?: boolean; take?: string; seconds?: number; trim?: [number, number]; shown?: string; say?: Say};
 /** How one line is said, on top of the settings of the whole voice. */
-export type Say = {speed?: number; pitch?: number; before?: number; after?: number; strong?: number[]};
+export type Say = {speed?: number; pitch?: number; before?: number; after?: number; strong?: number[]; way?: Way};
 export type FilmScene = Pick<Scene, 'id' | 'lines' | 'text' | 'start' | 'end' | 'type' | 'track' | 'props' | 'idea'> & {show?: 'full' | 'beside'};
 export type Film = {
   version: number; parent: number | null; made: number; why: string; board: number; duration: number;
   lines: FilmLine[]; words: Word[]; scenes: FilmScene[]; names: NameTitle[]; notes: PreviewNote[]; approved: Record<string, number>;
-  voice: {name: string; speed: number; pitch: number; gap: number} | null; sound: string | null; music?: Music | null; effects?: Effect[]; footage: {file: string; face: 'left' | 'centre' | 'right'} | null;
+  voice: {name: string; speed: number; pitch: number; gap: number; way?: Way} | null; sound: string | null; music?: Music | null; effects?: Effect[]; footage: {file: string; face: 'left' | 'centre' | 'right'} | null;
   check: {at: number; flashes: {shape: string; start: number; end: number}[]} | null; looked?: {version: number; found: number; by: string};
 };
 /** `approved` and `tracks`: which tracks are approved, and which ones have something on them. */

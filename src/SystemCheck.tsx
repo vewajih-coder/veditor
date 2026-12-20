@@ -143,7 +143,7 @@ export const SystemCheck: React.FC = () => {
                         {c?.path && <Button look="quiet" icon="folder" onClick={() => void attempt(() => call.reveal(c.path!))}>Show in folder</Button>}
                         {id !== 'disk' && id !== 'fonts' && <Button look="quiet" icon="refresh" disabled={n === 'asking'} onClick={() => void ask([id])}>Check for an update</Button>}
                         {id === 'gpu' && <Button look="quiet" onClick={() => void start('gpu', 'install')}>Open NVIDIA's page</Button>}
-                        {c?.ok && p.installs && !['gpu', 'fonts', 'whisperx', 'kokoro-cpu', 'whisper-small', 'omnivoice', 'sound-effects'].includes(id) && <Button look="quiet" onClick={() => setSure({id, how: 'repair'})}>Repair</Button>}
+                        {c?.ok && p.installs && !['gpu', 'fonts', 'whisperx', 'kokoro-cpu', 'whisper-small', 'omnivoice', 'sound-effects', 'clap', 'ast'].includes(id) && <Button look="quiet" onClick={() => setSure({id, how: 'repair'})}>Repair</Button>}
                       </div>
                     </div>
                   )}

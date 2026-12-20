@@ -809,6 +809,25 @@ try {
   await until('the new sample', () => !sound.equals(readFileSync(path.join(clone, 'test.wav'))), 180);
   await until('it to say so', async () => /Press Hear it to listen/.test(await a.text()));
   await a.shot('6h-own-voice');
+  // A way of speaking: heard in this voice, recorded for it, then heard again from that recording.
+  const ways = path.join(projects, '_VEditor', 'voices', 'ways');
+  const samples = () => (existsSync(ways) ? readdirSync(ways).filter((f) => f.startsWith('my-pretend-george-calm-')) : []);
+  await a.press('[aria-label="Hear Calm"]');
+  await until('calm in this voice', () => samples().length === 1 && a.js(`!!document.querySelector('[aria-label="Stop Calm"]')`), 180);
+  await a.js(`document.querySelector('.voice-list.ways').scrollIntoView({block: 'center'})`);
+  await a.shot('6i-ways');
+  await a.press('[aria-label="Record Calm yourself"]');
+  await until('what to read', () => a.js(`document.querySelector('dialog[open] .read-this')?.innerText.length > 40`));
+  await a.shot('6j-way-record');
+  await a.click('Close');
+  const way = await a.invoke('record_way', {voice: 'my-pretend-george', way: 'calm', label: 'Calm', part: {file: path.join(clone, 'ref.wav'), text: '', language: 'English'}});
+  await until('the recording of the way', async () => { const x = await job(a, way.id); if (x.status === 'failed') throw new Error(x.error); return x.finished; }, 180);
+  assert.ok(existsSync(path.join(clone, 'ways', 'calm.wav')) && readFileSync(path.join(clone, 'ways', 'calm.txt'), 'utf8').length > 20);
+  await until('its mark', () => a.js(`!!document.querySelector('[aria-label="Record Calm yourself"].has')`));
+  const fresh = await a.invoke('hear_way', {voice: 'my-pretend-george', way: {id: 'calm', label: 'Calm', speed: 0.92, pitch: 0, gap: 0.5, lively: 0.3}, urdu: false});
+  assert.ok(fresh.job && !fresh.file, 'the new recording was not used');
+  await a.invoke('cancel_job', {id: fresh.job.id});
+  await assert.rejects(a.invoke('hear_way', {voice: '../x', way: null, urdu: false}), /voice first/);
   // A copy, and the voice as a file and back.
   await a.click('Duplicate');
   await until('the copy', () => readdirSync(path.dirname(clone)).length === 2);
@@ -841,7 +860,7 @@ try {
   // Nothing here is downloaded: it only has to say what each engine is and whether it fits.
   await a.click('Optional engines');
   await until('the optional engines', async () => /Kokoro \(CPU\)/.test(await a.text()), 60);
-  assert.equal(await a.js(`[...document.querySelectorAll('.engine footer .btn')].filter((b) => b.innerText === 'Install' && !b.disabled).length`), 2);
+  assert.equal(await a.js(`[...document.querySelectorAll('.engine footer .btn')].filter((b) => b.innerText === 'Install' && !b.disabled).length`), 4);
   await assert.rejects(a.invoke('install_engine', {id: 'kokoro', agreed: false}), /not an optional one/);
   await a.shot('9e-optional-engines');
   await a.click('Models');
@@ -887,6 +906,7 @@ try {
   await a.click('Storage');
   await until('the sizes', async () => /Test projects/.test(await a.text()));
   await until('the test project in the list', () => a.js(`(() => { const t = document.querySelector('.tick[title=${JSON.stringify(sample.project).replaceAll('\\', '\\\\')}] input'); t?.click(); return !!t; })()`));
+  await until('the size of the models', async () => /Models on this PC[\s\S]*GB in all/.test(await a.text()), 60);
   await a.shot('9d-settings-storage');
   await a.js(`[...document.querySelectorAll('.cleanup .btn')].find((b) => b.innerText.startsWith('Clean up')).click()`);
   await a.click('Move to Recycle Bin');

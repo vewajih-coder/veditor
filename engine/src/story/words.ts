@@ -75,3 +75,5 @@ export const showing = (groups: Word[][], t: number) => {
 };
 
 export const isUrdu = (text: string) => /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/.test(text);
+/** Hindi letters. Urdu is never written in them. */
+export const isHindi = (text: string) => /[\u0900-\u097F\uA8E0-\uA8FF]/.test(text);

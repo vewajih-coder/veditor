@@ -1,0 +1,17 @@
+{
+  "note": "Ways of speaking. speed 1, pitch 0 (half tones) and lively 0.5 change nothing. gap is the pause between lines in seconds. lively sets how much a cloned voice varies. read is what somebody reads to show a cloned voice this way.",
+  "ways": [
+    {"id": "calm", "label": "Calm", "about": "Slow and soft, with room between the lines", "speed": 0.9, "pitch": -0.5, "gap": 0.55, "lively": 0.25,
+     "read": {"English": "Take your time with this one. There is no rush, and nothing here is difficult. We will go through it slowly, one small step after the other.", "Urdu": "آرام سے بیٹھیں اور غور سے سنیں۔ کوئی جلدی نہیں ہے۔ ہم ایک ایک قدم کر کے آگے بڑھیں گے۔"}},
+    {"id": "energetic", "label": "Energetic", "about": "Quick and bright, with short pauses", "speed": 1.12, "pitch": 1, "gap": 0.18, "lively": 0.85,
+     "read": {"English": "Okay, this is the good part! Watch what happens next, because it changes everything. Ready? Here we go, right now!", "Urdu": "اب آتا ہے اصل مزہ! ذرا دیکھیں آگے کیا ہوتا ہے، سب کچھ بدل جائے گا۔ تیار ہیں؟ چلیں شروع کرتے ہیں!"}},
+    {"id": "trailer", "label": "Trailer", "about": "Deep and slow, with long pauses", "speed": 0.88, "pitch": -2, "gap": 0.75, "lively": 0.7,
+     "read": {"English": "One idea. One chance. And nothing will ever be the same again. This is the story they said could not be told.", "Urdu": "ایک خیال۔ ایک موقع۔ اور پھر کچھ بھی پہلے جیسا نہیں رہے گا۔ یہ وہ کہانی ہے جو کسی نے نہیں سنائی۔"}},
+    {"id": "narrator", "label": "Narrator", "about": "Even and warm, like a documentary", "speed": 0.96, "pitch": -0.5, "gap": 0.42, "lively": 0.45,
+     "read": {"English": "Every morning, long before the city wakes up, the first trucks leave the port. They carry the things that nobody thinks about, until they are gone.", "Urdu": "ہر صبح، شہر کے جاگنے سے بہت پہلے، پہلے ٹرک بندرگاہ سے نکلتے ہیں۔ ان میں وہ چیزیں ہوتی ہیں جن کے بارے میں کوئی نہیں سوچتا۔"}},
+    {"id": "conversational", "label": "Conversational", "about": "Relaxed, like talking to a friend", "speed": 1.03, "pitch": 0, "gap": 0.26, "lively": 0.7,
+     "read": {"English": "So, you know what happened yesterday? I was making coffee, and the kettle just stopped. No noise, nothing. And I thought, okay, that is strange.", "Urdu": "پتا ہے کل کیا ہوا؟ میں چائے بنا رہا تھا اور کیتلی اچانک خاموش ہو گئی۔ میں نے سوچا، یہ تو عجیب بات ہے۔"}},
+    {"id": "news", "label": "Serious or news", "about": "Clear and level, at a steady pace", "speed": 1.04, "pitch": -0.5, "gap": 0.32, "lively": 0.2,
+     "read": {"English": "Good evening. The government confirmed today that the new rules will start in March. Officials say the change affects about two million people.", "Urdu": "السلام علیکم۔ حکومت نے آج تصدیق کی ہے کہ نئے قواعد مارچ سے نافذ ہوں گے۔ حکام کے مطابق اس سے تقریباً بیس لاکھ لوگ متاثر ہوں گے۔"}}
+  ]
+}

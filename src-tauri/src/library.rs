@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-const VOICE_FILES: [&str; 3] = ["ref.wav", "ref.txt", "test.wav"];
+const VOICE_FILES: [&str; 5] = ["ref.wav", "ref.txt", "ref-ur.wav", "ref-ur.txt", "test.wav"];
 
 pub fn safe_id(id: &str) -> Result<&str, String> {
     let ok = !id.is_empty() && id.len() <= 60 && id.starts_with(|c: char| c.is_ascii_lowercase()) && id.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-');
@@ -164,9 +164,29 @@ pub fn voices(root: &Path) -> Vec<Value> {
             // Changes with every test sentence, so the window never plays an old one.
             v["tested"] = fs::metadata(d.join("test.wav")).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|t| t.as_millis() as u64).into();
             v["sample"] = Some(d.join("test.wav")).filter(|f| f.is_file()).map(|f| f.to_string_lossy().into_owned()).into();
+            v["ways"] = ways(&d).into();
             v
         })
         .collect()
+}
+
+/// The ways of speaking he recorded for a voice: "calm", and "calm-ur" for Urdu.
+fn ways(voice: &Path) -> Vec<String> {
+    let mut all: Vec<String> = fs::read_dir(voice.join("ways")).into_iter().flatten().flatten().map(|e| e.path()).filter(|f| f.extension().is_some_and(|x| x == "wav") && f.with_extension("txt").is_file()).filter_map(|f| f.file_stem()?.to_str().map(String::from)).collect();
+    all.sort();
+    all
+}
+
+/// Takes back one recorded way of speaking. `bin` moves a file to the Recycle Bin.
+pub fn forget_way(root: &Path, id: &str, way: &str, bin: impl Fn(&Path) -> Result<(), String>) -> Result<(), String> {
+    let dir = root.join(safe_id(id)?).join("ways");
+    for ext in ["wav", "txt"] {
+        let f = dir.join(format!("{}.{ext}", safe_id(way)?));
+        if f.is_file() {
+            bin(&f)?;
+        }
+    }
+    Ok(())
 }
 
 /// Another voice from the same recording, to change without losing the first.
@@ -182,6 +202,13 @@ pub fn copy_voice(root: &Path, id: &str) -> Result<String, String> {
         for f in VOICE_FILES {
             if from.join(f).is_file() {
                 fs::copy(from.join(f), part.join(f)).map_err(|e| e.to_string())?;
+            }
+        }
+        for way in ways(&from) {
+            fs::create_dir_all(part.join("ways")).map_err(|e| e.to_string())?;
+            for ext in ["wav", "txt"] {
+                let f = format!("ways/{way}.{ext}");
+                fs::copy(from.join(&f), part.join(&f)).map_err(|e| e.to_string())?;
             }
         }
         v["id"] = new.clone().into();
@@ -320,8 +347,15 @@ mod tests {
         assert_eq!((all[0]["id"].as_str(), all[0]["name"].as_str(), all[0]["seconds"].as_i64()), (Some("my-me"), Some("Wider"), Some(12)));
         assert!(update_voice(d.path(), "my-me", " ", "").is_err());
         assert_eq!(all[0]["notes"], "calm");
+        fs::create_dir_all(v.join("ways")).unwrap();
+        for f in ["ways/calm.wav", "ways/calm.txt", "ways/news.wav", "ref-ur.wav"] {
+            fs::write(v.join(f), "x").unwrap();
+        }
         assert_eq!(copy_voice(d.path(), "my-me").unwrap(), "my-wider-copy");
         let all = voices(d.path());
+        assert_eq!((&all[1]["ways"], d.path().join("my-wider-copy/ref-ur.wav").is_file()), (&serde_json::json!(["calm"]), true));
+        forget_way(d.path(), "my-me", "calm", |f| fs::remove_file(f).map_err(|e| e.to_string())).unwrap();
+        assert!(voices(d.path())[0]["ways"].as_array().unwrap().is_empty() && forget_way(d.path(), "my-me", "../ref", |_| Ok(())).is_err());
         assert_eq!((all.len(), all[1]["name"].as_str(), all[1]["id"].as_str()), (2, Some("Wider copy"), Some("my-wider-copy")));
         assert!(copy_voice(d.path(), "my-gone").is_err());
     }

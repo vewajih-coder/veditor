@@ -406,6 +406,61 @@ fn recycle_voice(st: State<App>, id: String) -> Res<()> {
     library::recycle(&st.settings().voices()?, &id)
 }
 
+#[derive(Serialize)]
+struct Heard {
+    file: Option<String>,
+    job: Option<Job>,
+}
+
+/// Two lines in a voice and a way of speaking. Made once, then kept with the other samples until the voice or the way changes.
+#[tauri::command(async)]
+fn hear_way(st: State<App>, voice: String, way: Value, urdu: bool) -> Res<Heard> {
+    use std::hash::{Hash, Hasher};
+    if voice.is_empty() || voice.len() > 60 || !voice.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err("Choose a voice first.".into());
+    }
+    let s = st.settings();
+    let id = way["id"].as_str().map(library::safe_id).transpose()?.unwrap_or("plain");
+    let dir = s.voices()?.join(&voice);
+    let changed = |f: PathBuf| f.metadata().and_then(|m| m.modified()).ok();
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (["speed", "pitch", "gap", "lively"].map(|k| way[k].to_string()), urdu).hash(&mut h);
+    for f in ["ref.wav".to_string(), "ref-ur.wav".into(), format!("ways/{id}.wav"), format!("ways/{id}-ur.wav")] {
+        changed(dir.join(f)).hash(&mut h);
+    }
+    let out = s.own()?.join("voices").join("ways").join(format!("{voice}-{id}-{:016x}.wav", h.finish()));
+    if out.is_file() {
+        return Ok(Heard { file: Some(out.to_string_lossy().into_owned()), job: None });
+    }
+    let (way_text, out) = (way.to_string(), out.to_string_lossy().into_owned());
+    let mut args = vec!["voice-hear", &voice, &way_text, &out];
+    if urdu {
+        args.push("--urdu");
+    }
+    let spec = pipeline(&s, &format!("hear-{voice}-{id}"), &format!("Hear a voice, {}", way["label"].as_str().unwrap_or("as it is")), Lane::Gpu, None, &args)?;
+    Ok(Heard { file: None, job: Some(st.queue.add(spec)) })
+}
+
+/// Keeps a recording of him speaking in one way, for his cloned voice to copy.
+#[tauri::command(async)]
+fn record_way(st: State<App>, voice: String, way: String, label: String, part: Part) -> Res<Job> {
+    let (voice, way) = (library::safe_id(&voice)?, library::safe_id(&way)?);
+    if !Path::new(&part.file).is_file() {
+        return Err("Record yourself or choose a recording first.".into());
+    }
+    let s = st.settings();
+    let temp = s.own()?.join("temp");
+    std::fs::create_dir_all(&temp).map_err(|e| e.to_string())?;
+    let ask = temp.join(format!("way-{voice}-{way}.json"));
+    settings::write_atomic(&ask, &serde_json::json!({"voice": voice, "way": way, "file": part.file, "text": part.text, "language": part.language}).to_string())?;
+    Ok(st.queue.add(pipeline(&s, &format!("way-{voice}-{way}"), &format!("Keep a way of speaking, {label}"), Lane::Gpu, None, &["voice-way", &ask.to_string_lossy()])?))
+}
+
+#[tauri::command(async)]
+fn forget_way(st: State<App>, voice: String, way: String) -> Res<()> {
+    library::forget_way(&st.settings().voices()?, &voice, &way, |f| trash::delete(f).map_err(|e| e.to_string()))
+}
+
 /// What the microphone recorded, kept in the temp folder until the voice is made. The body is the sound itself.
 #[tauri::command(async)]
 fn keep_recording(st: State<App>, request: tauri::ipc::Request) -> Res<String> {
@@ -605,7 +660,7 @@ fn open_link(url: String) -> Res<()> {
 }
 
 fn junk(st: &App) -> Vec<storage::Item> {
-    storage::list(&st.settings(), &st.home, |p| st.queue.uses(p), st.queue.busy())
+    storage::list(&st.settings(), &st.home, st.settings().engine().as_deref(), |p| st.queue.uses(p), st.queue.busy())
 }
 
 #[tauri::command(async)]
@@ -714,7 +769,7 @@ fn set_up(st: State<App>, id: String, how: String) -> Res<Option<Job>> {
             }
             return Ok(Some(st.queue.add(pipeline(&s, "fetch-model", &format!("Install {}", e.name), Lane::Light, None, &["fetch-model", &id])?)));
         }
-        "whisperx" | "kokoro-cpu" | "whisper-small" | "omnivoice" | "sound-effects" => return install_engine(st, id, how == "agreed").map(Some),
+        "whisperx" | "kokoro-cpu" | "whisper-small" | "omnivoice" | "sound-effects" | "clap" | "ast" => return install_engine(st, id, how == "agreed").map(Some),
         _ => {}
     }
     twice(&format!("tool-{id}"))?;
@@ -980,7 +1035,7 @@ fn main() {
             save_transcript,
             recycle_transcript,
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, sound_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, hear_way, record_way, forget_way, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, sound_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

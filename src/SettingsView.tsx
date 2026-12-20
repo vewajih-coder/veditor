@@ -4,7 +4,7 @@ import {defaultSubtitles} from '../engine/src/look';
 import {call, dressedLook, lookAbout, lookName, splitLook, voiceOf, type Check, type Settings} from './api';
 import {useApp} from './App';
 import {CleanupPanel} from './Cleanup';
-import {Engines} from './Engines';
+import {Engines, ModelSizes} from './Engines';
 import {SFX} from './Sounds';
 import {FolderRows} from './Folders';
 import {LookCards} from './Looks';
@@ -94,7 +94,7 @@ export const SettingsView: React.FC = () => {
             </>
           )}
           {part === 'Folders' && <FolderRows />}
-          {part === 'Storage' && <div className="storage"><CleanupPanel /></div>}
+          {part === 'Storage' && <div className="storage"><ModelSizes /><CleanupPanel /></div>}
           {part === 'Tools' && (
             <Panel title="Tools" about="Found automatically. Change one only if it moved.">
               {path('Engine folder', 'engineDir', found.engine)}

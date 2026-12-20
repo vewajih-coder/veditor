@@ -60,6 +60,8 @@ pub struct Settings {
     /// How subtitles look in new videos. Empty: as the style has them.
     pub default_subtitles: Option<serde_json::Value>,
     pub default_voice: String,
+    /// Ways of speaking he saved under a name. The ready-made ones are in shared/ways.json.
+    pub ways: Vec<serde_json::Value>,
     /// Sound effects in new videos: "track", "baked" or "off".
     pub default_sfx: String,
     pub use_gpu: bool,
@@ -95,6 +97,7 @@ impl Default for Settings {
             default_palette: String::new(),
             default_subtitles: None,
             default_voice: String::new(),
+            ways: vec![],
             default_sfx: "track".into(),
             use_gpu: true,
             offline: None,

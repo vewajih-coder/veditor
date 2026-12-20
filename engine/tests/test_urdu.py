@@ -6,7 +6,7 @@ from unittest import mock
 import numpy as np
 import soundfile as sf
 
-from studio import tts, transcribe, urdu, voices
+from studio import story, tts, transcribe, urdu, voices
 
 
 class Numbers(unittest.TestCase):
@@ -19,6 +19,25 @@ class Numbers(unittest.TestCase):
         for text, said in (("مارچ 2024 میں", "مارچ دو ہزار چوبیس میں"), ("350 ڈبے", "تین سو پچاس ڈبے"), ("۱۲ دن", "بارہ دن"), ("1947", "انیس سو سینتالیس"), ("1,250,000", "بارہ لاکھ پچاس ہزار"),
                            ("25%", "پچیس فیصد"), ("$40", "چالیس ڈالر"), ("3.5", "تین اعشاریہ پانچ"), ("007", "صفر صفر سات"), ("کوئی نمبر نہیں", "کوئی نمبر نہیں")):
             self.assertEqual(urdu.spoken(text), said)
+
+    def test_english_words_go_to_the_voice_in_english_letters(self):
+        for text, said in (("اس نے میری ویڈیو دیکھی۔", "اس نے میری video دیکھی۔"), ("میں نے Premiere میں کام کیا اور یو ٹیوب پر ویڈیوز لگائیں", "میں نے Premiere میں کام کیا اور YouTube پر videos لگائیں"),
+                           ("MP4 فائل اور 4K", "MP4 فائل اور 4K"), ("2 ویڈیو", "دو video"), ("لائکن", "لائکن")):
+            self.assertEqual(urdu.spoken(text), said)
+
+    def test_hindi_letters_are_never_spoken_or_used(self):
+        urdu.in_urdu(["اس نے میری video دیکھی", "plain English"])
+        with self.assertRaises(SystemExit) as stopped:
+            urdu.in_urdu(["ٹھیک ہے", "उसने मेरी video देखी"])
+        self.assertIn("1 line is in Hindi letters", str(stopped.exception))
+        good, bad = {"sections": ["اردو"]}, {"sections": ["हिन्दी"]}
+        with mock.patch.object(story.llm, "ask_json", side_effect=[bad, good]) as asked:
+            self.assertEqual(story.ask_in({"language": "Urdu"}, "s", "u"), good)
+            self.assertIn("Urdu alphabet", asked.call_args.args[1])
+        with mock.patch.object(story.llm, "ask_json", return_value=bad), self.assertRaises(SystemExit):
+            story.ask_in({"language": "Urdu"}, "s", "u")
+        with mock.patch.object(story.llm, "ask_json", return_value=bad):
+            self.assertEqual(story.ask_in({}, "s", "u"), bad)
 
 
 def tone(seconds, rate=voices.RATE):

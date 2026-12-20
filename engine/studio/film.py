@@ -25,7 +25,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import llm, looks, render, sounds, stills, story, words
+from . import llm, looks, render, sounds, stills, story, urdu, ways, words
 from .head import ffmpeg, read, write
 from .progress import notice, result, step
 
@@ -90,6 +90,7 @@ def make(project: Path, cut: str, ask: dict) -> None:
             film["sound"] = recording(project, media)
     elif p.get("voice") and "t5" in p["tracks"]:
         film["voice"] = {"speed": 1.0, "pitch": 0, "gap": GAP, **(film["voice"] or {}), "name": p["voice"]}
+        with_way(film["voice"], p)
         speak(project, cut, film, [])
     else:
         film["voice"] = None
@@ -182,13 +183,28 @@ def recording(project: Path, media: Path) -> str:
 
 # ---- the voice
 
-def key(voice: str, text: str) -> str:
-    return hashlib.sha256(f"{voice}\n{text}".encode()).hexdigest()[:12]
+def key(voice: str, text: str, way: dict | None = None) -> str:
+    how = ways.recorded(voice, text, way)
+    return hashlib.sha256((f"{voice}\n{text}" + (f"\n{how}" if how else "")).encode()).hexdigest()[:12]
 
 
-def takes_of(project: Path, voice: str, text: str) -> list[str]:
-    found = [f.stem for f in (project / "audio" / "takes").glob(f"{key(voice, text)}-*.wav") if f.with_suffix(".json").is_file()]
+def way_of(film: dict, line: dict) -> dict | None:
+    """The way of speaking of one line: its own, else the one of the video."""
+    return ways.clean((line.get("say") or {}).get("way")) or ways.clean(film["voice"].get("way"))
+
+
+def takes_of(project: Path, voice: str, text: str, way: dict | None = None) -> list[str]:
+    found = [f.stem for f in (project / "audio" / "takes").glob(f"{key(voice, text, way)}-*.wav") if f.with_suffix(".json").is_file()]
     return sorted(found, key=lambda n: int(n.rsplit("-", 1)[1]))
+
+
+def with_way(v: dict, p: dict) -> None:
+    """The way of speaking from the Brief. Choosing another one brings its pause along; his own pause stays otherwise."""
+    way = ways.clean(p.get("way"))
+    if way != v.get("way"):
+        v["gap"] = way["gap"] if way else GAP
+        v.pop("way", None)
+        v |= {"way": way} if way else {}
 
 
 def unpaid(film: dict) -> bool:
@@ -196,8 +212,8 @@ def unpaid(film: dict) -> bool:
     return bool(film.get("voice")) and any(stills.URDU.search(x["text"]) for x in film.get("lines") or [])
 
 
-def record(project: Path, voice: str, texts: list[str], span: tuple[float, float]) -> None:
-    """One new take of each text, with the time of every word in it."""
+def record(project: Path, voice: str, asked: list[tuple[str, dict | None]], span: tuple[float, float]) -> None:
+    """One new take of each text in its way of speaking, with the time of every word in it."""
     import numpy as np
     import soundfile as sf
     from math import gcd
@@ -205,20 +221,22 @@ def record(project: Path, voice: str, texts: list[str], span: tuple[float, float
 
     from . import models, voices
 
+    urdu.in_urdu([text for text, _ in asked])
     folder = project / "audio" / "takes"
     folder.mkdir(parents=True, exist_ok=True)
     a, b = span
     engine = voices.engine_for(voice)
     made: list[tuple[str, str, float]] = []
     heard, at, segments = [], 0.0, []
-    texts = sorted(texts, key=lambda t: bool(stills.URDU.search(t)))  # each language has an engine of its own, so one after the other
-    for i, text in enumerate(texts):
+    asked = sorted(asked, key=lambda t: bool(stills.URDU.search(t[0])))  # each language has an engine of its own, so one after the other
+    texts = [t for t, _ in asked]
+    for i, (text, way) in enumerate(asked):
         step(a + (b - a) * (0.15 + 0.7 * i / len(texts)), f"Recording line {i + 1} of {len(texts)}")
-        x = tight(np.asarray(engine.say(text), dtype=np.float32), engine.sr)
+        x = tight(np.asarray(engine.say(text, way) if way else engine.say(text), dtype=np.float32), engine.sr)
         if len(x) < engine.sr * 0.1:
             raise SystemExit(f"The voice said nothing for: {text[:80]}")
-        have = takes_of(project, voice, text)
-        name = f"{key(voice, text)}-{int(have[-1].rsplit('-', 1)[1]) + 1 if have else 1}"
+        have = takes_of(project, voice, text, way)
+        name = f"{key(voice, text, way)}-{int(have[-1].rsplit('-', 1)[1]) + 1 if have else 1}"
         sf.write(folder / f"{name}.wav", x, engine.sr)
         long, g = len(x) / engine.sr, gcd(16000, engine.sr)
         made.append((name, text, long))
@@ -253,11 +271,11 @@ def tight(x, sr: int):
 def speak(project: Path, cut: str, film: dict, again: list[str], span=(0.02, 0.9)) -> None:
     """Records what is missing and what he wants again, then joins the chosen takes and moves everything to the new times."""
     v = film["voice"]
-    want = list(dict.fromkeys(x["text"] for x in film["lines"] if x["id"] in again or not takes_of(project, v["name"], x["text"])))
+    want = {key(v["name"], x["text"], way): (x["text"], way) for x in film["lines"] for way in [way_of(film, x)] if x["id"] in again or not takes_of(project, v["name"], x["text"], way)}
     if want:
-        record(project, v["name"], want, span)
+        record(project, v["name"], list(want.values()), span)
     for x in film["lines"]:
-        have = takes_of(project, v["name"], x["text"])
+        have = takes_of(project, v["name"], x["text"], way_of(film, x))
         if x["id"] in again or x.get("take") not in have:
             x["take"] = have[-1]
             x.pop("trim", None)
@@ -276,6 +294,8 @@ def said_as(ask, text: str) -> dict | None:
     for k, (least, most, usual) in SAY.items():
         if isinstance(ask.get(k), (int, float)) and (n := round(min(most, max(least, float(ask[k]))), 2)) != usual:
             out[k] = n
+    if way := ways.clean(ask.get("way")):
+        out["way"] = way
     strong = sorted({i for i in ask.get("strong") or [] if isinstance(i, int) and 0 <= i < len(text.split())})
     return out | ({"strong": strong} if strong else {}) or None
 
@@ -315,7 +335,9 @@ def join(project: Path, cut: str, film: dict) -> list[dict]:
     v, folder = film["voice"], project / "audio" / "takes"
     speed = min(1.5, max(0.6, float(v["speed"])))
     # When a line has a speed or a pitch of its own, every line is changed once by itself. Else the whole voice is, in one go.
-    each = any((x.get("say") or {}).get(k) for x in film["lines"] for k in ("speed", "pitch"))
+    # A way of speaking has a speed and a pitch too, except where the engine already spoke at that speed.
+    hows = [way_of(film, x) for x in film["lines"]]
+    each = any(hows) or any((x.get("say") or {}).get(k) for x in film["lines"] for k in ("speed", "pitch"))
     stretch = 1.0 if each else speed
     parts, lines, said, at, sr, rest = [], [], [], 0.0, 0, 0.0
     for i, x in enumerate(film["lines"]):
@@ -332,7 +354,7 @@ def join(project: Path, cut: str, film: dict) -> list[dict]:
         piece[:edge] *= ramp
         piece[len(piece) - edge:] *= ramp[::-1]
         if i:
-            rest += v["gap"] + (NEW_PART if x.get("new") else 0)
+            rest += ((say.get("way") or {}).get("gap", v["gap"])) + (NEW_PART if x.get("new") else 0)
         if rest:
             parts.append(np.zeros(int(rest * stretch * sr), np.float32))  # stretched with the rest below
             at += len(parts[-1]) / sr
@@ -341,7 +363,9 @@ def join(project: Path, cut: str, film: dict) -> list[dict]:
         if say.get("strong"):
             piece = stress(piece, sr, [{"start": w["start"] - a, "end": w["end"] - a} for w in meta["words"]], say["strong"])
         if each:
-            piece = bent(piece, sr, min(2.0, max(0.5, speed * say.get("speed", 1))), float(v["pitch"]) + say.get("pitch", 0))
+            how = hows[i] or {"speed": 1, "pitch": 0}
+            tempo = speed * say.get("speed", 1) * (1 if ways.paced(v.get("name") or "", x["text"]) else how["speed"])
+            piece = bent(piece, sr, min(2.0, max(0.5, tempo)), min(12.0, max(-12.0, float(v["pitch"]) + say.get("pitch", 0) + how["pitch"])))
         longer = len(piece) / sr / whole_of
         for w in meta["words"]:
             if (w["start"] + w["end"]) / 2 >= a and (w["start"] + w["end"]) / 2 <= b:
@@ -349,7 +373,7 @@ def join(project: Path, cut: str, film: dict) -> list[dict]:
         lines.append({**x, "start": at, "end": at + len(piece) / sr, "seconds": meta["seconds"]})
         parts.append(piece)
         at += len(piece) / sr
-    what = json.dumps([[x["take"], x.get("trim"), x.get("new"), *([x["say"]] if x.get("say") else [])] for x in film["lines"]] + [speed, v["pitch"], v["gap"]])
+    what = json.dumps([[x["take"], x.get("trim"), x.get("new"), *([x["say"]] if x.get("say") else [])] for x in film["lines"]] + [speed, v["pitch"], v["gap"], *([v["way"]] if v.get("way") else [])])
     out = project / "audio" / f"voice{'-vertical' if cut == 'vertical' else ''}-{hashlib.sha256(what.encode()).hexdigest()[:10]}.flac"
     if not out.is_file():
         step(0.92, "Joining the voice")
@@ -417,9 +441,10 @@ def voice(project: Path, cut: str, ask: dict) -> None:
         if isinstance(ask.get(k), (int, float)):
             v[k] = min(most, max(least, ask[k]))
     v["name"] = p["voice"]
+    with_way(v, p)
     for x in film["lines"]:
         mine = (ask.get("lines") or {}).get(x["id"]) or {}
-        if mine.get("take") and mine["take"] in takes_of(project, v["name"], x["text"]) and mine["take"] != x.get("take"):
+        if mine.get("take") and mine["take"] in takes_of(project, v["name"], x["text"], way_of(film, x)) and mine["take"] != x.get("take"):
             x["take"] = mine["take"]
             x.pop("trim", None)
         if "trim" in mine:
@@ -481,7 +506,7 @@ def revise(project: Path, cut: str, ask: dict) -> None:
                         + "\n".join(f"Note at {n['at']:.2f} (frame note-{notes.index(n) + 1}.jpg{', the ring marks the spot' if n.get('spot') else ''}): {n['text']}" for n in mine))
         lines = [{"section": "", "facts": [], **x} for x in film["lines"]]
         step(0.15, f"{llm.name()} is changing {len(by)} scene{'s' if len(by) > 1 else ''}")
-        res = llm.ask_json(CHANGE.format(types=story.listing(types), look=story.look_words(p), rules=looks.motion_rules()), story.script_text(lines) + "\n\nCHANGE THESE:\n\n" + "\n\n".join(told),
+        res = story.ask_in(p, CHANGE.format(types=story.listing(types), look=story.look_words(p), rules=looks.motion_rules()), story.script_text(lines) + "\n\nCHANGE THESE:\n\n" + "\n\n".join(told),
                            folder=Path(tmp), on=story.working(0.15, 0.95), effort="high")
     done = apply(film, by, story.listed(res.get("scenes"), "id"), {t["id"] for t in types}, lines)
     if not done and any(n.get("said") for n in notes):

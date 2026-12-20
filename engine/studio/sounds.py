@@ -310,9 +310,9 @@ def make_effect(project: Path, words: str, seconds: float | None = None, seed: i
     for n in range(seed, seed + 4):
         name = hashlib.sha256(f"{words} {seconds} {n}".encode()).hexdigest()[:10]
         out = folder / f"{re.sub(r'[^a-z0-9]+', '-', words.lower()).strip('-')[:40] or 'sound'}-{name}.wav"
-        got = worker.ask(words=words, seconds=seconds, seed=n, loud=LEVEL, out=str(out))
+        got = worker.ask(words=words, seconds=seconds, seed=n, loud=LEVEL, out=str(out), listen=True)
         if not got["flags"]:
-            return {"file": f"audio/sounds/{out.name}", "name": words[:60], "seconds": got["seconds"], "peak": round(got["peak"], 3), "volume": STRENGTH["normal"], "duck": DUCK, "words": words, "sound": got["id"], "seed": n}
+            return {"file": f"audio/sounds/{out.name}", "name": words[:60], "seconds": got["seconds"], "peak": round(got["peak"], 3), "volume": STRENGTH["normal"], "duck": DUCK, "words": words, "sound": got["id"], "seed": n, **({"heard": got["heard"]} if got.get("heard") else {})}
         out.unlink(missing_ok=True)
     raise SystemExit(f"No clean sound could be made for: {words}. Say it in other words.")
 

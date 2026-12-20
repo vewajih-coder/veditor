@@ -7,13 +7,14 @@ import {mapSrc} from '../engine/src/story/slots';
 import {beatsOn, heard} from '../engine/src/story/sound';
 import type {NameTitle, StoryProject} from '../engine/src/story/types';
 import {isUrdu} from '../engine/src/story/words';
-import {ago, call, dressedLook, fileUrl, splitLook, voiceOf, withFontFile, withFontFiles, type Project} from './api';
+import {ago, call, dressedLook, fileUrl, splitLook, voiceOf, withFontFile, withFontFiles, type Project, type Way} from './api';
 import {useApp} from './App';
 import {useAi} from './Providers';
 import {StepAi, StoryTask, type StageProps} from './Research';
 import {clock, cutsOf, fileOf, type CutName, type Film, type FilmLine, type FilmScene, type Say, type Word} from './story';
 import {SoundsTab} from './Sounds';
 import {TextLine} from './Transcribe';
+import {sameWay, WayPick} from './Ways';
 import {Button, Confirm, Dialog, Field, Icon, Note, Segments, type IconName} from './ui';
 
 const FilmPlayer = lazy(() => import('../engine/src/FilmPlayer'));
@@ -133,7 +134,8 @@ const VoiceTab: React.FC<{film: Film; p: Project; locked: boolean; here: (f: str
   return (
     <>
       {p.voice && p.voice !== v.name && <Note icon="warn">The Brief now says {chosen?.label ?? 'another voice'}. <button type="button" className="link" disabled={locked} onClick={() => run({})}>Record it again with {chosen?.label ?? 'that voice'}</button></Note>}
-      <p className="soft">Read by {now?.label ?? v.name}. Every change moves the graphics along with the words. <button type="button" className="link" onClick={brief}>Choose another voice, or clone yours</button></p>
+      {p.voice === v.name && !sameWay(p.way, v.way) && <Note icon="warn">The Brief now asks for another way of speaking: {p.way?.label ?? 'as it is'}. <button type="button" className="link" disabled={locked} onClick={() => run({})}>Record it that way</button></Note>}
+      <p className="soft">Read by {now?.label ?? v.name}{v.way && `, ${v.way.label}`}. Every change moves the graphics along with the words. <button type="button" className="link" onClick={brief}>Choose another voice, or clone yours</button></p>
       <Slider label="Speed" shown={`${draft.speed.toFixed(2)}x`} help="How fast the voice talks. 1.00 is how it was recorded." value={draft.speed} min={0.7} max={1.4} step={0.05} disabled={locked} set={(speed) => setDraft({...draft, speed})} />
       <Slider label="Pitch" shown={draft.pitch ? `${draft.pitch > 0 ? '+' : ''}${draft.pitch}` : 'As it is'} help="Higher or lower, in half tones, without changing the speed." value={draft.pitch} min={-5} max={5} step={0.5} disabled={locked} set={(pitch) => setDraft({...draft, pitch})} />
       <Slider label="Pause between lines" shown={`${draft.gap.toFixed(2)} s`} help="A new section gets a little more." value={draft.gap} min={0.05} max={1.2} step={0.05} disabled={locked} set={(gap) => setDraft({...draft, gap})} />
@@ -147,7 +149,7 @@ const VoiceTab: React.FC<{film: Film; p: Project; locked: boolean; here: (f: str
           </li>
         ))}
       </ul>
-      {editing && <TakeDialog l={editing} speed={v.speed} own={!!now?.own} here={here} close={() => setEditing(undefined)} run={(ask) => (setEditing(undefined), run(ask))} />}
+      {editing && <TakeDialog l={editing} speed={v.speed} voice={v.name} own={!!now?.own} here={here} close={() => setEditing(undefined)} run={(ask) => (setEditing(undefined), run(ask))} />}
     </>
   );
 };
@@ -155,18 +157,18 @@ const VoiceTab: React.FC<{film: Film; p: Project; locked: boolean; here: (f: str
 /** What is special about a line, in a few words. */
 const said = (l: FilmLine) => {
   const s = l.say ?? {};
-  return [l.trim && 'trimmed', s.speed && `${s.speed.toFixed(2)}x`, s.pitch && `pitch ${s.pitch > 0 ? '+' : ''}${s.pitch}`, (s.before || s.after) && 'longer pause', s.strong?.length && 'stressed'].filter(Boolean).join(', ');
+  return [s.way?.label, l.trim && 'trimmed', s.speed && `${s.speed.toFixed(2)}x`, s.pitch && `pitch ${s.pitch > 0 ? '+' : ''}${s.pitch}`, (s.before || s.after) && 'longer pause', s.strong?.length && 'stressed'].filter(Boolean).join(', ');
 };
 const USUAL = {speed: 1, pitch: 0, before: 0, after: 0, strong: [] as number[]};
 
 /** One line of the voice: how it is said, its takes, and where it starts and ends. */
-const TakeDialog: React.FC<{l: FilmLine; speed: number; own: boolean; here: (f: string) => string; close: () => void; run: (ask: Ask) => void}> = ({l, speed, own, here, close, run}) => {
+const TakeDialog: React.FC<{l: FilmLine; speed: number; voice: string; own: boolean; here: (f: string) => string; close: () => void; run: (ask: Ask) => void}> = ({l, speed, voice, own, here, close, run}) => {
   const last = Number(l.take?.split('-')[1] ?? 1), stem = l.take?.split('-')[0] ?? '';
   const [take, setTake] = useState(last);
   const [count, setCount] = useState(last);
   const long = l.seconds ?? 1;
   const [trim, setTrim] = useState<[number, number]>(l.trim ?? [0, long]);
-  const [how, setHow] = useState({...USUAL, ...l.say});
+  const [how, setHow] = useState<typeof USUAL & {way?: Way}>({...USUAL, ...l.say});
   const sound = useRef<HTMLAudioElement>(null);
   const url = (n: number) => here(`audio/takes/${stem}-${n}.wav`);
   // Later takes than the chosen one: there is no list, so the next file is asked for until one is missing.
@@ -195,6 +197,7 @@ const TakeDialog: React.FC<{l: FilmLine; speed: number; own: boolean; here: (f: 
   return (
     <Dialog title="How this line is said" close={close}>
       <div className="field"><span className="field-label">Click the words to stress</span><div className="stress" dir="auto">{words.map((w, i) => <button key={i} type="button" aria-pressed={how.strong.includes(i)} onClick={() => flip(i)}>{w}</button>)}</div></div>
+      <details className="line-way"><summary>Way of speaking: {how.way?.label ?? 'like the rest of the video'}</summary><WayPick line voice={voice} value={how.way} set={(way) => setHow({...how, way})} urdu={/[\u0600-\u06FF]/.test(l.text)} /></details>
       <div className="two">
         <Slider label="Speed" shown={`${how.speed.toFixed(2)}x`} help="On top of the speed of the whole voice." value={how.speed} min={0.6} max={1.5} step={0.05} disabled={false} set={(speed) => setHow({...how, speed})} />
         <Slider label="Pitch" shown={how.pitch ? `${how.pitch > 0 ? '+' : ''}${how.pitch}` : 'As it is'} help="You hear it after you press Use this." value={how.pitch} min={-6} max={6} step={0.5} disabled={false} set={(pitch) => setHow({...how, pitch})} />

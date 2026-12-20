@@ -620,3 +620,14 @@ mark { background: rgb(255 122 0 / 0.25); color: inherit; border-radius: 4px; pa
 .sound-files { overflow-x: hidden; }
 .sound-files li { margin: 0; }
 .toolbar #sound-words { flex: 1; min-width: 0; }
+
+/* ways of speaking */
+.voice-list.ways li { min-height: 50px; }
+.voice-list .icon-btn.has { color: var(--accent); }
+span.voice-pick:hover { background: none; }
+.icon-btn[aria-busy='true'] .icon { animation: turning 1.1s linear infinite; }
+@keyframes turning { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .icon-btn[aria-busy='true'] .icon { animation: none; } }
+.ways-end { margin-top: 8px; gap: 12px; }
+.line-way summary { cursor: pointer; padding: 8px 0; font-weight: 500; }
+.line-way .voice-list { max-height: 300px; overflow: auto; }

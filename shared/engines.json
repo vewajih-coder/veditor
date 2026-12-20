@@ -66,6 +66,20 @@
       "when": "For sound effects that fit the scene. Without it, VEditor has five simple sounds of its own.",
       "licence": "MIT, both tools. The sounds they make are free for any use, paid videos too",
       "sources": [{"label": "earshot on GitHub", "url": "https://github.com/Leonxlnx/earshot"}, {"label": "sfxwright on GitHub", "url": "https://github.com/m4bwav/sfxwright"}]
+    },
+    {
+      "id": "clap", "name": "CLAP (sound listener)", "optional": true, "untested": true, "sizeGb": 0.78, "need": {"vram": 0, "ram": 8, "disk": 2}, "cpu": "slow",
+      "does": "Listens to a sound and says how well it fits its description, such as a soft paper swish.",
+      "when": "Makes sound effects fit better. With it, three takes of each effect are made and the one that fits best is kept. It works together with Sound effects. Without it, every effect is still checked for clicks, clipping and silence.",
+      "licence": "Apache 2.0, by LAION",
+      "sources": [{"label": "laion/larger_clap_general on Hugging Face", "url": "https://huggingface.co/laion/larger_clap_general"}]
+    },
+    {
+      "id": "ast", "name": "AST (sound tagger)", "optional": true, "untested": true, "sizeGb": 0.35, "need": {"vram": 0, "ram": 8, "disk": 1}, "cpu": "slow",
+      "does": "Names what a sound is heard as, out of 527 kinds, such as a whoosh, a click or a gunshot.",
+      "when": "Catches an effect that sounds like the wrong thing, so it is made again. It works together with Sound effects. Without it, every effect is still checked for clicks, clipping and silence.",
+      "licence": "BSD 3-Clause, by MIT",
+      "sources": [{"label": "MIT/ast-finetuned-audioset-10-10-0.4593 on Hugging Face", "url": "https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593"}]
     }
   ]
 }

@@ -126,7 +126,7 @@ export const App: React.FC = () => {
 
   // Setting what was found draws every screen again, with the new library behind it.
   const reloadLibrary = useCallback(async () => void (await attempt(async () => setFound(await loadLibrary()))), [attempt]);
-  const added = jobs.filter((j) => /^(clone-|say-|voice-|engine-|fetch-model)/.test(j.kind) && j.finished).length;
+  const added = jobs.filter((j) => /^(clone-|say-|voice-|way-|engine-|fetch-model)/.test(j.kind) && j.finished).length;
   useEffect(() => void (added && reloadLibrary()), [added, reloadLibrary]);
   const folder = found?.settings.projectsDir;
   useEffect(() => void (folder && reloadLibrary()), [folder, reloadLibrary]);

@@ -24,6 +24,8 @@ def transcribe(media: str, model: str = "large-v3", language: str | None = None,
         try:
             wm = WhisperModel(model, device=device, compute_type=compute)
             segments, info = wm.transcribe(media, word_timestamps=True, language=language, vad_filter=False, hotwords=names or None)
+            if info.language == "hi":  # spoken Urdu sounds like Hindi to it, and would come out in Hindi letters
+                segments, info = wm.transcribe(media, word_timestamps=True, language="ur", vad_filter=False, hotwords=names or None)
             words = []
             for seg in segments:  # decoding happens here, so a missing CUDA library fails here too
                 for w in seg.words or []:

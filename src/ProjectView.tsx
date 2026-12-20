@@ -17,6 +17,7 @@ import {Storyboard} from './Storyboard';
 import {SubtitleEditor, UrduFont} from './Subtitles';
 import {Button, Field, Icon, Panel, Pills, Row, Segments, Switch} from './ui';
 import {VoiceList} from './Voice';
+import {WayPick} from './Ways';
 
 const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next: () => void}> = ({p, set, next}) => {
   const {both, name} = useAi(p);
@@ -55,6 +56,7 @@ const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next
           <h2>Voice</h2>
           <p className="soft">{p.voice ? 'Reads the script of this video.' : 'Choose who reads the script. Press play to hear each one. You can leave it empty when you only want the animations.'}</p>
           <VoiceList urdu={p.language === 'Urdu'} value={p.voice} set={(voice) => set({voice})} />
+          {p.voice && <><h3 className="voice-head">Way of speaking</h3><WayPick voice={p.voice} value={p.way} set={(way) => set({way: way ?? null})} urdu={p.language === 'Urdu'} /></>}
         </section>
       )}
       <section className="brief-part">

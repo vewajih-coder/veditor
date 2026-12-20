@@ -1,5 +1,5 @@
 """Kokoro on the processor. Runs inside its own Python environment (see optional.py), never in the main one.
-One JSON request per line on stdin: {"text", "voice", "out"}. One JSON answer per line on stdout."""
+One JSON request per line on stdin: {"text", "voice", "speed", "out"}. One JSON answer per line on stdout."""
 import json
 import os
 import sys
@@ -20,7 +20,7 @@ def main():
             lang = r["voice"][0]  # a = American, b = British
             if lang not in pipes:
                 pipes[lang] = KPipeline(lang_code=lang, repo_id="hexgrad/Kokoro-82M", device="cpu")
-            parts = [np.asarray(audio, dtype=np.float32) for _, _, audio in pipes[lang](r["text"], voice=r["voice"])]
+            parts = [np.asarray(audio, dtype=np.float32) for _, _, audio in pipes[lang](r["text"], voice=r["voice"], speed=float(r.get("speed") or 1))]
             sf.write(r["out"], np.concatenate(parts) if parts else np.zeros(1, np.float32), 24000, subtype="FLOAT")
             answer = {"ok": True}
         except Exception as e:
