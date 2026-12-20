@@ -135,6 +135,8 @@ The [guide](docs/guide/README.md) explains the rest: [updating and removing](doc
 | **Clean-up** | Test files, caches and leftovers go to the Recycle Bin, never finished videos or footage |  |
 <!-- /auto:features -->
 
+**[See every style and animation](docs/ANIMATIONS.md)**, with pictures, and which ones a storyboard can use today.
+
 ## A look around
 
 <table>

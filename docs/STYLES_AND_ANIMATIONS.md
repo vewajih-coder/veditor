@@ -1,6 +1,10 @@
 # Styles and animations: the proposed split
 
-Status: **proposal, waiting for a yes.** Nothing has been reworked yet. Asked for on 2026-12-20.
+**Looking for everything that is in the app? It is all in [Every style and animation](ANIMATIONS.md), with pictures.**
+
+This page is only a proposal, and the table below is an example with three animations, not the full list.
+
+Status: **proposal, waiting for a yes.** Three styles have been drawn as a sample. Asked for on 2026-12-20.
 
 Until now one list mixed two things. They become two:
 
