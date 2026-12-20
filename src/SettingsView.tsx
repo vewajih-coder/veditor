@@ -144,8 +144,8 @@ export const SettingsView: React.FC = () => {
             </Panel>
           )}
           {part === 'Updates' && (
-            <Panel title="Updates" about="This app is built on this laptop, for this laptop.">
-              <Row label={`Version ${found.version}`} help="Each finished phase replaces the app with a newer one. It never updates from the internet." />
+            <Panel title="Updates" about="VEditor never updates by itself.">
+              <Row label={`Version ${found.version}`} help="Download the newer setup file and run it. Your projects, voices, models and settings stay as they are." />
             </Panel>
           )}
         </div>

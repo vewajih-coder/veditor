@@ -2,6 +2,7 @@
 // node render.mjs '{"composition","props","public","out","scale","concurrency","videoBitrate","span":[a,b],"thumb"}'
 // node render.mjs '{"videos","public","span"}'   videos: a json file, [{"composition","props","out","range":[a,b],"alpha":"prores"|"webm"|null,"videoBitrate"}]
 // node render.mjs '{"stills","public","span"}'   stills: a json file, [{"composition","props":{},"frame","out","scale"}]
+import './this-pc.mjs';
 import {createHash} from 'node:crypto';
 import {copyFileSync, existsSync, linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync} from 'node:fs';
 import {tmpdir} from 'node:os';

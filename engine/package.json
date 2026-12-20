@@ -1,9 +1,10 @@
 {
   "name": "veditor-engine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Graphics and pipeline behind VEditor",
   "scripts": {
+    "postinstall": "node make-local.mjs",
     "studio": "remotion studio",
     "typecheck": "tsc --noEmit"
   },

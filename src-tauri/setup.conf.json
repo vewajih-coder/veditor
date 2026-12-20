@@ -1,0 +1,11 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "VEditor",
+    "copyright": "VEditor",
+    "shortDescription": "Explainer videos from a topic, a script or your own footage",
+    "resources": {"target/stage/engine/": "engine/", "target/stage/shared/": "shared/"},
+    "windows": {"nsis": {"installMode": "currentUser", "installerIcon": "icons/icon.ico", "installerHooks": "setup.nsh", "startMenuFolder": ""}}
+  }
+}

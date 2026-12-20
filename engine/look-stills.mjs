@@ -1,5 +1,6 @@
 // One real still per style, and per set of colours and fonts, for the app's cards. Run again after changing one:
 //   node engine/look-stills.mjs [name …]
+import './this-pc.mjs';
 import {mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';

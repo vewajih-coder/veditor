@@ -1,4 +1,5 @@
 // Draws every animation in the sample styles, for looking at: node engine/sheet.mjs <folder> [--styles=vox,ps2] [--only=map,bars] [--tall] [--frame=100] [--moving]
+import './this-pc.mjs';
 import {mkdirSync, mkdtempSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import path from 'node:path';

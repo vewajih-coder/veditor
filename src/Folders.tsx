@@ -74,13 +74,13 @@ export const FolderRows: React.FC = () => {
         {row('Exports folder', 'outputDir', 'Inside each project, in its renders folder', 'Where finished videos go. Each project gets a folder of its own there.')}
       </Panel>
       <Panel title="Where to choose from" about="VEditor only reads these.">
-        {row('Fonts folder', 'fontsDir', found.fonts, 'Opens first when you choose fonts for a look. Used from phase 3.')}
-        {row('Inspiration and media', 'mediaDir', 'Not chosen', 'Opens first when you add pictures, videos and examples. Used from phase 3.')}
+        {row('Fonts folder', 'fontsDir', found.fonts, 'Opens first when you choose fonts for a look.')}
+        {row('Inspiration and media', 'mediaDir', 'Not chosen', 'Opens first when you add pictures, videos and examples.')}
         {row('Music folder', 'musicDir', 'Not chosen', 'Its files are listed when you choose music for a video.')}
         {row('Sound effects folder', 'soundsDir', 'Not chosen', 'Suggested sounds are taken from here when the name says what they are, such as whoosh, click or hit. VEditor has its own for the rest.')}
       </Panel>
       <Panel title="Voices and models">
-        {row('Voices folder', 'voicesDir', found.voices ?? '', 'Your cloned voices. Used from phase 3.')}
+        {row('Voices folder', 'voicesDir', found.voices ?? '', 'Your cloned voices.')}
         {row('Models folder', 'modelsDir', found.models, 'The speech and voice models. A new folder starts empty, so they download again.')}
       </Panel>
       {next && (
