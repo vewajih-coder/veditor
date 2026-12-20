@@ -75,7 +75,7 @@ export const useTimes = (parts: {at?: number}[], dur: number, first = 8) => {
   const {fps} = useVideoConfig();
   const step = Math.min(14, (dur * 0.45) / Math.max(1, parts.length));
   let last = -1;
-  return parts.map((p, i) => (last = Math.max(last + 3, p.at !== undefined ? Math.round(p.at * fps) : Math.round(first + i * step))));
+  return parts.map((p, i) => (last = Math.max(last + 3, typeof p.at === 'number' ? Math.round(p.at * fps) : Math.round(first + i * step))));
 };
 
 /** How the words that matter are marked, besides their colour. */

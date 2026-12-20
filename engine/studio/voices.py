@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -56,6 +57,7 @@ def resolve(ref: str | None, ref_text: str | None) -> tuple[str | None, str | No
 # ---- the app's Clone my voice window
 
 RATE, BEST = 24000, 20.0  # Qwen3-TTS copies a voice best from 10 to 20 s of speech
+URDU = 12.0  # seconds of Urdu to copy from. OmniVoice asks for 3 to 10, and gets worse above 20
 ENGLISH = 5.0  # seconds of English that are enough to copy from alone
 LINE = "Hi, this is my own voice, made on my own computer. Every line of the script will sound like this."
 
@@ -65,7 +67,10 @@ def speech(recording: str, out: Path) -> "np.ndarray":
     import numpy as np
     import soundfile as sf
 
-    trim = "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse"
+    # A quiet recording is made loud first. Otherwise its words are taken for silence and cut off.
+    heard = subprocess.run(["ffmpeg", "-hide_banner", "-i", recording, "-vn", "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
+    peak = float((re.findall(r"max_volume: (-?[\d.]+) dB", heard) or ["0"])[0])
+    trim = f"volume={min(40.0, max(0.0, -3 - peak)):.1f}dB,silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse"
     done = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", recording, "-vn", "-ac", "1", "-ar", str(RATE), "-af", f"{trim},loudnorm=I=-18:TP=-2",
                            "-ar", str(RATE), str(out)], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if done.returncode:
@@ -76,13 +81,34 @@ def speech(recording: str, out: Path) -> "np.ndarray":
     return x
 
 
-def best_part(words: list[dict]) -> int:
-    """How many words of a long recording to keep: up to the longest pause that ends 8 to 20 seconds of speech."""
-    ends = [i for i, w in enumerate(words) if 8 <= w["end"] <= BEST]
-    if not ends or words[-1]["end"] <= BEST:
-        return len([w for w in words if w["end"] <= BEST]) or len(words)
-    gap = lambda i: words[i + 1]["start"] - words[i]["end"] if i + 1 < len(words) else 9.0  # noqa: E731
-    return max(ends, key=lambda i: (round(gap(i), 1), words[i]["end"])) + 1
+def best_phrases(heard: list[dict]) -> tuple[list[dict], bool]:
+    """Which phrases of a recording to copy from, in the order they were said, and whether their words are known well enough to be
+    used too. English that was clearly heard comes first; without enough of it, the sound of everything is used and no words."""
+    clear = [p for p in heard if p["language"] == "en" and p["sure"] >= 0.5 and p["p"] > -0.6 and len(p["text"].split()) > 1]
+    known = sum(p["end"] - p["start"] for p in clear) >= ENGLISH
+    pick, seconds = [], 0.0
+    for p in sorted(clear if known else heard, key=lambda p: -p["p"]):
+        if seconds + p["end"] - p["start"] <= BEST or not pick:
+            pick.append(p)
+            seconds += p["end"] - p["start"]
+    return sorted(pick, key=lambda p: p["start"]), known
+
+
+def urdu_reference(d: Path, said: list[tuple["np.ndarray", str]]) -> None:
+    """Keeps up to URDU seconds of what he said in Urdu, with its words, for the engine that speaks Urdu."""
+    import numpy as np
+    import soundfile as sf
+
+    used, seconds = [], 0.0
+    for x, text in said:
+        if text and (not used or seconds + len(x) / RATE <= URDU):
+            used.append((x, text))
+            seconds += len(x) / RATE
+    if seconds < 3:
+        return
+    quiet = np.zeros(int(0.35 * RATE), np.float32)
+    sf.write(d / "ref-ur.wav", np.concatenate([y for x, _ in used for y in (x, quiet)]), RATE)
+    (d / "ref-ur.txt").write_text(" ".join(t for _, t in used), encoding="utf-8")
 
 
 def clone(request: Path) -> None:
@@ -114,18 +140,21 @@ def clone(request: Path) -> None:
         # From Urdu it takes the sound of the voice alone. Every recording stays with the voice, for an engine that speaks Urdu later.
         english = [x for x in parts if x[2] == "English"]
         known = sum(len(x[0]) for x in english) / RATE >= ENGLISH or len(english) == len(parts)
+        urdu = [x[:2] for x in parts if x[2] == "Urdu"]
         parts = [x[:2] for x in (english if known else parts)]
+        heard = []
         if known and len(parts) == 1 and not parts[0][1]:
             from . import transcribe
 
             step(0.1, "Writing down what you say")
-            words = [w for w in transcribe.transcribe(str(d / "recordings" / "1.wav"), "large-v3") if w["word"]]
-            if not words:
-                raise SystemExit("No speech was heard in this recording.")
-            words = words[: best_part(words)]
-            x = parts[0][0][: int((words[-1]["end"] + 0.15) * RATE)]
-            parts = [(x, " ".join(w["word"] for w in words))]
+            x = parts[0][0]
+            heard = transcribe.phrases(x, RATE)
             models.free_gpu()
+            if not heard:
+                raise SystemExit("No speech was heard in this recording.")
+            urdu = [(x[int(p["start"] * RATE): int(p["end"] * RATE)], p["text"]) for p in sorted(heard, key=lambda p: -p["p"]) if p["language"] == "ur" and p["p"] > -0.6]
+            parts, known = best_phrases(heard)
+            parts = [(x[int(p["start"] * RATE): int(p["end"] * RATE)], p["text"]) for p in parts]
         # Phrases in the order he read them, until there is enough. Every recording is kept for better engines later.
         used, seconds = [], 0.0
         for x, text in parts:
@@ -140,16 +169,61 @@ def clone(request: Path) -> None:
         sf.write(d / "ref.wav", np.concatenate([y for x, _ in used for y in (x, quiet)]), RATE)
         text = " ".join(t for _, t in used) if known else ""
         (d / "ref.txt").write_text(text, encoding="utf-8")
+        urdu_reference(d, urdu)
         step(0.35, "Loading the voice engine")
         engine = tts.load("qwen3", ref=str(d / "ref.wav"), ref_text=text)
         step(0.8, "Saying a first line in your voice")
         tts.narrate(engine, [LINE], d / "test.wav")
-        (d / "profile.json").write_text(json.dumps({"id": req["id"], "name": req["name"], "language": "English", "read": sorted({p.get("language") or "English" for p in req["parts"]}), "engine": "qwen3",
+        (d / "profile.json").write_text(json.dumps({"id": req["id"], "name": req["name"], "language": "English", "read": sorted({"Urdu" if h["language"] == "ur" else "English" for h in heard} or {p.get("language") or "English" for p in req["parts"]}), "engine": "qwen3",
                                                     "seconds": round(seconds, 1), "made": int(time.time() * 1000)}, ensure_ascii=False, indent=1), encoding="utf-8")
         d.rename(final)
     finally:
         shutil.rmtree(d, ignore_errors=True)
     result(final / "test.wav")
+
+
+class Own:
+    """One cloned voice in both its languages: Qwen3-TTS reads English, and OmniVoice reads the lines in Urdu script. Only one of
+    them is on the graphics card at a time, because both do not fit."""
+
+    sr = RATE
+
+    def __init__(self, voice: str):
+        self.voice, self.on, self.engine = voice, None, None
+
+    def say(self, text: str):
+        from . import models, stills, tts
+
+        want = "omnivoice" if stills.URDU.search(text) else "qwen3"
+        if want != self.on:
+            self.engine = self.on = None
+            models.free_gpu()
+            ref, words = reference(self.voice, want == "omnivoice")
+            self.engine = tts.load(want, ref=ref, ref_text=words)
+            self.on = want
+        x = self.engine.say(text)
+        if self.engine.sr != RATE:
+            raise SystemExit("The voice engine answered in another quality than expected.")
+        return x
+
+
+def reference(voice: str, urdu: bool) -> tuple[str, str]:
+    """What to copy from: what he said in Urdu for Urdu when there is enough of it, else the usual recording."""
+    d = VOICES / voice
+    if urdu and not (d / "ref-ur.wav").is_file() and (d / "ref.wav").is_file():
+        import soundfile as sf
+
+        # A long recording needs more memory than an 8 GB card has (9.5 GB for 20 seconds), and makes it speak slower.
+        if sf.info(d / "ref.wav").duration > URDU + 1:
+            from . import models, transcribe
+
+            x, _ = sf.read(d / "ref.wav", dtype="float32")
+            heard = transcribe.phrases(x, RATE)
+            models.free_gpu()
+            urdu_reference(d, [(x[int(p["start"] * RATE): int(p["end"] * RATE)], p["text"]) for p in sorted(heard, key=lambda p: -p["p"])])
+    if urdu and (d / "ref-ur.wav").is_file() and (d / "ref-ur.txt").is_file():
+        return str(d / "ref-ur.wav"), (d / "ref-ur.txt").read_text(encoding="utf-8").strip()
+    return resolve(voice, None)
 
 
 def engine_for(voice: str):
@@ -159,8 +233,7 @@ def engine_for(voice: str):
     if voice.startswith("cpu-"):
         return tts.load("kokoro-cpu", voice=voice[4:])
     if (VOICES / voice / "ref.wav").is_file():
-        ref, text = resolve(voice, None)
-        return tts.load("qwen3", ref=ref, ref_text=text)
+        return Own(voice)
     if voice.startswith("my-"):
         raise SystemExit("The voice this project uses was deleted. Choose another one in the Brief.")
     if optional.python("kokoro-cpu") and optional.no_card():
@@ -168,7 +241,7 @@ def engine_for(voice: str):
     return sample.kokoro(voice)
 
 
-FILES = {"profile.json": 100_000, "ref.txt": 100_000, "ref.wav": 200_000_000, "test.wav": 200_000_000}
+FILES = {"profile.json": 100_000, "ref.txt": 100_000, "ref.wav": 200_000_000, "ref-ur.txt": 100_000, "ref-ur.wav": 200_000_000, "test.wav": 200_000_000}
 
 
 def export(name: str, to: Path) -> None:
@@ -230,10 +303,9 @@ def say(name: str, line: str) -> Path:
     from . import tts
     from .progress import result, step
 
-    ref, text = resolve(name, None)
     out = VOICES / name / "test.wav"
     step(0.05, "Loading the voice engine")
-    engine = tts.load("qwen3", ref=ref, ref_text=text)
+    engine = Own(name)
     step(0.5, "Saying it")
     part = out.with_name("test.partial.wav")  # a stopped task leaves the sample he had
     tts.narrate(engine, [line], part)

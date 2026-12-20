@@ -49,6 +49,9 @@ def stage_media(project: dict, public: Path) -> dict:
     for k in ("voice", "music", "video", "subject", "urdu"):
         if project.get(k):
             project[k] = fix(project[k])
+    for x in [project.get("bed"), *(project.get("effects") or [])]:
+        if x:
+            x["file"] = fix(x["file"])
     if project.get("footage"):
         # Can be many gigabytes, and is only read: a second name for the same file where the drive allows it.
         src = Path(project["footage"]["src"])

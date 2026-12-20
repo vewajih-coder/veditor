@@ -3,12 +3,13 @@ Synthesising per sentence gives exact timings for every line, which the planner 
 from __future__ import annotations
 
 import subprocess
+import time
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
-from .. import models
+from .. import models, urdu
 
 
 class Engine:
@@ -89,8 +90,31 @@ class KokoroCpu(Engine):
             return sf.read(out, dtype="float32")[0]
 
 
+class OmniVoice(Engine):
+    """Urdu and 600 other languages in a cloned voice, from the optional engine. Its weights are CC BY-NC: never for paid work."""
+
+    def __init__(self, ref: str, ref_text: str, language: str = "Urdu"):
+        from .. import optional
+        from ..progress import missing
+
+        if not optional.python("omnivoice"):
+            missing("omnivoice")
+            raise SystemExit("Urdu needs the OmniVoice model, which isn't installed on this PC.")
+        self.w, self.ref, self.ref_text, self.lang, self.seed = optional.Worker("omnivoice"), ref, ref_text, language, 0
+
+    def say(self, text):
+        import tempfile
+
+        self.seed += 1  # so a second take of the same line is another one
+        with tempfile.TemporaryDirectory() as t:
+            out = str(Path(t) / "line.wav")
+            self.w.ask(text=urdu.spoken(text) if self.lang == "Urdu" else text, language=self.lang, ref=self.ref, ref_text=self.ref_text, seed=self.seed + int(time.time()) % 100000, out=out)
+            x, self.sr = sf.read(out, dtype="float32")
+            return x
+
+
 def load(name: str, **kw) -> Engine:
-    return {"chatterbox": Chatterbox, "qwen3": Qwen3, "kokoro": Kokoro, "kokoro-cpu": KokoroCpu}[name](**kw)
+    return {"omnivoice": OmniVoice, "chatterbox": Chatterbox, "qwen3": Qwen3, "kokoro": Kokoro, "kokoro-cpu": KokoroCpu}[name](**kw)
 
 
 def narrate(engine: Engine, lines: list[str], out_wav: Path, gap: float = 0.28, para_gap: float = 0.6) -> list[dict]:
@@ -113,6 +137,6 @@ def narrate(engine: Engine, lines: list[str], out_wav: Path, gap: float = 0.28, 
     sf.write(out_wav, np.concatenate(chunks), engine.sr)
     # Loudness-normalise to -16 LUFS (YouTube-friendly) with ffmpeg.
     tmp = out_wav.with_suffix(".norm.wav")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(out_wav), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", str(tmp)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(out_wav), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", str(engine.sr), str(tmp)], check=True)
     tmp.replace(out_wav)
     return timings

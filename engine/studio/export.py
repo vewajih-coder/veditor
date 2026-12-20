@@ -18,7 +18,7 @@ from urllib.parse import quote
 from xml.sax.saxutils import escape
 
 from . import film as films
-from . import render, stills, story, words
+from . import models, render, sounds, stills, story, words
 from .head import RATE, read, write
 from .progress import notice, result, step
 
@@ -47,7 +47,7 @@ def tracks(film: dict) -> list[str]:
 
 
 def unapproved(p: dict, film: dict) -> list[str]:
-    need = [t for t in tracks(film) if t != "captions" or p.get("captions")] + (["t5"] if film.get("voice") else [])
+    need = [t for t in tracks(film) if t != "captions" or p.get("captions")] + (["t5"] if film.get("voice") else []) + (["sounds"] if film.get("music") or sounds.heard(p, film) else [])
     return [t for t in need if not film.get("approved", {}).get(t)]
 
 
@@ -74,10 +74,11 @@ def frames_of(film: dict) -> int:
 def make(project: Path, cut: str, ask: dict) -> None:
     p, film = story.load(project), version(project, cut, ask.get("version"))
     if missing := unapproved(p, film):
-        raise SystemExit(f"Approve every track of version {film['version']} first. Not approved: {', '.join(LABELS.get(t, 'Voice') for t in missing)}.")
+        raise SystemExit(f"Approve every track of version {film['version']} first. Not approved: {', '.join({**LABELS, 'sounds': 'Music and sounds'}.get(t, 'Voice') for t in missing)}.")
     can = story.cuts(p)[cut]["formats"]
     shapes = [f for f in can if f in (ask.get("formats") or can)]
     whole, pack = ask.get("video", True), bool(ask.get("premiere"))
+    baked = p.get("sfx") == "baked"  # every graphic brings its own sounds along
     alone = [t for t in tracks(film) if t in (ask.get("tracks") or [])]
     how = ask.get("background") if ask.get("background") in (*CLEAR, "style") else "prores"
     if not shapes or not (whole or pack or alone or ask.get("words")):
@@ -103,11 +104,11 @@ def make(project: Path, cut: str, ask: dict) -> None:
             # A track of its own can have the subtitles even when the video has none.
             props["subtitles"] = props["subtitles"] or "default"
 
-            def add(rel: str, change: dict, *, alpha: str | None = None, span: tuple[int, int] | None = None, rate: str | None = None, here=props, by=tag) -> Path:
+            def add(rel: str, change: dict, *, alpha: str | None = None, span: tuple[int, int] | None = None, rate: str | None = None, here=props, by=tag, sound=False) -> Path:
                 file = tmp / f"{len(jobs)}-{by}.json"
                 file.write_text(json.dumps({**here, **change}), encoding="utf-8")
                 a, b = span or (0, frames)
-                jobs.append({"composition": "Story", "props": str(file), "out": str(out / rel), "alpha": alpha, "range": [a, b - 1], "videoBitrate": rate})
+                jobs.append({"composition": "Story", "props": str(file), "out": str(out / rel), "alpha": alpha, "range": [a, b - 1], "videoBitrate": rate, "sound": sound})
                 return out / rel
 
             if whole:
@@ -118,20 +119,22 @@ def make(project: Path, cut: str, ask: dict) -> None:
             for t in alone:
                 ext = ".mp4" if how == "style" else CLEAR[how]
                 rel = f"{name} {tag}, {LABELS[t]}{ext}"
-                add(rel, {"only": [t], "voice": None, **({} if how == "style" else {"clear": True})}, alpha=None if how == "style" else how)
+                mine = [e for e in props["effects"] if baked and (sounds.scene_of(film, e) or {}).get("track") == t]
+                add(rel, {"only": [t], **films.SILENT, "effects": mine, **({} if how == "style" else {"clear": True})}, alpha=None if how == "style" else how, sound=bool(mine))
                 files.append({"file": rel, "what": t, "shape": shape})
             if pack:
                 base = f"Premiere/{tag}/Background.mp4"
-                add(base, {"only": ["base"], "voice": None})
-                layers = [("Your recording" if film.get("footage") else "Background", [(base, 0, frames, False)])]
+                add(base, {"only": ["base"], **films.SILENT})
+                layers = [("Your recording" if film.get("footage") else "Background", [(base, 0, frames, False, False)])]
                 for t in tracks(film):
                     if t == "captions" and not p.get("captions"):
                         continue
                     clips = []
                     for i, (what, a, b) in enumerate(spans(film, t)):
                         rel = f"Premiere/{tag}/{LABELS[t]}/{i + 1:02} {what.strip(' .')}.mov"
-                        add(rel, {"only": [t], "voice": None, "clear": True}, alpha="prores", span=(a, b))
-                        clips.append((rel, a, b - a, True))
+                        mine = [e for e in props["effects"] if baked and (s := sounds.scene_of(film, e)) and s["track"] == t and a <= round(s["start"] * stills.FPS) < b]
+                        add(rel, {"only": [t], **films.SILENT, "effects": mine, "clear": True}, alpha="prores", span=(a, b), sound=bool(mine))
+                        clips.append((rel, a, b - a, True, bool(mine)))
                     layers.append((LABELS[t], clips))
                 lines.append((f"{name} {tag}.xml", f"{title}, {tag}", (w, h), layers))
         if jobs:
@@ -141,8 +144,9 @@ def make(project: Path, cut: str, ask: dict) -> None:
             verify(Path(j["out"]), j["range"][1] - j["range"][0] + 1, j["alpha"])
         if pack:
             sound = spoken(project, film, out / "Premiere" / "Sound.wav", frames)
+            heard = ([("Sound" if film.get("footage") else "Voice", "Premiere/Sound.wav")] if sound else []) + [(n, f"Premiere/{f}") for n, f in sounds.written(project, film, out / "Premiere", frames, [] if baked else sounds.heard(p, film))]
             for rel, label, size, layers in lines:
-                (out / rel).write_text(timeline(label, size, frames, layers, sound and ("Premiere/Sound.wav", sound), final), encoding="utf-8")
+                (out / rel).write_text(timeline(label, size, frames, layers, heard, final), encoding="utf-8")
                 files.append({"file": rel, "what": "premiere", "shape": rel[-9:-4].strip().replace("x", ":")})
         flashes = []
         for i, f in enumerate(f for f in files if f["what"] == "video"):
@@ -152,6 +156,8 @@ def make(project: Path, cut: str, ask: dict) -> None:
             for f in words.written(out, name, film["words"]):
                 files.append({"file": f, "what": "words", "shape": ""})
         owed = credits(project, p, cut, film)
+        if films.unpaid(film):
+            notice("The Urdu voice is from OmniVoice. " + models.about("omnivoice")["short"] + ". Credits.txt has the line to publish with it.")
         if owed:
             (out / "Credits.txt").write_text(owed, encoding="utf-8")
             files.append({"file": "Credits.txt", "what": "credits", "shape": ""})
@@ -206,7 +212,7 @@ def spoken(project: Path, film: dict, out: Path, frames: int) -> int | None:
     return frames
 
 
-def timeline(name: str, size: tuple[int, int], frames: int, layers, sound, folder: Path) -> str:
+def timeline(name: str, size: tuple[int, int], frames: int, layers, heard: list[tuple[str, str]], folder: Path) -> str:
     """A Final Cut Pro 7 XML, the timeline format Premiere imports: one video track per track of the video, every graphic a clip at its place."""
     fps = Fraction(stills.FPS)
     rate = f"<rate><timebase>{fps}</timebase><ntsc>FALSE</ntsc></rate>"
@@ -217,25 +223,40 @@ def timeline(name: str, size: tuple[int, int], frames: int, layers, sound, folde
         url = "file://localhost/" + quote(str(folder / rel).replace("\\", "/"), safe="/")
         return f'<file id="file-{n}"><name>{escape(Path(rel).name)}</name><pathurl>{escape(url)}</pathurl>{rate}<duration>{long}</duration><media>{media}</media></file>'
 
-    video = []
-    for label, clips in layers:
+    wave = f"<audio><samplecharacteristics><depth>16</depth><samplerate>{RATE}</samplerate></samplecharacteristics><channelcount>2</channelcount></audio>"
+    video, with_sound = [], []
+    for track, (label, clips) in enumerate(layers, 1):
         items = []
-        for rel, start, long, alpha in clips:
+        for rel, start, long, alpha, sounds_too in clips:
             n += 1
             media = f"<video><samplecharacteristics>{rate}{px}</samplecharacteristics></video>"
+            links = ""
+            if sounds_too:
+                media += wave
+                with_sound.append((n, rel, start, long))
+                both = [("video", f"clip-{n}", track, len(items) + 1), ("audio", f"clip-{n}-1", 1, len(with_sound)), ("audio", f"clip-{n}-2", 2, len(with_sound))]
+                links = "".join(f"<link><linkclipref>{ref}</linkclipref><mediatype>{kind}</mediatype><trackindex>{on}</trackindex><clipindex>{at}</clipindex></link>" for kind, ref, on, at in both)
             items.append(f'<clipitem id="clip-{n}"><name>{escape(Path(rel).stem)}</name><enabled>TRUE</enabled><duration>{long}</duration>{rate}<start>{start}</start><end>{start + long}</end><in>0</in><out>{long}</out>'
-                         f"{'<alphatype>straight</alphatype>' if alpha else ''}{file(rel, long, media)}<sourcetrack><mediatype>video</mediatype></sourcetrack></clipitem>")
+                         f"{'<alphatype>straight</alphatype>' if alpha else ''}{file(rel, long, media)}<sourcetrack><mediatype>video</mediatype></sourcetrack>{links}</clipitem>")
         video.append(f'<track MZ.TrackName="{escape(label, {chr(34): "&quot;"})}">{"".join(items)}<enabled>TRUE</enabled><locked>FALSE</locked></track>')
     audio = []
-    if sound:
-        rel, long = sound
+    # The sounds inside the graphics: two tracks, left and right, each piece linked to its graphic.
+    for side in (1, 2) if with_sound else ():
+        pieces = []
+        for at, (m, rel, start, long) in enumerate(with_sound, 1):
+            refs = "".join(f"<link><linkclipref>clip-{m}-{c}</linkclipref><mediatype>audio</mediatype><trackindex>{c}</trackindex><clipindex>{at}</clipindex></link>" for c in (1, 2))
+            pieces.append(f'<clipitem id="clip-{m}-{side}"><name>{escape(Path(rel).stem)}</name><enabled>TRUE</enabled><duration>{long}</duration>{rate}<start>{start}</start><end>{start + long}</end><in>0</in><out>{long}</out>'
+                          f'<file id="file-{m}"/><sourcetrack><mediatype>audio</mediatype><trackindex>{side}</trackindex></sourcetrack><link><linkclipref>clip-{m}</linkclipref><mediatype>video</mediatype></link>{refs}</clipitem>')
+        audio.append(f'<track MZ.TrackName="Sounds of the graphics">{"".join(pieces)}<enabled>TRUE</enabled><locked>FALSE</locked><outputchannelindex>{side}</outputchannelindex></track>')
+    first = len(audio)
+    for k, (label, rel) in enumerate(heard):  # two linked tracks each: left and right
         n += 1
-        wave = f"<audio><samplecharacteristics><depth>16</depth><samplerate>{RATE}</samplerate></samplecharacteristics><channelcount>2</channelcount></audio>"
-        for ch in (1, 2):
-            links = "".join(f"<link><linkclipref>sound-{c}</linkclipref><mediatype>audio</mediatype><trackindex>{c}</trackindex><clipindex>1</clipindex><groupindex>1</groupindex></link>" for c in (1, 2))
-            audio.append(f'<track><clipitem id="sound-{ch}"><name>Sound</name><enabled>TRUE</enabled><duration>{long}</duration>{rate}<start>0</start><end>{long}</end><in>0</in><out>{long}</out>'
-                         f'{file(rel, long, wave) if ch == 1 else f"""<file id="file-{n}"/>"""}<sourcetrack><mediatype>audio</mediatype><trackindex>{ch}</trackindex></sourcetrack>{links}</clipitem>'
-                         f"<enabled>TRUE</enabled><locked>FALSE</locked><outputchannelindex>{ch}</outputchannelindex></track>")
+        sides = (first + 2 * k + 1, first + 2 * k + 2)
+        links = "".join(f"<link><linkclipref>sound-{c}</linkclipref><mediatype>audio</mediatype><trackindex>{c}</trackindex><clipindex>1</clipindex><groupindex>{k + 1}</groupindex></link>" for c in sides)
+        for side, c in enumerate(sides, 1):
+            audio.append(f'<track MZ.TrackName="{escape(label)}"><clipitem id="sound-{c}"><name>{escape(label)}</name><enabled>TRUE</enabled><duration>{frames}</duration>{rate}<start>0</start><end>{frames}</end><in>0</in><out>{frames}</out>'
+                         f'{file(rel, frames, wave) if side == 1 else f"""<file id="file-{n}"/>"""}<sourcetrack><mediatype>audio</mediatype><trackindex>{side}</trackindex></sourcetrack>{links}</clipitem>'
+                         f"<enabled>TRUE</enabled><locked>FALSE</locked><outputchannelindex>{side}</outputchannelindex></track>")
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n<xmeml version="4">'
             f'<sequence id="sequence-1"><name>{escape(name)}</name><duration>{frames}</duration>{rate}<timecode>{rate}<string>00:00:00:00</string><frame>0</frame><displayformat>NDF</displayformat></timecode>'
             f"<media><video><format><samplecharacteristics>{rate}{px}<fielddominance>none</fielddominance></samplecharacteristics></format>{''.join(video)}</video>"
@@ -263,7 +284,9 @@ def credits(project: Path, p: dict, cut: str, film: dict) -> str:
         line = "- " + ", ".join(str(v) for v in (f.get("publisher") or f.get("source"), f.get("date"), f.get("url")) if v)
         if f["id"] in used and len(line) > 2 and line not in facts:
             facts.append(line)
-    parts = [("Pictures and clips whose makers must be named", must), ("Other pictures, clips and pages", others), ("Sources of the facts", facts)]
+    if films.unpaid(film):
+        must.insert(0, f"- {models.about('omnivoice')['credit']}")
+    parts = [("What must be named", must), ("Other pictures, clips and pages", others), ("Sources of the facts", facts)]
     return "\n\n".join(f"{head}\n" + "\n".join(rows) for head, rows in parts if rows) + ("\n" if must or others or facts else "")
 
 

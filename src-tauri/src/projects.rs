@@ -61,6 +61,9 @@ pub struct NewProject {
     /// The vertical version: the platform it is for and its own length.
     #[serde(default)]
     pub vertical: Option<Value>,
+    /// "Urdu" when it is not English.
+    #[serde(default)]
+    pub language: String,
 }
 
 pub fn now() -> u64 {
@@ -132,7 +135,7 @@ pub fn create(root: &Path, n: NewProject) -> Result<Entry, String> {
         direction: n.direction,
         created: t,
         modified: t,
-        extra: n.vertical.map(|v| Map::from_iter([("vertical".to_string(), v)])).unwrap_or_default(),
+        extra: n.vertical.map(|v| ("vertical".to_string(), v)).into_iter().chain((n.language == "Urdu").then(|| ("language".to_string(), "Urdu".into()))).collect(),
     };
     check(&p)?;
     fs::create_dir_all(root).map_err(|e| format!("Could not create {}: {e}", root.display()))?;

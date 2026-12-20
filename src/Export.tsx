@@ -2,6 +2,8 @@
 import React, {useState} from 'react';
 import {ago, call, fileUrl} from './api';
 import {useApp} from './App';
+import {isUrdu} from '../engine/src/story/words';
+import {UrduRule} from './Engines';
 import {mb} from './Cleanup';
 import {StoryTask, type StageProps} from './Research';
 import {clock, cutsOf, fileOf, type CutName, type Exported} from './story';
@@ -81,13 +83,14 @@ export const Export: React.FC<StageProps & {talking: string | null}> = ({p, stor
   const exportsMade = story.data.exports;
   // What has to be approved follows the version, so each one knows it itself.
   const list = film ? story.data.versions[on].map((v) => (v.version === film.version ? {...v, approved: Object.keys(film.approved), tracks: undefined} : v)) : [];
-  const usedOf = (v: (typeof list)[number]) => (v.version === film!.version ? [...new Set(film!.scenes.map((s) => s.track)), ...(film!.names.length ? ['names'] : []), ...(film!.words.length ? ['captions'] : []), ...(film!.voice ? ['t5'] : [])] : v.tracks ?? []);
+  const usedOf = (v: (typeof list)[number]) => (v.version === film!.version ? [...new Set(film!.scenes.map((s) => s.track)), ...(film!.names.length ? ['names'] : []), ...(film!.words.length ? ['captions'] : []), ...(film!.voice ? ['t5'] : []), ...(film!.music || (p.sfx !== 'off' && film!.effects?.length) ? ['sounds'] : [])] : v.tracks ?? []);
   const ready = list.filter((v) => usedOf(v).every((t) => v.approved.includes(t) || (t === 'captions' && !p.captions)));
   const chosen = ready.find((v) => v.version === version) ?? ready.find((v) => v.version === film?.version) ?? ready[0];
   const used = chosen ? Object.keys(TRACKS).filter((t) => usedOf(chosen).includes(t)) : [];
   const want = formats.filter((f) => shapes.includes(f));
   const separate = alone.filter((t) => used.includes(t));
   const nothing = !want.length || !(whole || separate.length || premiere);
+  const urdu = !!film?.voice && film.lines.some((l) => isUrdu(l.text));
   const toggle = (l: string[], id: string) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]);
 
   return (
@@ -108,10 +111,11 @@ export const Export: React.FC<StageProps & {talking: string | null}> = ({p, stor
           )}
           {film.version !== chosen.version && <Note icon="info">The newest version is not approved yet, so this is version {chosen.version}.</Note>}
           {formats.length > 1 && <Pills label="Shapes" options={formats.map((f) => ({id: f, label: f}))} on={shapes} toggle={(f) => setShapes(toggle(shapes, f))} />}
+          {urdu && <UrduRule />}
           <Panel>
             <Row label="The whole video" help="An MP4 in full quality, ready to upload."><Switch label="The whole video" on={whole} set={setWhole} /></Row>
             {whole && p.captions && <Row label="Subtitles in the picture" help="Off when you upload the SRT file instead."><Switch label="Subtitles in the picture" on={captions} set={setCaptions} /></Row>}
-            <Row label={<span className="subtitle-label"><Icon name="timeline" size={16} />Premiere timeline</span>} help="Every track on its own layer and every graphic its own clip, so you can move or leave out any of them. Import the XML file. Scene changes that cover the whole picture are only in the whole video."><Switch label="Premiere timeline" on={premiere} set={setPremiere} /></Row>
+            <Row label={<span className="subtitle-label"><Icon name="timeline" size={16} />Premiere timeline</span>} help="Every track on its own layer and every graphic its own clip, so you can move or leave out any of them. The voice, the music and the sound effects are tracks of their own. Import the XML file. Scene changes that cover the whole picture are only in the whole video."><Switch label="Premiere timeline" on={premiere} set={setPremiere} /></Row>
           </Panel>
           <Pills label="Tracks as files of their own" options={used.map((t) => ({id: t, label: TRACKS[t]}))} on={separate} toggle={(t) => setAlone(toggle(alone, t))} />
           {!!separate.length && (

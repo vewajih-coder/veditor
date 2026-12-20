@@ -3,7 +3,7 @@ import React, {memo, useEffect, useMemo, useRef, useState} from 'react';
 import {retime, spokenLines} from '../engine/src/story/words';
 import {ago, call, fileUrl, type Transcript} from './api';
 import {useApp} from './App';
-import {JobProblem} from './Engines';
+import {JobProblem, useUrdu} from './Engines';
 import {clock} from './story';
 import {Bar, Button, Confirm, Field, MasterDetail, Note, Segments} from './ui';
 
@@ -61,10 +61,11 @@ const Detail: React.FC<{t: Transcript; changed: () => Promise<void>}> = ({t, cha
     p.currentTime = at;
     void p.play().catch(() => say('This file can not be played here. The transcript still works.'));
   } : undefined;
-  const animate = async () => {
+  const [needUrdu, urduDialog] = useUrdu();
+  const animate = async (language: '' | 'Urdu') => {
     setBusy(true);
     if (await save()) {
-      const e = await attempt(() => call.create({name: name.trim() || t.name, mode: 'script', formats: ['16:9'], look: '', voice: '', minutes: null, direction: '', vertical: null}));
+      const e = await attempt(() => call.create({name: name.trim() || t.name, mode: 'script', formats: ['16:9'], look: '', voice: '', minutes: null, direction: '', vertical: null, language}));
       if (e) {
         await attempt(() => call.runStory(e.path, 'take', 'main', {transcript: t.id}));
         await openProject(e.path);
@@ -79,13 +80,14 @@ const Detail: React.FC<{t: Transcript; changed: () => Promise<void>}> = ({t, cha
         <input className="section-name" aria-label="Name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
         <p className="soft">{words.length} words, {clock(t.long)} long, {t.language === 'ur' ? 'Urdu' : t.language === 'en' ? 'English' : t.language}, {t.exact ? 'every word placed exactly by WhisperX' : 'word times from Whisper itself'}</p>
         <div className="toolbar">
-          <Button look="main" icon="animate" disabled={busy || !name.trim()} onClick={() => void animate()}>Use for animations</Button>
+          <Button look="main" icon="animate" disabled={busy || !name.trim()} onClick={() => (t.language === 'ur' ? needUrdu(() => void animate('Urdu'), {label: 'Go on without an Urdu voice', pick: () => void animate('Urdu')}) : void animate(''))}>Use for animations</Button>
           <Button disabled={!edited || !name.trim()} onClick={() => void save().then((ok) => ok && say('Saved, with new SRT, VTT and text files.'))}>Save changes</Button>
           <Button look="quiet" icon="folder" onClick={() => void attempt(() => call.reveal(t.folder))}>Show the files</Button>
           <Button look="quiet" icon="trash" onClick={() => setRemoving(true)}>Delete</Button>
         </div>
         <p className="hint">The folder has the words as JSON, SRT, VTT and text with time codes, and one SRT and VTT with a single word in each block.</p>
       </section>
+      {urduDialog}
       {t.mediaThere ? <video ref={player} className={`player small ${/\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i.test(t.media) ? 'sound' : ''}`} controls src={fileUrl(t.media, t.made)} /> : <Note>The recording is not where it was, so it can not be played here.</Note>}
       <section className="words">
         <header><h2>Every word</h2>{unsure.length > 0 && <Segments label="Lines" options={['All', `Not sure (${unsure.length})`]} on={shown === 'All' ? 'All' : `Not sure (${unsure.length})`} set={(s) => setShown(s === 'All' ? 'All' : 'unsure')} />}</header>

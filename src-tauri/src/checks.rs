@@ -25,8 +25,8 @@ pub struct Check {
 }
 
 /// In the order of the screen: the same as shared/parts.json.
-pub const ALL: [&str; 17] = [
-    "gpu", "disk", "webview2", "fonts", "node", "ffmpeg", "remotion", "python", "git", "claude", "codex", "whisper", "whisperx", "kokoro", "qwen3", "kokoro-cpu", "whisper-small",
+pub const ALL: [&str; 19] = [
+    "gpu", "disk", "webview2", "fonts", "node", "ffmpeg", "remotion", "python", "git", "claude", "codex", "whisper", "whisperx", "kokoro", "qwen3", "kokoro-cpu", "whisper-small", "omnivoice", "sound-effects",
 ];
 
 /// What was found, or what is wrong plus the label of its Fix button.
@@ -108,7 +108,7 @@ pub fn run(id: &str, s: &Settings) -> Check {
             Some(_) => Ok("Installed".to_string()),
             None => Err(("Not installed. Whisper's own word timings are used instead".into(), Some("Install"))),
         },
-        "kokoro-cpu" | "whisper-small" => {
+        "kokoro-cpu" | "whisper-small" | "omnivoice" | "sound-effects" => {
             if engines::own(s, id) { Ok("Installed".into()) } else { Err(("Not installed".into(), Some("Install"))) }
         }
         "kokoro" => model(s, "kokoro", "Kokoro 82M", "kokoro"),
@@ -149,7 +149,7 @@ fn place(id: &str, s: &Settings) -> Option<PathBuf> {
         "claude" => s.claude(),
         "codex" => s.codex(),
         "whisperx" => whisperx(s),
-        "kokoro-cpu" | "whisper-small" => Some(engines::root(s).join(id)),
+        "kokoro-cpu" | "whisper-small" | "omnivoice" | "sound-effects" => Some(engines::root(s).join(id)),
         _ => engines::repo(id).map(|r| s.models().join("hub").join(format!("models--{}", r.replace('/', "--")))),
     }
 }

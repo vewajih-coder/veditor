@@ -103,6 +103,9 @@ pub fn fit(e: &Info, pc: &Pc, installed: bool) -> Fit {
     if pc.ram + SHY < e.need.ram {
         return no("Not enough memory", e.need.ram, pc.ram);
     }
+    if e.need.vram == 0.0 && e.cpu == "fast" {
+        return Fit { level: "good", title: "Works well on this PC".into(), why: "It needs no graphics card.".into() };
+    }
     if e.need.vram == 0.0 {
         return Fit { level: "slow", title: "Works but slow (CPU only)".into(), why: "It is made for the processor and leaves the graphics card alone.".into() };
     }
@@ -151,6 +154,11 @@ pub fn has_model(s: &Settings, id: &str) -> bool {
 /// Where a model comes from on Hugging Face.
 pub fn repo(id: &str) -> Option<String> {
     file().into_iter().find(|e| e["id"] == id).and_then(|e| e["repo"].as_str().map(String::from))
+}
+
+/// Does its licence have rules he has to agree to before it is downloaded?
+pub fn has_rules(id: &str) -> bool {
+    file().into_iter().any(|e| e["id"] == id && e["rules"].as_array().is_some_and(|r| !r.is_empty()))
 }
 
 /// Did VEditor install this engine in a folder of its own?

@@ -1,6 +1,7 @@
 // The storyboard as the renderer reads it. Made by studio/story.py, shown by the app.
 import type {SubtitleStyle} from '../look';
 import type {Theme} from '../theme';
+import type {Effect, Music} from './sound';
 
 export type SceneItem = {id?: string; start: number; end: number; type: string; props: Record<string, any>; /** Over his footage: on a card beside him, or covering him. */ show?: 'full' | 'beside' | null; track?: string};
 /** A name title over the picture. */
@@ -23,6 +24,9 @@ export type StoryProject = {
   subtitles?: SubtitleStyle | 'default' | null;
   words?: Word[];
   voice?: string | null;
+  /** Music under everything, and short sounds at their moments. */
+  bed?: Music | null;
+  effects?: Effect[];
   names?: NameTitle[];
   /** Only these tracks: t1, t2, t3, t4b, names, captions. 'base': what is under them. Left out: all of them. */
   only?: string[] | null;

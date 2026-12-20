@@ -37,13 +37,14 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 |---|---|---|
 | **The flow** | Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene, then a moving preview with notes at a moment and a spot, and every version kept |  |
 | **Styles** | 48 animation styles with their own movement, and colours and fonts that fit any of them. Six have graphics only they have, such as cut-outs and yarn or missions and a garage, and the storyboard is planned with those. Make your own by hand or by asking, with versions | Every style draws every kind of animation, and new animations made for a project can be kept |
-| **Voices** | 6 built-in voices, and your own voice cloned from 6 seconds or more of reading in English or Urdu. It speaks English. Notes, a test sentence, copy, save and load. Speed, pitch, pauses, takes and trim in the preview, and the graphics follow | Speaking Urdu |
+| **Voices** | 6 built-in voices, and your own voice cloned from 6 seconds or more of reading, quiet or mixed recordings included. It speaks English, and Urdu with the optional OmniVoice model (non-commercial use only). Speed, pitch, pauses and stressed words for the whole voice or one line, takes and trim, and the graphics follow | Ready-made ways of speaking, such as calm, trailer or news |
 | **Talking head** | Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face |  |
 | **Transcribe** | Any video or audio file to a transcript with a time for every word, made on this PC |  |
 | **Subtitles** | 12 caption styles with a live sample, Urdu included. A proofreading page with your list of names. SRT, VTT and a transcript with every export, and a transparent track |  |
 | **AI provider** | Claude Code or ChatGPT (Codex) with your own login, per project or per step, and one steps in for the other |  |
 | **Tracks** | Animations, lists, titles, images, name titles, subtitles and voice, each shown and approved on its own. 9:16 layouts centred in the safe zones, with the buttons of TikTok, Reels and Shorts drawn over them |  |
 | **Images** | Photos and clips with a camera that moves to what matters and marks it, several sharing the frame, before and after, and web pages that scroll to the words that prove a fact. Free ones are suggested as links, and small ones are pointed out |  |
+| **Music and sounds** | Your own music, lowered under the voice, with its beat found and the cuts put on it. Sound effects made on this PC: off, on their own track, or inside the animations |  |
 | **Export** | Any approved version in 16:9 and 9:16, in a folder of its own that is never replaced. Single tracks with a transparent background (ProRes 4444 or WebM), a Premiere timeline with every track on its own layer, and the credits. Measured again for fast flashing |  |
 | **Engines** | For every speech and voice engine: what it does, what it needs and whether it works on this PC. Optional ones for a PC without an NVIDIA card are built but not tested yet |  |
 | **System check** | Every part VEditor uses with its version, its place and whether it fits this PC. Install, Update and Repair buttons that use the makers' own sources, and a check for updates |  |
@@ -58,6 +59,7 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 <tr><td width="50%"><b><img src="docs/images/panels/transcribe.svg" width="22" alt="" /> Transcribe</b><br /><img src="docs/screenshots/transcribe.png" alt="A transcript with a time for every word" /><br />Every word of a recording with its time, made on this PC.</td><td width="50%"><b><img src="docs/images/panels/scene-review.svg" width="22" alt="" /> Storyboard</b><br /><img src="docs/screenshots/storyboard.png" alt="A storyboard with one still per scene" /><br />One card per scene. Approve it, or write what to change.</td></tr>
 <tr><td width="50%"><b><img src="docs/images/panels/scene-notes.svg" width="22" alt="" /> Preview with notes</b><br /><img src="docs/screenshots/preview.png" alt="The moving preview with a note on a spot" /><br />Click a spot and write what should change there.</td><td width="50%"><b><img src="docs/images/panels/timeline.svg" width="22" alt="" /> Export</b><br /><img src="docs/screenshots/export.png" alt="The Export page with finished files" /><br />The whole video, single tracks, and a Premiere timeline.</td></tr>
 <tr><td width="50%"><b><img src="docs/images/panels/system-check.svg" width="22" alt="" /> System check</b><br /><img src="docs/screenshots/system-check.png" alt="System check with versions and updates" /><br />What is installed, its version, and buttons to install, update or repair.</td><td width="50%"><b><img src="docs/images/panels/preferences.svg" width="22" alt="" /> Settings</b><br /><img src="docs/screenshots/settings.png" alt="The Settings page" /><br />Folders, tools, models, AI and rendering.</td></tr>
+<tr><td width="50%"><b><img src="docs/images/panels/timeline.svg" width="22" alt="" /> Music and sounds</b><br /><img src="docs/screenshots/sounds.png" alt="The music panel with the beat under the tracks" /><br />Music that goes down under the voice, cuts on the beat, and sound effects.</td><td width="50%"><b><img src="docs/images/panels/clone-voice.svg" width="22" alt="" /> Urdu</b><br /><img src="docs/screenshots/urdu.png" alt="The rules shown before the Urdu model is downloaded" /><br />The rules of the Urdu model come first. Nothing downloads before you agree.</td></tr>
 </table>
 
 The pictures come from the app's own test, with made-up projects.
@@ -72,8 +74,8 @@ The pictures come from the app's own test, with made-up projects.
    Suggestions for images and video are links. Nothing is downloaded: files you drop on a scene are copied into the project's folder.
    Choose how a picture moves and click the spot that matters. For a web page, give the address and the words to mark, and the app takes the picture.
 5. **Animate and preview.** The voice reads the script and the whole video plays in the app, in 16:9 and 9:16. Click a spot in the picture
-   and write what should change there: only that scene is made again. Look at each track alone, change the voice's speed, pitch and pauses,
-   proofread the subtitles, add name titles, and go back to any version. Every video is measured for fast flashing before you approve it.
+   and write what should change there: only that scene is made again. Look at each track alone, change the voice's speed, pitch and pauses
+   for all of it or one line, add music and sound effects, proofread the subtitles, add name titles, and go back to any version. Every video is measured for fast flashing before you approve it.
 6. **Export.** Choose the shapes and what to make: the whole video, tracks with a transparent background, a Premiere timeline with every track
    on its own layer. Subtitle files, a transcript and the credits always come with it. Earlier exports are kept.
 
@@ -111,6 +113,11 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
 - **Styles with their own world.** Vox, Map route, Kinetic type, PS2, Chalkboard and Comic book each have their own graphics: what every one
   looks like, and what that style never shows, is in [docs/styles](docs/styles).
 - **Voices.** On the Voices page or in the Brief, press **Record my voice** and read a few lines in English or Urdu, or choose a recording. Clone only your own voice, or one you have permission to use.
+  A cloned voice stays on the PC it was made on.
+- **Urdu in your own voice.** Needs the optional OmniVoice model (3.4 GB). **Non-commercial use only (CC BY-NC): not for paid, client or
+  monetized videos.** The app says so before the download and again before an export, and writes the credit for you.
+- **Sound effects.** Small sounds for things that land, turn or get drawn. Choose **Off**, **On their own track** or **In the animations** for
+  each project. They are made on your PC, and you can ask for one in your own words. Music is never added by itself.
 - **Offline mode.** In Settings, Models. Voices and transcripts then run only from this PC. A missing model is named, with an Install button next to it.
 - **Optional engines.** In Settings, with what each one does and whether your PC can run it. **Install** does everything in one click, and nothing downloads before that.
 
@@ -196,6 +203,9 @@ The full plan is in [docs/APP_PLAN.md](docs/APP_PLAN.md).
   named in the app with their authors.
 - The caption styles follow [auto-captions-skill](https://github.com/social-media-skills/auto-captions-skill) (MIT), and the motion rules
   borrow from [motion-skills](https://github.com/iart-ai/motion-skills) (MIT).
+- Sound effects are planned and made with ideas and tools from [earshot](https://github.com/Leonxlnx/earshot) and
+  [sfxwright](https://github.com/m4bwav/sfxwright) (both MIT). They are downloaded when you press **Install**, not kept here.
+- Urdu speech: [OmniVoice](https://github.com/k2-fsa/OmniVoice). Its model is CC BY-NC 4.0, for non-commercial use only.
 - Trailer music: Funk Finesse (licensed track from the owner's library). <!-- TODO: confirm where the track came from and the exact licence wording. -->
 - Map shapes: [Natural Earth](https://www.naturalearthdata.com), public domain.
 

@@ -41,6 +41,9 @@ pub struct Settings {
     pub models_dir: String,
     /// His cloned voices. Empty: `_VEditor/my-voices` in the projects folder.
     pub voices_dir: String,
+    /// Music and sound effects to choose from. Read, never changed.
+    pub music_dir: String,
+    pub sounds_dir: String,
     pub engine_dir: String,
     pub python: String,
     pub node: String,
@@ -57,6 +60,8 @@ pub struct Settings {
     /// How subtitles look in new videos. Empty: as the style has them.
     pub default_subtitles: Option<serde_json::Value>,
     pub default_voice: String,
+    /// Sound effects in new videos: "track", "baked" or "off".
+    pub default_sfx: String,
     pub use_gpu: bool,
     /// Models load only from this PC and none is downloaded on the way. Empty: on as soon as they are all here.
     pub offline: Option<bool>,
@@ -77,6 +82,8 @@ impl Default for Settings {
             media_dir: String::new(),
             models_dir: String::new(),
             voices_dir: String::new(),
+            music_dir: String::new(),
+            sounds_dir: String::new(),
             engine_dir: String::new(),
             python: String::new(),
             node: String::new(),
@@ -88,6 +95,7 @@ impl Default for Settings {
             default_palette: String::new(),
             default_subtitles: None,
             default_voice: String::new(),
+            default_sfx: "track".into(),
             use_gpu: true,
             offline: None,
             other_projects: vec![],

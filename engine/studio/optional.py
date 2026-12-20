@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import threading
 import time
@@ -18,6 +19,16 @@ WORKERS = Path(__file__).parent / "workers"
 SPACY = "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
 VOICES = ["am_michael", "am_fenrir", "af_heart", "af_bella", "bm_george", "bf_emma"]
 GET = "from huggingface_hub import snapshot_download; snapshot_download({repo!r}, allow_patterns={files!r})"
+SFXWRIGHT = """import io, sys, urllib.request, zipfile
+from pathlib import Path
+z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen("https://github.com/m4bwav/sfxwright/archive/3b6ce5a82f335c5cf6d4563814307b179356795b.zip", timeout=60).read()))
+to = Path(sys.prefix).parent / "sfxwright"
+to.mkdir(exist_ok=True)
+for n in z.namelist():
+    inside = n.split("/", 1)[1]
+    if inside == "LICENSE" or (inside.startswith("skills/sfxwright/scripts/") and inside.endswith(".py")):
+        (to / Path(n).name).write_bytes(z.read(n))
+"""
 ENGINES = {
     "kokoro-cpu": {
         "worker": "kokoro_cpu.py",
@@ -25,6 +36,27 @@ ENGINES = {
             ("Downloading PyTorch", ["pip", "torch", "--index-url", "https://download.pytorch.org/whl/cpu"]),
             ("Downloading Kokoro and its word list", ["pip", "kokoro==0.9.4", "soundfile", SPACY]),
             ("Downloading the voices", ["-c", GET.format(repo="hexgrad/Kokoro-82M", files=["config.json", "kokoro-v1_0.pth", *[f"voices/{v}.pt" for v in VOICES]])]),
+        ],
+    },
+    # It borrows PyTorch from the main environment ("shares"), which saves a second copy of 3 GB. Its own, newer packages come first.
+    "omnivoice": {
+        "worker": "speak_omnivoice.py",
+        "card": True,
+        "shares": True,
+        "steps": [
+            ("Downloading the packages", ["pip", "transformers==5.27.1", "accelerate==1.12.0", "pydub==0.25.1", "soundfile==0.14.0"]),
+            ("Downloading OmniVoice", ["pip", "--no-deps", "omnivoice==0.2.1"]),
+            ("Downloading the model", ["-c", "from huggingface_hub import snapshot_download; snapshot_download('k2-fsa/OmniVoice', revision='3fc979d1cd72492cd679c5ac2611e0d7ac047ba1', allow_patterns=['*.json', '*.jinja', '*.safetensors', 'README.md', 'audio_tokenizer/*'])"]),
+        ],
+    },
+    # Two small tools without a model. Each is fixed to the version that was read before it was added.
+    "sound-effects": {
+        "worker": "sound_effects.py",
+        "shares": True,
+        "steps": [
+            ("Downloading earshot", ["pip", "--no-deps", "https://github.com/Leonxlnx/earshot/archive/613c86743cc912c1dbbbf7a8c54ac472184b5b05.zip"]),
+            ("Downloading what it needs", ["pip", "numpy>=1.26", "scipy>=1.11", "soundfile>=0.12", "soxr>=0.3", "numba>=0.58"]),
+            ("Downloading sfxwright", ["-c", SFXWRIGHT]),
         ],
     },
     # Not asked through a worker: studio/words.py starts it with workers/align.py.
@@ -66,10 +98,11 @@ def no_card() -> bool:
         return True
 
 
-def environment(d: Path, online: bool = False) -> dict:
+def environment(d: Path, online: bool = False, card: bool = False) -> dict:
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("PYTHON", "PIP_", "HF_", "HUGGINGFACE", "VIRTUAL_ENV"))}
-    return {**env, "HF_HOME": str(d / "hf"), "PIP_CACHE_DIR": str(d / "cache"), "PIP_NO_INPUT": "1", "PIP_CONFIG_FILE": "nul", "CUDA_VISIBLE_DEVICES": "-1",
-            "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "PYTHONNOUSERSITE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "0" if online else "1", "TORCH_HOME": str(d / "torch")}
+    return {**env, "HF_HOME": str(d / "hf"), "PIP_CACHE_DIR": str(d / "cache"), "PIP_NO_INPUT": "1", "PIP_CONFIG_FILE": "nul", "CUDA_VISIBLE_DEVICES": os.environ.get("CUDA_VISIBLE_DEVICES", "0") if card else "-1",
+            "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "PYTHONNOUSERSITE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "0" if online else "1", "TORCH_HOME": str(d / "torch"),
+            "USE_HUB_KERNELS": "NO"}  # transformers 5 would otherwise fetch compiled code that nobody here has looked at
 
 
 def size_of(d: Path) -> int:
@@ -106,6 +139,8 @@ def install(name: str, size_gb: float) -> None:
         # Made again every time: it takes seconds, and one that was stopped halfway can be broken.
         if subprocess.run([sys.executable, "-m", "venv", "--clear", str(d / "venv")], env=env).returncode:
             raise SystemExit("Could not make the Python environment.")
+        if ENGINES[name].get("shares"):
+            (d / "venv" / "Lib" / "site-packages" / "veditor.pth").write_text(sysconfig.get_paths()["purelib"] + "\n", encoding="utf-8")
         for text, args in steps:
             label[0] = text
             if args[0] == "pip":
@@ -132,6 +167,10 @@ def check(name: str, py: Path, d: Path) -> None:
         out = Path(t) / "out"
         if name == "kokoro-cpu":
             Worker(name, py, d).ask(text="Ready.", voice=VOICES[0], out=f"{out}.wav")
+        elif name == "sound-effects":
+            Worker(name, py, d).ask(words="a soft short whoosh", out=f"{out}.wav")
+        elif name == "omnivoice":
+            Worker(name, py, d).ask(text="Everything is ready now.", language="en", out=f"{out}.wav")
         else:
             import numpy as np
             import soundfile as sf
@@ -147,9 +186,9 @@ class Worker:
         py, d = py or python(name), d or home(name)
         if not py or not d:
             raise SystemExit("This engine is not installed. Open Settings, Optional engines.")
-        self.p = subprocess.Popen([str(py), str(WORKERS / ENGINES[name]["worker"])], env=environment(d), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        self.p = subprocess.Popen([str(py), str(WORKERS / ENGINES[name]["worker"])], env=environment(d, card=ENGINES[name].get("card", False)), stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
 
-    def ask(self, **request) -> None:
+    def ask(self, **request) -> dict:
         try:
             self.p.stdin.write(json.dumps(request) + "\n")
             self.p.stdin.flush()
@@ -159,6 +198,7 @@ class Worker:
         answer = json.loads(line) if line.strip() else {"error": "it stopped. The lines above say why."}
         if "error" in answer:
             raise SystemExit(f"The engine could not finish: {answer['error']}")
+        return answer
 
     def __del__(self):
         p = getattr(self, "p", None)

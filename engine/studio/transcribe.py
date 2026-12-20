@@ -41,6 +41,58 @@ def transcribe(media: str, model: str = "large-v3", language: str | None = None,
     return []
 
 
+def spans(x, sr: int, pause: float = 0.55, least: float = 0.5, under: float = 30.0) -> list[tuple[float, float]]:
+    """Where somebody speaks, from pause to pause, in seconds. Speech is what comes within `under` dB of the loud parts, so a
+    quiet recording is split as well as a loud one."""
+    import numpy as np
+
+    hop = sr // 100
+    n = len(x) // hop
+    if not n:
+        return []
+    loud = 10 * np.log10(np.square(x[: n * hop]).reshape(n, hop).mean(1) + 1e-12)
+    on = np.flatnonzero(np.convolve(loud, np.ones(3) / 3, "same") > np.percentile(loud, 97) - under)
+    out: list[list[int]] = []
+    for i in on:
+        if out and i - out[-1][1] <= pause * 100:
+            out[-1][1] = int(i)
+        else:
+            out.append([int(i), int(i)])
+    end = n / 100
+    return [(max(0.0, a / 100 - 0.08), min(end, b / 100 + 0.14)) for a, b in out if (b - a) / 100 >= least]
+
+
+def phrases(x, sr: int) -> list[dict]:
+    """[{"start", "end", "text", "language", "sure"}] for every phrase, each in the language it is spoken in. A whole recording
+    has only one language for Whisper, and it then translates the rest of it instead of writing it down."""
+    import librosa
+
+    from faster_whisper import WhisperModel
+
+    from . import models
+
+    _add_cuda_dlls()
+    y = librosa.resample(x, orig_sr=sr, target_sr=16000)
+    cuts = spans(x, sr)
+    for device, compute in (("cuda", "float16"), ("cpu", "int8")):
+        try:
+            wm, out = WhisperModel(str(models.folder("whisper")), device=device, compute_type=compute), []
+            for a, b in cuts:
+                z = y[int(a * 16000): int(b * 16000)]
+                odds = dict(wm.detect_language(z)[2])
+                # Urdu and Hindi sound the same to it. He writes Urdu.
+                urdu = odds.get("ur", 0) + odds.get("hi", 0)
+                lang = "ur" if urdu > max(0.35, odds.get("en", 0)) else "en"
+                segs = list(wm.transcribe(z, language=lang, condition_on_previous_text=False)[0])
+                if segs:
+                    out.append({"start": a, "end": b, "text": " ".join(s.text.strip() for s in segs), "language": lang, "sure": max(odds.get("en", 0), urdu), "p": sum(s.avg_logprob for s in segs) / len(segs)})
+            return out
+        except Exception:
+            if device == "cpu":
+                raise
+    return []
+
+
 def _small(media: str) -> list[dict]:
     """The optional small English model, much faster than the large one on a processor."""
     import tempfile

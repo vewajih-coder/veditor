@@ -15,6 +15,10 @@ from .progress import missing, step
 _ALL = {e["id"]: e for e in json.loads((Path(__file__).resolve().parents[2] / "shared" / "engines.json").read_text(encoding="utf-8"))["engines"]}
 
 
+def about(name: str) -> dict:
+    return _ALL[name]
+
+
 def local(name: str) -> Path | None:
     """The folder of a model that has every file it needs."""
     from huggingface_hub import constants

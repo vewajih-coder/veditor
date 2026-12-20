@@ -15,7 +15,8 @@ import {WithCast} from './style/cast';
 import {Cover, sceneMove} from './style/change';
 import {BesideCard, Footage, NameTitles} from './Over';
 import {Pens} from './style/material';
-import type {StoryProject} from './types';
+import {crossing, level, loops, speech, under} from './sound';
+import {storyEnd, type StoryProject} from './types';
 
 /** Main colours that can be told from the background. */
 const seen = (t: Theme): Theme => {
@@ -111,6 +112,25 @@ const Covering: React.FC<{dur: number; turn: number; children: React.ReactNode}>
   return <AbsoluteFill style={{opacity: Math.min(1, (frame + 1) / 7, (dur - frame) / 7), background: t.colors.background}}><Background starts={[0]} turn={turn} />{children}<Finish /></AbsoluteFill>;
 };
 
+/** The music, lower while somebody speaks, and the sound effects, each with its loudest moment at its time. */
+const Sounds: React.FC<{project: StoryProject}> = ({project}) => {
+  const {bed, effects, words} = project, {fps} = useVideoConfig(), long = storyEnd(project);
+  const said = useMemo(() => speech(words ?? []), [words]);
+  return (
+    <>
+      {bed && loops(bed, long).map((l) => (
+        <Sequence key={l.at} from={Math.round(l.at * fps)} durationInFrames={Math.max(1, Math.round(l.long * fps))} layout="none">
+          <Audio src={asset(bed.file)} startFrom={Math.round((bed.from || 0) * fps)} volume={(f) => Math.min(1, level(bed, said, l.at + f / fps, long) * crossing(l, f / fps))} />
+        </Sequence>
+      ))}
+      {effects?.map((e) => {
+        const from = Math.round((e.at - e.peak) * fps);
+        return <Sequence key={e.id} from={Math.max(0, from)} durationInFrames={Math.max(1, Math.ceil(e.seconds * fps) + Math.min(0, from))} layout="none"><Audio src={asset(e.file)} startFrom={Math.max(0, -from)} volume={(f) => Math.min(1, under(e, said, Math.max(0, from) / fps + f / fps))} /></Sequence>;
+      })}
+    </>
+  );
+};
+
 export const Story: React.FC<StoryProject> = (p) => {
   const theme = useMemo(() => resolveTheme(p.theme, p.palette), [p.theme, p.palette]);
   const {fps} = useVideoConfig();
@@ -139,6 +159,7 @@ export const Story: React.FC<StoryProject> = (p) => {
       {p.names?.length && on('names') ? <NameTitles list={p.names} subtitles={subtitles} /> : null}
       {subtitles && p.words && on('captions') && <Subtitles words={p.words} look={subtitles} />}
       {p.voice && <Audio src={asset(p.voice)} />}
+      <Sounds project={p} />
     </Stage>
   );
 };

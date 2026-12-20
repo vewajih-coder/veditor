@@ -56,7 +56,8 @@ async function launch() {
     const d = JSON.parse(m.data);
     if (d.id) waiting.get(d.id)?.(d);
     if (d.method === 'Runtime.exceptionThrown') problems.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
-    if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error') problems.push(d.params.entry.text);
+    // The window of a line asks for the next take until there is none, so one missing take is how it should be.
+    if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/takes(%2F|%5C|\/|\\)[^/]*\.wav/i.test(d.params.entry.url ?? '')) problems.push(`${d.params.entry.text} ${d.params.entry.url ?? ''}`);
   };
   ws.onclose = () => waiting.forEach((settle) => settle({error: {message: 'The window was closed'}}));
   const send = (method, params = {}) => new Promise((ok, no) => {
@@ -227,7 +228,7 @@ try {
   await a.js('location.reload()').catch(() => {});
   await until('all checks', async () => /Everything VEditor needs is here|to look at/.test(await a.text()), 120);
   console.log((await a.js(`[...document.querySelectorAll('.checks li')].map((l) => l.innerText.replaceAll('\\n', ' | ')).join('\\n')`)));
-  assert.equal(await a.js(`document.querySelectorAll('.checks .fit').length`), 6, 'an engine does not say whether it works on this PC');
+  assert.equal(await a.js(`document.querySelectorAll('.checks .fit').length`), JSON.parse(readFileSync(path.resolve(engine, '../shared/engines.json'), 'utf8')).engines.length, 'an engine does not say whether it works on this PC');
   await a.shot('1-system-check');
   passed('system check opens on first start');
   if (PICTURES) await pictures();
@@ -526,6 +527,8 @@ try {
   await a.click('Storyboard');
   await a.click('Draw them again');
   await until('all pictures', () => board().scenes.every((s) => s.stills?.['16:9']), 180);
+  // The last picture is in the file a moment before its task ends, and nothing can be saved until then.
+  await until('the drawing to end', async () => !(await a.invoke('list_jobs')).some((x) => !x.finished), 60);
   await until('the second place', () => a.js(`(() => { const e = document.querySelector('[data-place="c000003/pictures.1"]'); const b = e && [...e.querySelectorAll('.suggestions button')].find((x) => /In this project/.test(x.innerText)); if (!b) return false; b.click(); return true; })()`));
   await until('the picture in the second place', () => board().scenes[2].props.pictures[1].src === pic.src && !board().scenes[2].props.pictures[0].src);
   await until('it drawn', () => a.js(`![...document.querySelectorAll('.finder .btn')].some((b) => b.disabled)`), 180);
@@ -546,6 +549,10 @@ try {
   await a.click('Brief');
   await a.click('George');
   await until('the voice', () => JSON.parse(readFileSync(path.join(plain, 'project.json'), 'utf8')).voice === 'bm_george');
+  await a.click('Off'); // no sounds of its own while the tracks are made: choosing them asks the AI
+  await until('no sound effects', () => JSON.parse(readFileSync(path.join(plain, 'project.json'), 'utf8')).sfx === 'off');
+  await a.js(`[...document.querySelectorAll('h2')].find((h) => h.innerText === 'Sound effects').scrollIntoView()`);
+  await a.shot('5l-brief-sounds');
   await a.click('Storyboard');
   await a.click('Animate and preview');
   await a.click('Make the moving tracks');
@@ -585,6 +592,53 @@ try {
   await free();
   assert.ok(faster.lines.at(-1).end < first.lines.at(-1).end - 0.5 && faster.scenes[1].start < first.scenes[1].start + 0.01, 'the graphics did not follow the voice');
   await a.shot('5p-voice');
+  // One line of its own: slower, with a pause before it and a word that is stressed.
+  await a.press(`.film-lines li:nth-child(2) .icon-btn`);
+  await a.js(`document.querySelector('.stress button').click()`);
+  const slide = (n, v) => a.js(`(() => { const r = document.querySelectorAll('dialog .slider input')[${n}]; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(r, '${v}'); r.dispatchEvent(new Event('input', {bubbles: true})); })()`);
+  await slide(0, 0.8);
+  await slide(2, 0.6);
+  await a.shot('5p-line');
+  await a.click('Use this');
+  const single = await until('the line of its own', () => { const f = tracksOf(); return f.lines[1].say && f; }, 120);
+  await free();
+  assert.deepEqual(single.lines[1].say, {speed: 0.8, before: 0.6, strong: [0]});
+  const long = (f, i) => f.lines[i].end - f.lines[i].start;
+  assert.ok(Math.abs(long(single, 1) / long(faster, 1) - 1.25) < 0.05 && Math.abs(long(single, 0) - long(faster, 0)) < 0.05, `the wrong line changed: ${long(single, 1)} ${long(faster, 1)}`);
+  assert.ok(Math.abs(single.lines[1].start - single.lines[0].end - (faster.lines[1].start - faster.lines[0].end) - 0.6) < 0.05, 'the pause is not there');
+  // Music with a beat of 120, lower under the voice, sounds, and the cuts on the beat.
+  const music = path.join(dir, 'music');
+  mkdirSync(music, {recursive: true});
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'aevalsrc=0.7*sin(2*PI*110*t)*exp(-mod(t\\,0.5)*30):d=40', path.join(music, 'Steady beat.wav')]);
+  await a.invoke('save_settings', {settings: {...now, mediaDir: pics, musicDir: music}});
+  await tabOf('Music and sounds');
+  await a.click('Choose music');
+  await until('his music', () => a.js(`document.querySelector('.sound-files li span')?.innerText === 'Steady beat.wav'`));
+  await a.shot('5p-music');
+  await a.js(`document.querySelector('.sound-files .link').click()`);
+  const tune = await until('the music', () => tracksOf().music, 120);
+  await free();
+  assert.ok(Math.abs(tune.bpm - 120) < 0.1 && existsSync(path.join(plain, tune.file)) && existsSync(path.join(music, 'Steady beat.wav')), JSON.stringify({...tune, beats: 0}));
+  await a.click('On their own track');
+  await until('the sounds to be on', () => JSON.parse(readFileSync(path.join(plain, 'project.json'), 'utf8')).sfx === 'track');
+  if (process.argv.includes('--claude')) await a.click('Suggest sounds');
+  else await a.invoke('run_story', {path: plain, step: 'sounds', cut: 'main', ask: {suggest: true, simple: true}});
+  await until('the suggestion', () => /suggested|made for the scenes/.test(tracksOf().why), 240);
+  await free();
+  await a.click('Add one at this moment');
+  await a.js(`document.querySelector('dialog .film-lines .link').click()`);
+  await until('his own sound', () => tracksOf().effects.some((e) => e.name === 'Whoosh' && !e.suggested), 120);
+  await free();
+  if (await a.js(`[...document.querySelectorAll('.link')].some((b) => b.innerText === 'Put the cuts on the beat')`)) {
+    await a.click('Put the cuts on the beat');
+    await until('the cuts', () => /on the beat/.test(tracksOf().why), 120);
+    await free();
+  }
+  for (const s of tracksOf().scenes.slice(1)) assert.ok(Math.abs(s.start * 2 - Math.round(s.start * 2)) < 0.06, `a cut at ${s.start} is off the beat`);
+  await a.press('.transport button');
+  await sleep(2500);
+  await a.press('.transport button');
+  await a.shot('5p-sounds');
   await tabOf('Name titles');
   await a.click('Add one at this moment');
   await a.type('.name-title input', 'Sam Reed');
@@ -604,7 +658,7 @@ try {
   await a.click('Approve everything');
   await a.click('Go to export');
   await until('the export page', async () => (await a.js(`document.querySelector('main h1').innerText`)) === 'Export');
-  assert.ok(['t3', 't4b', 't5', 'names', 'captions'].every((t) => tracksOf().approved[t]), JSON.stringify(tracksOf().approved));
+  assert.ok(['t3', 't4b', 't5', 'sounds', 'names', 'captions'].every((t) => tracksOf().approved[t]), JSON.stringify(tracksOf().approved));
   // The whole video, the titles on their own with a transparent background, and a Premiere timeline.
   await a.js(`document.querySelector('[role=switch][aria-label="Premiere timeline"]').click()`);
   await a.click('Titles');
@@ -619,6 +673,7 @@ try {
   await until('the page to be free', () => a.js(`!document.querySelector('.gate .btn.main').disabled`), 60);
   const made = exportsOf()[0];
   for (const what of ['video', 't3', 'premiere', 'words']) assert.ok(made.files.some((f) => f.what === what && existsSync(path.join(made.folder, f.file))), what);
+  for (const f of ['Sound.wav', 'Music.wav', 'Sound effects.wav']) assert.ok(Math.abs(probe(path.join(made.folder, 'Premiere', f)) - tracksOf().duration) < 0.05, f);
   assert.deepEqual(made.flashes, []);
   await until('the finished video', () => a.js(`(() => { const v = document.querySelector('.export video'); return v?.readyState >= 1 && Math.abs(v.duration - ${tracksOf().duration}) < 0.2; })()`));
   await a.shot('5t-exported');
@@ -787,7 +842,7 @@ try {
   await a.click('Optional engines');
   await until('the optional engines', async () => /Kokoro \(CPU\)/.test(await a.text()), 60);
   assert.equal(await a.js(`[...document.querySelectorAll('.engine footer .btn')].filter((b) => b.innerText === 'Install' && !b.disabled).length`), 2);
-  await assert.rejects(a.invoke('install_engine', {id: 'kokoro'}), /not an optional one/);
+  await assert.rejects(a.invoke('install_engine', {id: 'kokoro', agreed: false}), /not an optional one/);
   await a.shot('9e-optional-engines');
   await a.click('Models');
   await until('the models', async () => /Works well on this PC/.test(await a.text()), 60);
@@ -802,8 +857,25 @@ try {
   await until('its install button', () => a.js(`[...document.querySelectorAll('dialog .offer .btn')].some((b) => b.innerText === 'Install' && !b.disabled)`));
   await a.shot('9g-missing-model');
   await a.click('Close');
+  // Urdu without its model: the rules come first, nothing is loaded before they are ticked, and there is a way back.
+  const anew = async () => { await a.js(`location.reload()`); await sleep(1000); await until('the app again', () => a.js(`!!document.querySelector('aside button.tasks')`)); };
+  await anew();
+  await a.click('New video');
+  await a.click('Urdu');
+  await until('the rules', async () => /Not for commercial, paid, client or monetized videos/.test(await a.text()) && /Only clone your own voice/.test(await a.text()));
+  const load = `[...document.querySelectorAll('dialog[open] .btn')].find((b) => b.innerText.trim() === 'I understand, download')`;
+  assert.equal(await a.js(`${load}.disabled`), true);
+  await a.press('.check-line input');
+  await until('it can be downloaded', () => a.js(`!${load}.disabled`), 60);
+  await a.shot('9i-urdu-model');
+  await a.click('Choose another language');
+  await until('the form again', () => a.js(`document.querySelectorAll('dialog[open]').length === 1`));
+  await a.click('Cancel');
+  await assert.rejects(a.invoke('install_engine', {id: 'omnivoice', agreed: false}), /rules/i);
   await a.invoke('save_settings', {settings: kept});
-  assert.ok(!existsSync(path.join(dir, 'no models', 'hub')));
+  await anew();
+  await a.click('Settings');
+  assert.ok(!existsSync(path.join(dir, 'no models', 'hub')) && !existsSync(path.join(dir, 'no models', 'veditor-engines')));
   passed('offline mode: a missing model is named, with its Install button, and nothing is downloaded');
   await a.click('AI provider');
   await until('both cards', () => a.js(`document.querySelectorAll('.provider').length === 2 && ![...document.querySelectorAll('.provider')].some((p) => /Looking/.test(p.innerText))`), 60);

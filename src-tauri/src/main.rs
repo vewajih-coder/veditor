@@ -192,7 +192,8 @@ fn list_projects(st: State<App>) -> Vec<Entry> {
 fn create_project(st: State<App>, input: NewProject) -> Res<Entry> {
     let s = st.settings();
     let mut e = projects::create(&s.projects()?, input)?;
-    if !s.default_palette.is_empty() || s.default_subtitles.is_some() {
+    if !s.default_palette.is_empty() || s.default_subtitles.is_some() || s.default_sfx != "track" {
+        e.project.extra.insert("sfx".into(), s.default_sfx.clone().into());
         e.project.extra.insert("palette".into(), s.default_palette.clone().into());
         if let Some(look) = s.default_subtitles {
             e.project.extra.insert("subtitles".into(), look);
@@ -535,6 +536,7 @@ fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value
         "page" => "Take a picture of the page",
         "film" => "Make the moving tracks",
         "voice" => "Change the voice",
+        "sounds" => "Change the music and sounds",
         "revise" => "Change what you noted",
         "look" => "Look the video over",
         "flash" => "Check for flashing",
@@ -580,7 +582,16 @@ fn add_media(path: String, files: Vec<String>, take_away: bool, link: String, li
 fn media_folder(app: AppHandle, st: State<App>) -> Vec<story::Found> {
     let dir = PathBuf::from(st.settings().media_dir);
     allow(&app, &dir);
-    story::in_folder(&dir)
+    story::in_folder(&dir, story::kind, 200)
+}
+
+/// The music or the sound effects in the folder he chose for them.
+#[tauri::command(async)]
+fn sound_folder(app: AppHandle, st: State<App>, what: String) -> Vec<story::Found> {
+    let s = st.settings();
+    let dir = PathBuf::from(if what == "music" { s.music_dir } else { s.sounds_dir });
+    allow(&app, &dir);
+    story::in_folder(&dir, story::sound, 1000)
 }
 
 /// Only web pages: a path or another kind of address could start a program.
@@ -703,7 +714,7 @@ fn set_up(st: State<App>, id: String, how: String) -> Res<Option<Job>> {
             }
             return Ok(Some(st.queue.add(pipeline(&s, "fetch-model", &format!("Install {}", e.name), Lane::Light, None, &["fetch-model", &id])?)));
         }
-        "whisperx" | "kokoro-cpu" | "whisper-small" => return install_engine(st, id).map(Some),
+        "whisperx" | "kokoro-cpu" | "whisper-small" | "omnivoice" | "sound-effects" => return install_engine(st, id, how == "agreed").map(Some),
         _ => {}
     }
     twice(&format!("tool-{id}"))?;
@@ -737,11 +748,14 @@ fn list_engines(st: State<App>, only: Option<Vec<String>>) -> engines::Report {
 
 /// Only his click on Install gets here.
 #[tauri::command(async)]
-fn install_engine(st: State<App>, id: String) -> Res<Job> {
+fn install_engine(st: State<App>, id: String, agreed: bool) -> Res<Job> {
     let s = st.settings();
     let e = can_run(&s, &id)?;
     if !e.optional && id != "whisperx" {
         return Err("That engine is not an optional one.".into());
+    }
+    if engines::has_rules(&id) && !agreed {
+        return Err(format!("Read the rules of {} and tick that you understand them first.", e.name));
     }
     let kind = format!("engine-{id}");
     if st.queue.list().iter().any(|j| j.kind == kind && j.finished.is_none()) {
@@ -966,7 +980,7 @@ fn main() {
             save_transcript,
             recycle_transcript,
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, sound_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

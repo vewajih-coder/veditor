@@ -2,9 +2,9 @@ import {open as choose, save as saveAs} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
 import {LIST_STYLES} from '../engine/src/look';
 import {cleanParts, PARTS, type PartName} from '../engine/src/styles';
-import {ago, call, fileUrl, kindOf, lookAbout, lookGroups, lookImage, lookName, lookOf, namesOf, originalLook, savedLook, splitLook, styleOf, useProjects, voices, type Kind} from './api';
+import {ago, call, fileUrl, kindOf, lookAbout, lookGroups, lookImage, lookName, lookOf, namesOf, originalLook, hasEngine, savedLook, splitLook, styleOf, useProjects, voices, type Kind} from './api';
 import {useApp} from './App';
-import {EngineOffer} from './Engines';
+import {EngineOffer, UrduRule} from './Engines';
 import {LookEditor, LookView, tagsOf, useFilter} from './Looks';
 import {Bar, Button, Confirm, DetailHero, Field, MasterDetail, Note, Panel, Pill, Row, Segments} from './ui';
 import {CloneCard, CloneDialog, usePlayer, type How} from './Voice';
@@ -169,7 +169,7 @@ export const Voices: React.FC = () => {
           <section className="block">
             <h2>Hear it say something</h2>
             <div className="idea-add">
-              <input aria-label="Test sentence" placeholder="Type a sentence" maxLength={300} value={line} onChange={(e) => setLine(e.target.value)} />
+              <input aria-label="Test sentence" placeholder={hasEngine('omnivoice') ? 'Type a sentence, in English or Urdu' : 'Type a sentence'} dir="auto" maxLength={300} value={line} onChange={(e) => setLine(e.target.value)} />
               <Button icon="voiceSample" disabled={busy || !line.trim()} onClick={() => (stop(), void attempt(() => call.sayLine(voice.id, line)))}>Say it</Button>
             </div>
             {busy && <span className="engine-load"><Bar value={saying.progress} label="Test sentence" /><span className="hint">{saying.stage || 'Getting ready'}</span></span>}
@@ -177,6 +177,7 @@ export const Voices: React.FC = () => {
             {saying?.status === 'done' && <p className="hint">Press Hear it to listen. It stays as the sample of this voice.</p>}
           </section>
         )}
+        {voice.own && (hasEngine('omnivoice') ? <UrduRule /> : <EngineOffer id="omnivoice" />)}
         <EngineOffer id="kokoro-cpu" />
         {voice.own && <section className="notes"><Note icon="info">Say when a voice is made by a computer where the platform asks for it. YouTube, TikTok and Meta have a setting for that when you upload.</Note><Note>Speed, pitch and trimming are in a project, on the Animate page, under Voice.</Note></section>}
       </MasterDetail>

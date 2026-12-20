@@ -1,11 +1,12 @@
 """The moving video, from an approved storyboard to approved tracks.
 
 tracks/film.json is everything the preview and the export play:
-  lines      the spoken lines with their real times, and which take of the voice each one uses
+  lines      the spoken lines with their real times, which take of the voice each one uses, and how that line is said
   words      every spoken word with its time, for the subtitles
   scenes     the graphics, each on its track
   names      name titles (lower thirds) he added
   notes      what he pinned to a moment of the preview, and what came of it
+  music      one piece of music under it, and effects: short sounds at their moments. See studio/sounds.py
   voice      speed, pitch and pause of a voice that reads the script
   sound      the voice, or the sound of his recording
   footage    his cut recording, when the graphics go over it
@@ -24,7 +25,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import llm, looks, render, stills, story, words
+from . import llm, looks, render, sounds, stills, story, words
 from .head import ffmpeg, read, write
 from .progress import notice, result, step
 
@@ -70,9 +71,10 @@ def make(project: Path, cut: str, ask: dict) -> None:
     was = {x["id"]: x for x in old.get("lines", [])}
     film = {
         "lines": [{"id": x["id"], "text": x["text"], "start": x["start"], "end": x["end"], "new": bool(x["section"]) and i > 0,
-                   **({"shown": was[x["id"]]["shown"]} if was.get(x["id"], {}).get("shown") and was[x["id"]]["text"] == x["text"] else {})} for i, x in enumerate(planned)],
+                   **({k: was[x["id"]][k] for k in ("shown", "say") if was[x["id"]].get(k)} if was.get(x["id"], {}).get("text") == x["text"] else {})} for i, x in enumerate(planned)],
         "scenes": [{k: s[k] for k in ("id", "lines", "text", "start", "end", "type", "track", "props", "idea", "show") if k in s} for s in b["scenes"]],
         "names": old.get("names", []), "notes": old.get("notes", []), "approved": {}, "voice": old.get("voice"), "sound": None, "footage": None, "words": [],
+        "music": old.get("music"), "effects": old.get("effects") or [],
         "board": b["approved"],
     }
     s = read(story.path(project, "script", cut)) or {}
@@ -96,11 +98,23 @@ def make(project: Path, cut: str, ask: dict) -> None:
             notice("No voice is chosen in the Brief, so the video is silent and its times are estimates.")
     correct(film)
     film["duration"] = end_of(film)
+    at = {x["id"]: x["start"] for x in film["lines"]}
+    both = [(x["start"], at[x["id"]]) for x in old.get("lines", []) if x["id"] in at]
+    for e in film["effects"]:  # each stays as far from the line it belongs to as it was
+        a, b = max((p for p in both if p[0] <= e["at"] + 0.3), default=(0.0, 0.0))
+        e["at"] = round(min(film["duration"], max(0.0, e["at"] - a + b)), 2)
+    # With the sounds switched on they come with the animations. His own and the ones he changed stay.
+    if (p.get("sfx") or "track") != "off" and not any(e.get("suggested") for e in film["effects"]) and optional.python("sound-effects"):
+        try:
+            sounds.plan(project, film)
+        except SystemExit as problem:
+            notice(f"The video is ready, but without suggested sound effects: {problem}")
     put(project, cut, film, "Made from the storyboard")
+    sounds.listed(project, cut, p, film)
 
 
 def end_of(film: dict) -> float:
-    return round(max([film["lines"][-1]["end"] + AFTER, *(s["end"] for s in film["scenes"]), *(n["end"] for n in film["names"])]), 3)
+    return round(max([film["lines"][-1]["end"] + (film["lines"][-1].get("say") or {}).get("after", 0) + AFTER, *(s["end"] for s in film["scenes"]), *(n["end"] for n in film["names"])]), 3)
 
 
 def correct(film: dict) -> None:
@@ -177,6 +191,11 @@ def takes_of(project: Path, voice: str, text: str) -> list[str]:
     return sorted(found, key=lambda n: int(n.rsplit("-", 1)[1]))
 
 
+def unpaid(film: dict) -> bool:
+    """Was any line of this video spoken by OmniVoice? Then it may not be used for paid work."""
+    return bool(film.get("voice")) and any(stills.URDU.search(x["text"]) for x in film.get("lines") or [])
+
+
 def record(project: Path, voice: str, texts: list[str], span: tuple[float, float]) -> None:
     """One new take of each text, with the time of every word in it."""
     import numpy as np
@@ -192,6 +211,7 @@ def record(project: Path, voice: str, texts: list[str], span: tuple[float, float
     engine = voices.engine_for(voice)
     made: list[tuple[str, str, float]] = []
     heard, at, segments = [], 0.0, []
+    texts = sorted(texts, key=lambda t: bool(stills.URDU.search(t)))  # each language has an engine of its own, so one after the other
     for i, text in enumerate(texts):
         step(a + (b - a) * (0.15 + 0.7 * i / len(texts)), f"Recording line {i + 1} of {len(texts)}")
         x = tight(np.asarray(engine.say(text), dtype=np.float32), engine.sr)
@@ -245,6 +265,48 @@ def speak(project: Path, cut: str, film: dict, again: list[str], span=(0.02, 0.9
     correct(film)
 
 
+SAY = {"speed": (0.6, 1.5, 1.0), "pitch": (-6.0, 6.0, 0.0), "before": (0.0, 3.0, 0.0), "after": (0.0, 3.0, 0.0)}  # least, most, and what changes nothing
+
+
+def said_as(ask, text: str) -> dict | None:
+    """How one line is said, on top of the settings of the whole voice. Nothing that changes nothing is kept."""
+    if not isinstance(ask, dict):
+        return None
+    out = {}
+    for k, (least, most, usual) in SAY.items():
+        if isinstance(ask.get(k), (int, float)) and (n := round(min(most, max(least, float(ask[k]))), 2)) != usual:
+            out[k] = n
+    strong = sorted({i for i in ask.get("strong") or [] if isinstance(i, int) and 0 <= i < len(text.split())})
+    return out | ({"strong": strong} if strong else {}) or None
+
+
+def bent(sound, sr: int, tempo: float, pitch: float):
+    """The same words faster or slower, higher or lower."""
+    import numpy as np
+
+    if abs(tempo - 1) < 0.001 and not pitch:
+        return sound
+    raw = ["-f", "f32le", "-ar", str(sr), "-ac", "1"]
+    r = subprocess.run(["ffmpeg", "-v", "error", *raw, "-i", "-", "-af", f"rubberband=tempo={tempo:.4f}:pitch={2 ** (pitch / 12):.6f}:formant=preserved", *raw, "-"], input=sound.astype(np.float32).tobytes(), capture_output=True)
+    if r.returncode or not r.stdout:
+        raise SystemExit(f"A line could not be changed: {r.stderr.decode(errors='replace').strip()[-300:]}")
+    return np.frombuffer(r.stdout, np.float32).copy()
+
+
+def stress(sound, sr: int, spoken: list[dict], strong: list[int]):
+    """The chosen words a good deal louder, with soft edges, so they stand out from the rest of the line."""
+    import numpy as np
+
+    gain = np.ones(len(sound), np.float32)
+    for i in strong:
+        if i < len(spoken):
+            a, b = int(max(0, spoken[i]["start"] - 0.02) * sr), int((spoken[i]["end"] + 0.02) * sr)
+            edge = int(0.04 * sr)
+            x = np.arange(len(sound))
+            gain = np.maximum(gain, 1 + 0.7 * np.clip(np.minimum((x - a) / edge + 1, (b - x) / edge + 1), 0, 1).astype(np.float32))
+    return np.clip(sound * gain, -1, 1)
+
+
 def join(project: Path, cut: str, film: dict) -> list[dict]:
     """The chosen takes as one sound. Returns the lines with their new times and fills in the words."""
     import numpy as np
@@ -252,11 +314,15 @@ def join(project: Path, cut: str, film: dict) -> list[dict]:
 
     v, folder = film["voice"], project / "audio" / "takes"
     speed = min(1.5, max(0.6, float(v["speed"])))
-    parts, lines, said, at, sr = [], [], [], 0.0, 0
+    # When a line has a speed or a pitch of its own, every line is changed once by itself. Else the whole voice is, in one go.
+    each = any((x.get("say") or {}).get(k) for x in film["lines"] for k in ("speed", "pitch"))
+    stretch = 1.0 if each else speed
+    parts, lines, said, at, sr, rest = [], [], [], 0.0, 0, 0.0
     for i, x in enumerate(film["lines"]):
         meta = read(folder / f"{x['take']}.json")
         sound, rate = sf.read(folder / f"{x['take']}.wav", dtype="float32")
-        sr = sr or rate
+        sr, say = sr or rate, x.get("say") or {}
+        rest += say.get("before", 0)
         a, b = x.get("trim") or (0.0, meta["seconds"])
         a = min(max(0.0, a), meta["seconds"] - 0.1)
         b = min(max(a + 0.1, b), meta["seconds"])
@@ -266,30 +332,38 @@ def join(project: Path, cut: str, film: dict) -> list[dict]:
         piece[:edge] *= ramp
         piece[len(piece) - edge:] *= ramp[::-1]
         if i:
-            pause = np.zeros(int((v["gap"] + (NEW_PART if x.get("new") else 0)) * speed * sr), np.float32)  # stretched with the rest below
-            parts.append(pause)
-            at += len(pause) / sr
+            rest += v["gap"] + (NEW_PART if x.get("new") else 0)
+        if rest:
+            parts.append(np.zeros(int(rest * stretch * sr), np.float32))  # stretched with the rest below
+            at += len(parts[-1]) / sr
+        rest = say.get("after", 0)
+        whole_of = len(piece) / sr
+        if say.get("strong"):
+            piece = stress(piece, sr, [{"start": w["start"] - a, "end": w["end"] - a} for w in meta["words"]], say["strong"])
+        if each:
+            piece = bent(piece, sr, min(2.0, max(0.5, speed * say.get("speed", 1))), float(v["pitch"]) + say.get("pitch", 0))
+        longer = len(piece) / sr / whole_of
         for w in meta["words"]:
             if (w["start"] + w["end"]) / 2 >= a and (w["start"] + w["end"]) / 2 <= b:
-                said.append({"word": w["word"], "start": at + max(0, w["start"] - a), "end": at + min(b, w["end"]) - a})
+                said.append({"word": w["word"], "start": at + max(0, w["start"] - a) * longer, "end": at + (min(b, w["end"]) - a) * longer})
         lines.append({**x, "start": at, "end": at + len(piece) / sr, "seconds": meta["seconds"]})
         parts.append(piece)
         at += len(piece) / sr
-    what = json.dumps([[x["take"], x.get("trim"), x.get("new")] for x in film["lines"]] + [speed, v["pitch"], v["gap"]])
+    what = json.dumps([[x["take"], x.get("trim"), x.get("new"), *([x["say"]] if x.get("say") else [])] for x in film["lines"]] + [speed, v["pitch"], v["gap"]])
     out = project / "audio" / f"voice{'-vertical' if cut == 'vertical' else ''}-{hashlib.sha256(what.encode()).hexdigest()[:10]}.flac"
     if not out.is_file():
         step(0.92, "Joining the voice")
         with tempfile.TemporaryDirectory(prefix="studio-voice-") as tmp:
             whole, part = Path(tmp) / "voice.wav", out.with_suffix(".partial.flac")
             sf.write(whole, np.concatenate(parts), sr)
-            change = f"rubberband=tempo={speed}:pitch={2 ** (float(v['pitch']) / 12):.6f}:formant=preserved," if speed != 1 or v["pitch"] else ""
+            change = f"rubberband=tempo={speed}:pitch={2 ** (float(v['pitch']) / 12):.6f}:formant=preserved," if not each and (speed != 1 or v["pitch"]) else ""
             r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-nostdin", "-i", str(whole), "-af", f"{change}loudnorm=I=-16:TP=-1.5:LRA=11", "-ar", "48000", str(part)], capture_output=True, text=True)
             if r.returncode:
                 raise SystemExit(f"The voice could not be joined: {r.stderr.strip()[-300:]}")
             os.replace(part, out)
     # What the stretched sound really measures, so words never drift in a long video.
     scale = sf.info(out).duration / at
-    if abs(scale * speed - 1) > 0.02:
+    if abs(scale * stretch - 1) > 0.02:
         raise SystemExit("The joined voice does not have the length it should have. Try again.")
     for x in [*lines, *said]:
         x["start"], x["end"] = round(x["start"] * scale, 3), round(x["end"] * scale, 3)
@@ -324,7 +398,7 @@ def follow(film: dict, lines: list[dict]) -> None:
         start, end = to(s["start"]), to(s["end"])
         s["props"] = inside(s["props"], s["start"], start, max(0.0, end - start - 0.5))
         s["start"], s["end"] = round(start, 3), round(end, 3)
-    for x in [*film["names"], *(n for n in film["notes"] if n["state"] == "open")]:
+    for x in [*film["names"], *(n for n in film["notes"] if n["state"] == "open"), *(film.get("effects") or [])]:
         for k in ("start", "end", "at"):
             if k in x:
                 x[k] = round(to(x[k]), 3)
@@ -352,6 +426,10 @@ def voice(project: Path, cut: str, ask: dict) -> None:
             x.pop("trim", None)
             if mine["trim"]:
                 x["trim"] = [round(float(t), 3) for t in mine["trim"][:2]]
+        if "say" in mine:
+            x.pop("say", None)
+            if how := said_as(mine["say"], x["text"]):
+                x["say"] = how
     again = [str(i) for i in ask.get("again") or []]
     speak(project, cut, film, again)
     film["duration"] = end_of(film)
@@ -491,9 +569,14 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
         light = project / ".cache" / "film" / "footage.mp4"
         foot = {**foot, "src": str(light if small and light.is_file() else project / foot["file"])}
     urdu = looks.urdu_font() if stills.URDU.search(json.dumps([scenes, film["words"], film["names"]], ensure_ascii=False)) else None
+    music = film.get("music")
     return {"mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
             "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") else None, "words": film["words"], "urdu": str(urdu) if urdu else None, "scenes": scenes, "names": film["names"],
-            "voice": str(project / film["sound"]) if film.get("sound") else None, "footage": foot}
+            "voice": str(project / film["sound"]) if film.get("sound") else None, "footage": foot,
+            "bed": {**music, "file": str(project / music["file"])} if music else None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
+
+
+SILENT = {"voice": None, "bed": None, "effects": []}
 
 
 def frames(project: Path, cut: str, film: dict, notes: list[dict], out: Path) -> None:
@@ -505,7 +588,7 @@ def frames(project: Path, cut: str, film: dict, notes: list[dict], out: Path) ->
     with tempfile.TemporaryDirectory(prefix="studio-frames-") as tmp:
         public = Path(tmp) / "public"
         public.mkdir()
-        ready = {f: render.stage_media({**props_of(project, cut, film, f, small=True), "voice": None}, public) for f in {n["shape"] if n.get("shape") in formats else formats[0] for n in notes}}
+        ready = {f: render.stage_media({**props_of(project, cut, film, f, small=True), **SILENT}, public) for f in {n["shape"] if n.get("shape") in formats else formats[0] for n in notes}}
         for i, n in enumerate(notes):
             shape = n["shape"] if n.get("shape") in formats else formats[0]
             todo.append({"composition": "Story", "props": ready[shape], "frame": round(n["at"] * stills.FPS), "out": str(out / f"note-{i + 1}.jpg"), "scale": 0.5})
@@ -577,7 +660,7 @@ def scene_frames(project: Path, cut: str, film: dict, shape: str, out: Path) -> 
     with tempfile.TemporaryDirectory(prefix="studio-frames-") as tmp:
         public = Path(tmp) / "public"
         public.mkdir()
-        props = render.stage_media({**props_of(project, cut, film, shape, small=True), "voice": None}, public)
+        props = render.stage_media({**props_of(project, cut, film, shape, small=True), **SILENT}, public)
         stills.shoot([{"composition": "Story", "props": props, "frame": round(late(s) * stills.FPS), "out": str(f), "scale": 0.34 if shape == "16:9" else 0.38} for s, f in zip(film["scenes"], names)], public, Path(tmp), (0.02, 0.5))
     return names
 
@@ -598,7 +681,7 @@ def check(project: Path, cut: str, ask: dict) -> None:
             public, out = Path(tmp) / "public", Path(tmp) / "small.mp4"
             public.mkdir()
             props = Path(tmp) / "props.json"
-            props.write_text(json.dumps(render.stage_media({**props_of(project, cut, film, shape, small=True), "voice": None}, public)), encoding="utf-8")
+            props.write_text(json.dumps(render.stage_media({**props_of(project, cut, film, shape, small=True), **SILENT}, public)), encoding="utf-8")
             job = {"composition": "Story", "props": str(props), "public": str(public), "out": str(out), "scale": 0.2, "span": [a, a + (b - a) * 0.95]}
             if subprocess.run([os.environ.get("STUDIO_NODE") or "node", str(render.APP / "render.mjs"), json.dumps(job)], cwd=render.APP, check=False).returncode:
                 raise SystemExit("The video could not be drawn. The lines above say why.")
@@ -675,4 +758,4 @@ def merged(both, count: int, fps: int = 30) -> list[tuple[float, float]]:
     return [(round(a, 2), round(b, 2)) for a, b in out]
 
 
-STEPS = {"film": make, "voice": voice, "revise": revise, "look": look_over, "flash": check}
+STEPS = {"film": make, "voice": voice, "revise": revise, "look": look_over, "flash": check} | sounds.STEPS

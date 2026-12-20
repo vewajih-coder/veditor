@@ -3,7 +3,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import phrasesFile from '../shared/voice-phrases.json';
 import {call, voiceOf, voices, type Part, type Voice} from './api';
 import {useApp} from './App';
-import {EngineOffer, JobProblem} from './Engines';
+import {EngineOffer, JobProblem, UrduRule, useUrdu} from './Engines';
 import {Bar, Button, Dialog, Field, Icon, Note, Segments} from './ui';
 
 /** One voice at a time. Pressing the playing one stops it. */
@@ -50,7 +50,7 @@ export const CloneCard: React.FC<{start: (how: How) => void}> = ({start}) => (
 );
 
 /** Every voice with a button to hear it. `ask` adds a row for choosing none. */
-export const VoiceList: React.FC<{value: string; set: (id: string) => void; ask?: string}> = ({value, set, ask}) => {
+export const VoiceList: React.FC<{value: string; set: (id: string) => void; ask?: string; /** Only cloned voices can read Urdu. */ urdu?: boolean}> = ({value, set, ask, urdu}) => {
   const {playing, play, stop} = usePlayer();
   const [cloning, setCloning] = useState<How>();
   const own = voices().filter((v) => v.own);
@@ -67,6 +67,7 @@ export const VoiceList: React.FC<{value: string; set: (id: string) => void; ask?
     <div role="group" aria-label="Voice">
       <CloneCard start={(how) => (stop(), setCloning(how))} />
       {own.length > 0 && <><h3 className="voice-head">Your voices</h3><ul className="voice-list">{own.map(row)}</ul><h3 className="voice-head">Built in</h3></>}
+      {urdu && <><UrduRule />{!own.length ? <Note>Only a cloned voice can read Urdu. Clone one above.</Note> : value && !voiceOf(value)?.own && <Note icon="warn">This built-in voice reads English only. Choose one of your own voices for Urdu.</Note>}<EngineOffer id="omnivoice" /></>}
       <ul className="voice-list">
         {ask && row({id: '', label: ask, about: 'You choose one in each brief.'})}
         {voices().filter((v) => !v.own).map(row)}
@@ -99,6 +100,7 @@ export const CloneDialog: React.FC<{how?: How; close: (voice?: string) => void}>
   const [sending, setSending] = useState(false);
   const [jobId, setJobId] = useState<number>();
   const [engine, setEngine] = useState(true);
+  const [needUrdu, urduDialog] = useUrdu();
   const mic = useRef<MediaStream>(null);
   useEffect(() => () => mic.current?.getTracks().forEach((t) => t.stop()), []);
 
@@ -172,8 +174,13 @@ export const CloneDialog: React.FC<{how?: How; close: (voice?: string) => void}>
       <EngineOffer id="qwen3" found={setEngine} />
       {job?.status === 'failed' && (job.missing && job.missing !== 'qwen3' ? <JobProblem job={job} /> : <Note icon="warn">{job.error}</Note>)}
       <Field label="Name"><input autoFocus value={name} maxLength={60} placeholder="My voice" onChange={(e) => setName(e.target.value)} /></Field>
-      <div className="field"><span className="field-label">You speak</span><div><Segments label="Language" options={languages.map((l) => l.label)} on={language} set={(l) => !recorder && (stop(), setAt(0), setLanguage(l))} /></div></div>
-      {language !== 'English' && <Note>Your voice is copied from {language} too, but the engine on this PC can only speak English with it for now. A few English lines as well bring it closest. The {language} recordings are kept for an engine that speaks {language}.</Note>}
+      <div className="field"><span className="field-label">You speak</span><div><Segments label="Language" options={languages.map((l) => l.label)} on={language} set={(l) => {
+        if (recorder) return;
+        const to = (next: string) => (stop(), setAt(0), setLanguage(next));
+        if (l === 'Urdu') needUrdu(() => to('Urdu'), {label: 'Choose another language', pick: () => to('English')});
+        else to(l);
+      }} /></div></div>
+      {language === 'Urdu' && <><UrduRule /><Note>Read a few English lines as well if the voice should also read English. Each language is copied best from itself.</Note></>}
       <>
           <div className="field"><span className="field-label">Recording</span><div><Segments label="How to record" options={['Read phrases', 'Use a recording']} on={how} set={(h) => !recorder && (stop(), setHow(h))} /></div></div>
           {reading ? (
@@ -210,5 +217,5 @@ export const CloneDialog: React.FC<{how?: How; close: (voice?: string) => void}>
       </div>
     </form>
   );
-  return <Dialog title="Clone your voice" close={() => close()} size="wide">{body}</Dialog>;
+  return <Dialog title="Clone your voice" close={() => close()} size="wide">{body}{urduDialog}</Dialog>;
 };

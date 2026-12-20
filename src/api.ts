@@ -1,3 +1,4 @@
+import type {Sfx} from '../engine/src/story/sound';
 import {convertFileSrc, invoke} from '@tauri-apps/api/core';
 import {useCallback, useEffect, useState} from 'react';
 import modesFile from '../shared/modes.json';
@@ -16,6 +17,8 @@ export type Settings = {
   mediaDir: string;
   modelsDir: string;
   voicesDir: string;
+  musicDir: string;
+  soundsDir: string;
   engineDir: string;
   python: string;
   node: string;
@@ -29,6 +32,7 @@ export type Settings = {
   defaultPalette: string;
   defaultSubtitles: SubtitleStyle | null;
   defaultVoice: string;
+  defaultSfx: Sfx;
   useGpu: boolean;
   /** null: on by itself once every model is here. */
   offline: boolean | null;
@@ -81,6 +85,10 @@ export type Project = {
   sources?: Source[];
   /** Names and words the transcript often gets wrong. */
   names?: string;
+  /** What the script is written and read in. Left out: English. */
+  language?: 'Urdu' | '';
+  /** What happens with the sound effects. Empty: on their own track. */
+  sfx?: Sfx;
   /** The AI for this project, when not the one from Settings. */
   ai?: '' | ProviderId;
   tracks: string[];
@@ -118,6 +126,7 @@ export type Job = {
 export type Transcript = {id: string; name: string; folder: string; media: string; mediaThere: boolean; language: string; exact: boolean; long: number; made: number; words: (Word & {p?: number})[]};
 /** Something he linked to a project. */
 export type Media = {file: string; kind: 'image' | 'video'; from: string; link: string; licence: string; scene: string; at: number};
+export type FoundSound = {path: string; name: string; modified: number};
 export type FoundMedia = {path: string; name: string; kind: 'image' | 'video'; modified: number};
 
 export type HeadStep = 'add' | 'prepare' | 'transcript' | 'takes' | 'render';
@@ -134,6 +143,9 @@ export type Engine = {
   does: string;
   when: string;
   licence: string;
+  /** The rules he has to agree to before it is downloaded, and the same in one line. */
+  rules?: string[];
+  short?: string;
   sources: {label: string; url: string}[];
   state: 'ready' | 'partly' | 'missing';
   detail: string;
@@ -166,12 +178,15 @@ export const loadLibrary = async () => {
   const [found, saved, clones] = await Promise.all([call.settings(), invoke<SavedLook[]>('list_looks'), invoke<Profile[]>('list_voices')]);
   library = {
     looks: saved,
-    voices: clones.map((v) => ({id: v.id, label: v.name, about: 'Your cloned voice, speaks English', own: true, notes: v.notes, sample: v.sample ? fileUrl(v.sample, v.tested ?? v.made ?? 0) : undefined})),
+    voices: clones.map((v) => ({id: v.id, label: v.name, about: found.engines.includes('omnivoice') ? 'Your cloned voice, speaks English and Urdu' : 'Your cloned voice, speaks English', own: true, notes: v.notes, sample: v.sample ? fileUrl(v.sample, v.tested ?? v.made ?? 0) : undefined})),
     engines: found.engines,
     fonts: `${found.settings.projectsDir}\\_VEditor\\looks\\fonts\\`,
   };
   return found;
 };
+
+/** Is this optional engine installed? */
+export const hasEngine = (id: string) => library.engines.includes(id);
 
 export const savedLook = (name: string) => library.looks.find((l) => l.id === name);
 
@@ -242,11 +257,11 @@ export const call = {
   saveSettings: (settings: Settings) => invoke<Found>('save_settings', {settings}),
   setProjectsDir: (path: string, moveExisting: boolean) => invoke<{found: Found; moved: number; left: string[]}>('set_projects_dir', {path, moveExisting}),
   check: (id: string) => invoke<Check>('run_check', {id}),
-  /** how: install, update or repair */
+  /** how: install, update or repair, or agreed for an engine with rules */
   setUp: (id: string, how: string) => invoke<Job | null>('set_up', {id, how}),
   newest: (id: string, current: string) => invoke<Newest>('newest', {id, current}),
   projects: async () => (await invoke<Entry[]>('list_projects')).map(atStage),
-  create: (input: Pick<Project, 'name' | 'mode' | 'formats' | 'look' | 'voice' | 'minutes' | 'direction' | 'vertical'>) => invoke<Entry>('create_project', {input}),
+  create: (input: Pick<Project, 'name' | 'mode' | 'formats' | 'look' | 'voice' | 'minutes' | 'direction' | 'vertical' | 'language'>) => invoke<Entry>('create_project', {input}),
   open: async (path: string) => atStage(await invoke<Entry>('open_project', {path})),
   save: (path: string, project: Project) => invoke<Entry>('save_project', {path, project}),
   recycle: (path: string) => invoke<void>('recycle_project', {path}),
@@ -281,6 +296,7 @@ export const call = {
   runStory: (path: string, step: StoryStep, cut: CutName | 'both', ask: Record<string, unknown>) => invoke<Job>('run_story', {path, step, cut, ask}),
   restoreFilm: (path: string, cut: CutName, version: number) => invoke<void>('restore_film', {path, cut, version}),
   addMedia: (path: string, files: string[], takeAway: boolean, link: string, licence: string, scene: string) => invoke<{media: Media[]; kept: string[]}>('add_media', {path, files, takeAway, link, licence, scene}),
+  soundFolder: (what: 'music' | 'sounds') => invoke<FoundSound[]>('sound_folder', {what}),
   mediaFolder: () => invoke<FoundMedia[]>('media_folder'),
   openLink: (url: string) => invoke<void>('open_link', {url}),
   providers: () => invoke<Provider[]>('list_providers'),

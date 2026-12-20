@@ -109,7 +109,7 @@ def brief(p: dict, cut: dict) -> str:
     minutes = cut["minutes"]
     long = f"{round(minutes * 60)} seconds" if minutes else "not decided"
     shape = " and ".join(cut["formats"])
-    return f"Topic: {p['name']}\nDirection: {p.get('direction') or 'none given'}\nLength: {long}\nFormat: {shape}"
+    return f"Topic: {p['name']}\nDirection: {p.get('direction') or 'none given'}\nLength: {long}\nFormat: {shape}" + ("\nLanguage: write the script in Urdu, in Urdu script. Names and everyday English words may stay as people say them." if p.get("language") == "Urdu" else "")
 
 
 def research(project: Path) -> None:

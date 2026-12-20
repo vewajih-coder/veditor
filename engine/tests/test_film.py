@@ -37,6 +37,51 @@ class Times(unittest.TestCase):
         self.assertEqual(f["words"][1]["start"], 1.0)
 
 
+class Voice(unittest.TestCase):
+    """Two lines of one second each, as tones, joined the way the preview and the export hear them."""
+
+    def setUp(self):
+        import json, tempfile
+        from pathlib import Path
+
+        import soundfile as sf
+
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.project = Path(self.tmp.name)
+        folder = self.project / "audio" / "takes"
+        folder.mkdir(parents=True)
+        t = np.arange(24000) / 24000
+        for n in "ab":
+            sf.write(folder / f"{n}-1.wav", (0.2 * np.sin(2 * np.pi * 220 * t)).astype(np.float32), 24000)
+            (folder / f"{n}-1.json").write_text(json.dumps({"seconds": 1.0, "words": [{"word": "one", "start": 0.0, "end": 0.5}, {"word": "two", "start": 0.5, "end": 1.0}]}), encoding="utf-8")
+
+    def joined(self, **say):
+        f = {"voice": {"speed": 1.0, "pitch": 0, "gap": 0.4}, "lines": [{"id": n, "text": "one two", "take": f"{n}-1", **({"say": say[n]} if n in say else {})} for n in "ab"]}
+        return f, film.join(self.project, "main", f)
+
+    def test_a_line_can_have_its_own_pauses(self):
+        _, lines = self.joined(a={"before": 0.5, "after": 0.3}, b={"before": 0.2})
+        self.assertAlmostEqual(lines[0]["start"], 0.5, 1)
+        self.assertAlmostEqual(lines[1]["start"], 0.5 + 1 + 0.3 + 0.4 + 0.2, 1)
+
+    def test_a_slower_line_moves_its_words_and_leaves_the_other_one(self):
+        f, lines = self.joined(b={"speed": 0.8, "pitch": -2})
+        self.assertAlmostEqual(lines[0]["end"] - lines[0]["start"], 1.0, 1)
+        self.assertAlmostEqual(lines[1]["end"] - lines[1]["start"], 1.25, 1)
+        self.assertAlmostEqual(f["words"][3]["start"] - lines[1]["start"], 0.625, 1)
+        self.assertNotEqual(f["sound"], self.joined()[0]["sound"])
+
+    def test_a_stressed_word_is_louder_than_its_neighbour(self):
+        x = film.stress(np.full(24000, 0.2, np.float32), 24000, [{"start": 0.0, "end": 0.5}, {"start": 0.5, "end": 1.0}], [1])
+        self.assertAlmostEqual(float(x[4000]), 0.2, 3)
+        self.assertGreater(float(x[18000]), 0.3)
+
+    def test_settings_that_change_nothing_are_not_kept(self):
+        self.assertIsNone(film.said_as({"speed": 1, "pitch": 0, "before": 0, "strong": [9]}, "one two"))
+        self.assertEqual(film.said_as({"speed": 9, "strong": [1, 1]}, "one two"), {"speed": 1.5, "strong": [1]})
+
+
 class Notes(unittest.TestCase):
     def test_only_the_scene_with_a_note_changes(self):
         f = a_film()

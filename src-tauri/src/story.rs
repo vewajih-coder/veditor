@@ -68,6 +68,7 @@ fn film_files(dir: &Path, cut: &str) -> Result<(PathBuf, PathBuf), String> {
 
 /// Every version of the moving tracks, newest first. Written by studio/film.py.
 fn versions(dir: &Path, cut: &str) -> Value {
+    let quiet = json_file(dir.join("project.json"))["sfx"] == "off";
     let Ok((_, keep)) = film_files(dir, cut) else { return json!([]) };
     let mut list: Vec<Value> = fs::read_dir(keep).into_iter().flatten().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "json")).map(|e| json_file(e.path()))
         .filter(|f| f["version"].is_u64()).map(|f| {
@@ -75,6 +76,7 @@ fn versions(dir: &Path, cut: &str) -> Value {
             let mut tracks: Vec<&str> = f["scenes"].as_array().into_iter().flatten().filter_map(|s| s["track"].as_str()).collect();
             tracks.extend([("names", "names"), ("captions", "words")].iter().filter(|(_, k)| f[*k].as_array().is_some_and(|a| !a.is_empty())).map(|(t, _)| *t));
             tracks.extend(f["voice"].is_object().then_some("t5"));
+            tracks.extend((f["music"].is_object() || !quiet && f["effects"].as_array().is_some_and(|a| !a.is_empty())).then_some("sounds"));
             json!({"version": f["version"], "parent": f["parent"], "made": f["made"], "why": f["why"], "approved": approved, "tracks": tracks})
         }).collect();
     list.sort_by_key(|f| std::cmp::Reverse(f["version"].as_u64()));
@@ -266,14 +268,18 @@ pub struct Found {
     pub modified: u64,
 }
 
-/// Pictures and videos already in his media folder, newest first. Looked at, never changed.
-pub fn in_folder(root: &Path) -> Vec<Found> {
-    fn walk(dir: &Path, deep: u8, out: &mut Vec<Found>) {
+pub fn sound(p: &Path) -> Option<&'static str> {
+    SOUNDS.contains(&ext(p).as_str()).then_some("sound")
+}
+
+/// The files of one sort already in a folder of his, newest first. Looked at, never changed.
+pub fn in_folder(root: &Path, sort: fn(&Path) -> Option<&'static str>, most: usize) -> Vec<Found> {
+    fn walk(dir: &Path, deep: u8, sort: fn(&Path) -> Option<&'static str>, out: &mut Vec<Found>) {
         for e in fs::read_dir(dir).into_iter().flatten().flatten() {
             let (p, Ok(m)) = (e.path(), e.metadata()) else { continue };
             if m.is_dir() && deep > 0 && out.len() < 3000 {
-                walk(&p, deep - 1, out);
-            } else if let (true, Some(kind)) = (m.is_file(), kind(&p)) {
+                walk(&p, deep - 1, sort, out);
+            } else if let (true, Some(kind)) = (m.is_file(), sort(&p)) {
                 let modified = m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as u64).unwrap_or(0);
                 out.push(Found { name: name(&p), path: p.to_string_lossy().into_owned(), kind, modified });
             }
@@ -281,10 +287,10 @@ pub fn in_folder(root: &Path) -> Vec<Found> {
     }
     let mut out = vec![];
     if !root.as_os_str().is_empty() {
-        walk(root, 3, &mut out);
+        walk(root, 3, sort, &mut out);
     }
     out.sort_by_key(|f| std::cmp::Reverse(f.modified));
-    out.truncate(200);
+    out.truncate(most);
     out
 }
 

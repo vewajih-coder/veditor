@@ -4,13 +4,15 @@ import type {PlayerRef} from '../engine/src/FilmPlayer';
 import {defaultSubtitles} from '../engine/src/look';
 import type {PreviewNote} from '../engine/src/project-file';
 import {mapSrc} from '../engine/src/story/slots';
+import {beatsOn, heard} from '../engine/src/story/sound';
 import type {NameTitle, StoryProject} from '../engine/src/story/types';
 import {isUrdu} from '../engine/src/story/words';
 import {ago, call, dressedLook, fileUrl, splitLook, voiceOf, withFontFile, withFontFiles, type Project} from './api';
 import {useApp} from './App';
 import {useAi} from './Providers';
 import {StepAi, StoryTask, type StageProps} from './Research';
-import {clock, cutsOf, fileOf, type CutName, type Film, type FilmLine, type FilmScene, type Word} from './story';
+import {clock, cutsOf, fileOf, type CutName, type Film, type FilmLine, type FilmScene, type Say, type Word} from './story';
+import {SoundsTab} from './Sounds';
 import {TextLine} from './Transcribe';
 import {Button, Confirm, Dialog, Field, Icon, Note, Segments, type IconName} from './ui';
 
@@ -24,7 +26,7 @@ type Tab = {id: string; label: string; icon: IconName};
 const GRAPHICS: Tab[] = [
   {id: 't1', label: 'Animations', icon: 'animate'}, {id: 't2', label: 'Lists', icon: 'list'}, {id: 't3', label: 'Titles', icon: 'titles'}, {id: 't4b', label: 'Images', icon: 'imageMotion'},
 ];
-const OTHERS: Tab[] = [{id: 'names', label: 'Name titles', icon: 'talkingHead'}, {id: 'captions', label: 'Subtitles', icon: 'captions'}, {id: 't5', label: 'Voice', icon: 'mic'}];
+const OTHERS: Tab[] = [{id: 'names', label: 'Name titles', icon: 'talkingHead'}, {id: 'captions', label: 'Subtitles', icon: 'captions'}, {id: 't5', label: 'Voice', icon: 'mic'}, {id: 'sounds', label: 'Music and sounds', icon: 'pulse'}];
 
 /** The film as the player reads it. The export gets the same from props_of() in studio/film.py. */
 const projectOf = (film: Film, p: Project, path: string, small: boolean, urdu: string | null, stamps: Map<string, number>, only: string | null): StoryProject => {
@@ -36,6 +38,7 @@ const projectOf = (film: Film, p: Project, path: string, small: boolean, urdu: s
     scenes: film.scenes.map((s) => (s.track === 't4b' ? {...s, props: mapSrc(s.props, (f) => here(f, stamps.get(f)))} : s)),
     subtitles: p.captions ? withFontFile(p.subtitles ?? theme.subtitles ?? defaultSubtitles(theme)) : null,
     voice: film.sound ? here(film.sound) : null,
+    bed: film.music ? {...film.music, file: here(film.music.file)} : null, effects: heard(film.effects ?? [], film.scenes, p.sfx || 'track').map((e) => ({...e, file: here(e.file)})),
     footage: film.footage ? {src: here(small ? '.cache/film/footage.mp4' : film.footage.file, film.made), face: film.footage.face} : null,
     urdu: urdu ? fileUrl(urdu, 0) : null,
   };
@@ -95,9 +98,11 @@ const Cursor: React.FC<{player: PlayerRef | null; long: number}> = ({player, lon
 /** Every track as a row of blocks over the whole length. */
 const Timeline: React.FC<{film: Film; rows: Tab[]; on: string; player: PlayerRef | null; choose: (tab: string) => void; seek: (t: number) => void}> = ({film, rows, on, player, choose, seek}) => {
   const blocks = (tab: string): {id: string; start: number; end: number; about: string}[] =>
-    tab === 't5' ? film.lines.map((l) => ({...l, about: l.text})) : tab === 'names' ? film.names.map((n) => ({...n, about: n.name})) : tab === 'captions' ? [] : film.scenes.filter((s) => s.track === tab).map((s) => ({...s, about: `${TYPES.get(s.type)}: ${s.idea || s.text}`}));
+    tab === 't5' ? film.lines.map((l) => ({...l, about: l.text})) : tab === 'names' ? film.names.map((n) => ({...n, about: n.name})) : tab === 'sounds' ? (film.effects ?? []).map((e) => ({id: e.id, start: e.at, end: e.at + Math.max(0.3, film.duration / 160), about: e.name})) : tab === 'captions' ? [] : film.scenes.filter((s) => s.track === tab).map((s) => ({...s, about: `${TYPES.get(s.type)}: ${s.idea || s.text}`}));
   const full = rows.map((r) => ({...r, list: blocks(r.id)})).filter((r) => r.list.length);
   const notes = film.notes.filter((n) => n.state === 'open');
+  const beats = useMemo(() => (film.music ? beatsOn(film.music, film.duration) : []), [film.music, film.duration]);
+  const every = beats.length > 260 ? 4 : 1;
   return (
     <div className="tl">
       {full.map((r) => (
@@ -106,6 +111,7 @@ const Timeline: React.FC<{film: Film; rows: Tab[]; on: string; player: PlayerRef
           <div className={on === 'all' || on === r.id ? '' : 'dim'}>{r.list.map((b) => <button type="button" tabIndex={-1} key={b.id} title={`${clock(b.start)}  ${b.about}`} aria-label={`${r.label} at ${clock(b.start)}`} style={{left: `${(b.start / film.duration) * 100}%`, width: `${(Math.min(b.end, film.duration) - b.start) / film.duration * 100}%`}} onClick={() => seek(b.start + Math.min(0.7, (b.end - b.start) / 2))} />)}</div>
         </React.Fragment>
       ))}
+      {!!beats.length && <><button type="button" className={on === 'sounds' ? 'on' : ''} onClick={() => choose('sounds')}>Beat</button><div className="beats" aria-hidden>{beats.map((b, i) => i % every === 0 && <i key={i} className={i % (every * 4) === 0 ? 'strong' : ''} style={{left: `${(b / film.duration) * 100}%`}} />)}</div></>}
       <div className="tl-over">{notes.map((n) => <b key={n.id} title={n.text} style={{left: `${(n.at / film.duration) * 100}%`}} />)}<Cursor player={player} long={film.duration} /></div>
     </div>
   );
@@ -115,7 +121,7 @@ const Slider: React.FC<{label: string; help: string; shown: string; value: numbe
   <div className="slider"><label><span><b>{label}</b><output>{shown}</output></span><input type="range" {...input} onChange={(e) => set(Number(e.target.value))} /></label><p className="hint">{help}</p></div>
 );
 
-type Ask = {speed?: number; pitch?: number; gap?: number; again?: string[]; lines?: Record<string, {take?: string; trim?: [number, number] | null}>};
+type Ask = {speed?: number; pitch?: number; gap?: number; again?: string[]; lines?: Record<string, {take?: string; trim?: [number, number] | null; say?: Say | null}>};
 const VoiceTab: React.FC<{film: Film; p: Project; locked: boolean; here: (f: string) => string; seek: (t: number) => void; run: (ask: Ask) => void; brief: () => void}> = ({film, p, locked, here, seek, run, brief}) => {
   const v = film.voice;
   const [draft, setDraft] = useState(v);
@@ -136,23 +142,31 @@ const VoiceTab: React.FC<{film: Film; p: Project; locked: boolean; here: (f: str
         {film.lines.map((l) => (
           <li key={l.id}>
             <button type="button" className="line-time" aria-label={`Play from ${clock(l.start)}`} onClick={() => seek(l.start)}>{clock(l.start)}</button>
-            <span dir="auto">{l.text}{l.trim && <em className="hint"> trimmed</em>}</span>
-            <button type="button" className="icon-btn" aria-label={`Takes and trim of: ${l.text}`} title="Takes and trim" disabled={locked} onClick={() => setEditing(l)}><Icon name="trimTakes" size={16} /></button>
+            <span dir="auto">{l.text}{said(l) && <em className="hint"> {said(l)}</em>}</span>
+            <button type="button" className="icon-btn" aria-label={`How this line is said: ${l.text}`} title="How this line is said" disabled={locked} onClick={() => setEditing(l)}><Icon name="trimTakes" size={16} /></button>
           </li>
         ))}
       </ul>
-      {editing && <TakeDialog l={editing} own={!!now?.own} here={here} close={() => setEditing(undefined)} run={(ask) => (setEditing(undefined), run(ask))} />}
+      {editing && <TakeDialog l={editing} speed={v.speed} own={!!now?.own} here={here} close={() => setEditing(undefined)} run={(ask) => (setEditing(undefined), run(ask))} />}
     </>
   );
 };
 
-/** One line of the voice: its takes, and where it starts and ends. */
-const TakeDialog: React.FC<{l: FilmLine; own: boolean; here: (f: string) => string; close: () => void; run: (ask: Ask) => void}> = ({l, own, here, close, run}) => {
+/** What is special about a line, in a few words. */
+const said = (l: FilmLine) => {
+  const s = l.say ?? {};
+  return [l.trim && 'trimmed', s.speed && `${s.speed.toFixed(2)}x`, s.pitch && `pitch ${s.pitch > 0 ? '+' : ''}${s.pitch}`, (s.before || s.after) && 'longer pause', s.strong?.length && 'stressed'].filter(Boolean).join(', ');
+};
+const USUAL = {speed: 1, pitch: 0, before: 0, after: 0, strong: [] as number[]};
+
+/** One line of the voice: how it is said, its takes, and where it starts and ends. */
+const TakeDialog: React.FC<{l: FilmLine; speed: number; own: boolean; here: (f: string) => string; close: () => void; run: (ask: Ask) => void}> = ({l, speed, own, here, close, run}) => {
   const last = Number(l.take?.split('-')[1] ?? 1), stem = l.take?.split('-')[0] ?? '';
   const [take, setTake] = useState(last);
   const [count, setCount] = useState(last);
   const long = l.seconds ?? 1;
   const [trim, setTrim] = useState<[number, number]>(l.trim ?? [0, long]);
+  const [how, setHow] = useState({...USUAL, ...l.say});
   const sound = useRef<HTMLAudioElement>(null);
   const url = (n: number) => here(`audio/takes/${stem}-${n}.wav`);
   // Later takes than the chosen one: there is no list, so the next file is asked for until one is missing.
@@ -170,13 +184,23 @@ const TakeDialog: React.FC<{l: FilmLine; own: boolean; here: (f: string) => stri
     const a = sound.current;
     if (!a) return;
     a.currentTime = other ? 0 : trim[0];
+    a.playbackRate = speed * how.speed;
     void a.play();
   };
   const cut = !other && (trim[0] > 0.005 || trim[1] < long - 0.005);
-  const same = !other && JSON.stringify(cut ? trim : null) === JSON.stringify(l.trim ?? null);
+  const sameHow = JSON.stringify(how) === JSON.stringify({...USUAL, ...l.say});
+  const same = !other && sameHow && JSON.stringify(cut ? trim : null) === JSON.stringify(l.trim ?? null);
+  const words = l.text.split(/\s+/).filter(Boolean);
+  const flip = (i: number) => setHow({...how, strong: how.strong.includes(i) ? how.strong.filter((x) => x !== i) : [...how.strong, i].sort((a, b) => a - b)});
   return (
-    <Dialog title="Takes and trim" close={close}>
-      <p dir="auto">{l.text}</p>
+    <Dialog title="How this line is said" close={close}>
+      <div className="field"><span className="field-label">Click the words to stress</span><div className="stress" dir="auto">{words.map((w, i) => <button key={i} type="button" aria-pressed={how.strong.includes(i)} onClick={() => flip(i)}>{w}</button>)}</div></div>
+      <div className="two">
+        <Slider label="Speed" shown={`${how.speed.toFixed(2)}x`} help="On top of the speed of the whole voice." value={how.speed} min={0.6} max={1.5} step={0.05} disabled={false} set={(speed) => setHow({...how, speed})} />
+        <Slider label="Pitch" shown={how.pitch ? `${how.pitch > 0 ? '+' : ''}${how.pitch}` : 'As it is'} help="You hear it after you press Use this." value={how.pitch} min={-6} max={6} step={0.5} disabled={false} set={(pitch) => setHow({...how, pitch})} />
+        <Slider label="Extra pause before" shown={`${how.before.toFixed(1)} s`} help="Added to the pause between lines." value={how.before} min={0} max={3} step={0.1} disabled={false} set={(before) => setHow({...how, before})} />
+        <Slider label="Extra pause after" shown={`${how.after.toFixed(1)} s`} help="Lets the line sink in." value={how.after} min={0} max={3} step={0.1} disabled={false} set={(after) => setHow({...how, after})} />
+      </div>
       {count > 1 && <Segments label="Take" options={Array.from({length: count}, (_, i) => `Take ${i + 1}`)} on={`Take ${take}`} set={(s) => setTake(Number(s.slice(5)))} />}
       <audio ref={sound} src={url(take)} onTimeUpdate={(e) => !other && e.currentTarget.currentTime >= trim[1] && e.currentTarget.pause()} />
       {other ? <p className="hint">Use this take first. Then it can be trimmed.</p> : (
@@ -189,7 +213,7 @@ const TakeDialog: React.FC<{l: FilmLine; own: boolean; here: (f: string) => stri
       <div className="actions">
         <Button icon="play" className="first" onClick={listen}>Listen</Button>
         {own && <Button icon="refresh" onClick={() => run({again: [l.id]})}>Record another take</Button>}
-        <Button look="main" disabled={same} onClick={() => run({lines: {[l.id]: other ? {take: `${stem}-${take}`} : {trim: cut ? trim : null}}})}>{other ? 'Use this take' : 'Use this'}</Button>
+        <Button look="main" disabled={same} onClick={() => run({lines: {[l.id]: {say: how, ...(other ? {take: `${stem}-${take}`} : {trim: cut ? trim : null})}}})}>{other ? 'Use this take' : 'Use this'}</Button>
       </div>
     </Dialog>
   );
@@ -289,8 +313,8 @@ export const Animate: React.FC<StageProps> = ({p, set, story, path, go}) => {
   const hasUrdu = useMemo(() => !!film && isUrdu(JSON.stringify([film.words, film.scenes.map((s) => s.props), film.names])), [film]);
   useEffect(() => void (hasUrdu && attempt(call.urduFont).then((f) => setUrdu(f ?? null))), [hasUrdu]);
   // Only what is drawn counts: typing a note must not load the whole player again.
-  const project = useMemo(() => film && projectOf(film, p, path, !!story.data?.smallFootage, urdu, stamps, tab === 'all' || tab === 't5' || tab === 'notes' ? null : tab),
-    [film?.scenes, film?.words, film?.names, film?.sound, film?.duration, film?.footage, p.look, p.palette, p.captions, p.subtitles, path, story.data?.smallFootage, urdu, stamps, tab]);
+  const project = useMemo(() => film && projectOf(film, p, path, !!story.data?.smallFootage, urdu, stamps, tab === 'all' || tab === 't5' || tab === 'sounds' || tab === 'notes' ? null : tab),
+    [film?.scenes, film?.words, film?.names, film?.sound, film?.music, film?.effects, film?.duration, film?.footage, p.sfx, p.look, p.palette, p.captions, p.subtitles, path, story.data?.smallFootage, urdu, stamps, tab]);
 
   const time = () => (player?.getCurrentFrame() ?? 0) / FPS;
   const seek = useCallback((t: number) => (player?.pause(), player?.seekTo(Math.round(t * FPS))), [player]);
@@ -338,8 +362,8 @@ export const Animate: React.FC<StageProps> = ({p, set, story, path, go}) => {
 
   const change = (c: Partial<Film>) => story.edit(file, {...film, ...c});
   const used = (t: Tab) => film.scenes.some((s) => s.track === t.id);
-  const tabs: Tab[] = [...GRAPHICS.filter(used), ...OTHERS.filter((t) => t.id === 'names' || (t.id === 'captions' ? p.captions || film.words.length > 0 : !!film.voice || p.tracks.includes('t5')))];
-  const toApprove = tabs.filter((t) => (t.id === 'names' ? film.names.length : t.id === 'captions' ? p.captions : t.id === 't5' ? film.voice : true));
+  const tabs: Tab[] = [...GRAPHICS.filter(used), ...OTHERS.filter((t) => t.id === 'names' || t.id === 'sounds' || (t.id === 'captions' ? p.captions || film.words.length > 0 : !!film.voice || p.tracks.includes('t5')))];
+  const toApprove = tabs.filter((t) => (t.id === 'names' ? film.names.length : t.id === 'captions' ? p.captions : t.id === 't5' ? film.voice : t.id === 'sounds' ? film.music || (p.sfx !== 'off' && film.effects?.length) : true));
   const left = toApprove.filter((t) => !film.approved[t.id]);
   const open = film.notes.filter((n) => n.state === 'open');
   const written = open.filter((n) => n.text.trim()).length;
@@ -434,6 +458,7 @@ export const Animate: React.FC<StageProps> = ({p, set, story, path, go}) => {
             film.notes.length ? <ul className="film-notes">{[...film.notes].sort((a, b) => (a.state === 'open' ? 0 : 1) - (b.state === 'open' ? 0 : 1) || a.at - b.at).map((n) => <NoteRow key={n.id} n={n} locked={busy} seek={seek} set={(x) => change({notes: x ? film.notes.map((y) => (y.id === n.id ? x : y)) : film.notes.filter((y) => y.id !== n.id)})} />)}</ul>
               : <p className="soft">Click a spot in the picture, or press the button under it. Only the scene you mark changes.</p>
           ) : tab === 't5' ? <VoiceTab film={film} p={p} locked={busy} here={here} seek={playFrom} brief={() => go('brief')} run={(ask) => void story.run('voice', on, ask)} />
+          : tab === 'sounds' ? <SoundsTab film={film} sfx={p.sfx || 'track'} setSfx={(sfx) => set({sfx})} locked={busy} at={time} seek={playFrom} set={(c) => change({...c, approved: without(film.approved, 'sounds')})} run={(ask) => void story.run('sounds', on, ask)} />
           : tab === 'captions' ? <CaptionsTab film={film} p={p} locked={busy} set={set} setWords={setWords} play={playFrom} />
           : tab === 'names' ? <NamesTab film={film} locked={busy} at={time} seek={seek} set={(names) => change({names, approved: without(film.approved, 'names'), check: null, duration: Math.max(film.duration, ...names.map((n) => n.end))})} />
           : (

@@ -3,6 +3,7 @@ import partsFile from '../shared/parts.json';
 import enginesFile from '../shared/engines.json';
 import {call, fileUrl, type Check, type Job, type Newest} from './api';
 import {useApp} from './App';
+import {UrduDialog} from './Engines';
 import {Bar, Button, Confirm, Icon} from './ui';
 
 type Part = {id: string; name: string; group: string; needed: boolean; what: string; installs?: string; from?: string; licence?: string; sizeGb?: number};
@@ -27,6 +28,7 @@ export const SystemCheck: React.FC = () => {
   const [rows, setRows] = useState<Record<string, Check>>({});
   const [news, setNews] = useState(remembered);
   const [open, setOpen] = useState<string>();
+  const [urdu, setUrdu] = useState(false);
   const [sure, setSure] = useState<{id: string; how: string}>();
   const note = (id: string, n: Newest | 'asking' | 'failed') => setNews((remembered = {...remembered, [id]: n}));
 
@@ -66,7 +68,7 @@ export const SystemCheck: React.FC = () => {
     const job = await attempt(() => call.setUp(id, how));
     if (job) say(`${job.title} has started.`);
   };
-  const press = (id: string, how: string) => ((PARTS.get(id)?.sizeGb ?? 0) >= LARGE ? setSure({id, how}) : void start(id, how));
+  const press = (id: string, how: string) => id === 'omnivoice' ? setUrdu(true) : ((PARTS.get(id)?.sizeGb ?? 0) >= LARGE ? setSure({id, how}) : void start(id, how));
   const repair = (c: Check) => {
     if (c.fix === 'Sign in') return go('settings', 'AI provider');
     if (c.fix === 'Set up Python') return press('python', 'install');
@@ -141,7 +143,7 @@ export const SystemCheck: React.FC = () => {
                         {c?.path && <Button look="quiet" icon="folder" onClick={() => void attempt(() => call.reveal(c.path!))}>Show in folder</Button>}
                         {id !== 'disk' && id !== 'fonts' && <Button look="quiet" icon="refresh" disabled={n === 'asking'} onClick={() => void ask([id])}>Check for an update</Button>}
                         {id === 'gpu' && <Button look="quiet" onClick={() => void start('gpu', 'install')}>Open NVIDIA's page</Button>}
-                        {c?.ok && p.installs && !['gpu', 'fonts', 'whisperx', 'kokoro-cpu', 'whisper-small'].includes(id) && <Button look="quiet" onClick={() => setSure({id, how: 'repair'})}>Repair</Button>}
+                        {c?.ok && p.installs && !['gpu', 'fonts', 'whisperx', 'kokoro-cpu', 'whisper-small', 'omnivoice', 'sound-effects'].includes(id) && <Button look="quiet" onClick={() => setSure({id, how: 'repair'})}>Repair</Button>}
                       </div>
                     </div>
                   )}
@@ -164,6 +166,7 @@ export const SystemCheck: React.FC = () => {
         </div>
         {test?.status === 'done' && test.result && <video className="player" controls src={fileUrl(test.result, test.finished ?? 0)} />}
       </section>
+      {urdu && <UrduDialog done={() => (setUrdu(false), void look(['omnivoice']))} close={() => setUrdu(false)} />}
       {sure && <Confirm safe title={`${sure.how === 'repair' ? 'Repair' : sure.how === 'update' ? 'Update' : 'Install'} ${PARTS.get(sure.id)?.name}?`}
         text={`${PARTS.get(sure.id)?.installs} ${sure.how === 'repair' ? 'It is installed again over the one you have' : 'It downloads'}${PARTS.get(sure.id)?.sizeGb ? `, about ${size(PARTS.get(sure.id)?.sizeGb)}` : ''}. Your projects, voices and styles are not touched.`}
         yes={sure.how === 'repair' ? 'Repair' : 'Download and install'} no="Not now" onYes={() => void start(sure.id, sure.how)} close={() => setSure(undefined)} />}

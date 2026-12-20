@@ -1,7 +1,8 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {call, type Engine, type EngineReport, type Job} from './api';
+import enginesFile from '../shared/engines.json';
+import {call, hasEngine, type Engine, type EngineReport, type Job} from './api';
 import {useApp} from './App';
-import {Bar, Button, Confirm, Note, Pill} from './ui';
+import {Bar, Button, Confirm, Dialog, Note, Pill} from './ui';
 
 const gb = (n: number) => (n < 1 ? `${Math.round(n * 1000)} MB` : `${n} GB`);
 
@@ -19,9 +20,65 @@ const useEngines = (ids?: string[]): [EngineReport | undefined, () => Promise<vo
   return [report, look];
 };
 
+const omnivoice = enginesFile.engines.find((e) => e.id === 'omnivoice')!;
+/** Stands wherever the Urdu voice can be chosen, heard or exported. */
+export const UrduRule: React.FC = () => <Note icon="warn">Urdu is spoken by OmniVoice. {omnivoice.short}. Credit OmniVoice when you publish.</Note>;
+
+/** Before the Urdu voice is downloaded: what it does, whether it runs here, and the rules of its licence, which have to be ticked.
+ *  It stays open until the model is there, then goes on with what he was doing. */
+export const UrduDialog: React.FC<{done: () => void; close: () => void; /** Back to English, or on without a voice. */ other?: {label: string; pick: () => void}}> = ({done, close, other}) => {
+  const {attempt, jobs, reloadLibrary} = useApp();
+  const [report] = useEngines(['omnivoice']);
+  const [agreed, setAgreed] = useState(false);
+  const e = report?.engines[0];
+  const job = [...jobs].reverse().find((j) => j.kind === 'engine-omnivoice');
+  const loading = !!job && !job.finished;
+  const ready = e?.state === 'ready';
+  useEffect(() => {
+    if (ready) void reloadLibrary().then(done);
+  }, [ready]);
+  return (
+    <Dialog title="Urdu needs the OmniVoice model" close={close} size="wide">
+      <p>{omnivoice.does} The download is about {gb(omnivoice.sizeGb)} and stays on this PC. Nothing downloads until you agree.</p>
+      {e && <span className={`fit ${e.fit.level}`}>{e.fit.title}. <span className="hint">{e.fit.why}</span></span>}
+      <div className="rules">
+        <b>The rules of its licence</b>
+        <ul>{omnivoice.rules!.map((r) => <li key={r}>{r}</li>)}</ul>
+      </div>
+      {loading ? (
+        <>
+          <span className="engine-load"><Bar value={job.progress} label="Downloading OmniVoice" /><span className="hint">{job.stage || 'Waiting for its turn'}. You can close this window. It carries on.</span></span>
+          <div className="actions"><Button look="quiet" onClick={() => void attempt(() => call.cancel(job.id))}>Stop the download</Button><Button onClick={close}>Close</Button></div>
+        </>
+      ) : (
+        <>
+          {job?.status === 'failed' && <Note icon="warn">{job.error}</Note>}
+          <label className="check-line"><input type="checkbox" checked={agreed} onChange={(x) => setAgreed(x.target.checked)} />I understand these rules and will follow them.</label>
+          <div className="actions">
+            <Button look="quiet" onClick={close}>Cancel</Button>
+            {other && <Button onClick={other.pick}>{other.label}</Button>}
+            <Button look="main" icon="download" disabled={!agreed || !e || e.fit.level === 'no'} onClick={() => void attempt(() => call.setUp('omnivoice', 'agreed'))}>I understand, download</Button>
+          </div>
+        </>
+      )}
+    </Dialog>
+  );
+};
+
+/** Runs something that needs the Urdu voice. Without the model the window about it opens first, and the rest follows when it is there. */
+export const useUrdu = (): [(then: () => void, other?: {label: string; pick: () => void}) => void, React.ReactNode] => {
+  const [ask, setAsk] = useState<{then: () => void; other?: {label: string; pick: () => void}}>();
+  const end = (f?: () => void) => () => (setAsk(undefined), f?.());
+  return [
+    (then, other) => (hasEngine('omnivoice') ? then() : setAsk({then, other})),
+    ask && <UrduDialog done={end(ask.then)} close={end()} other={ask.other && {...ask.other, pick: end(ask.other.pick)}} />,
+  ];
+};
+
 /** The one button that does everything: Install, then progress with Cancel, then Retry with the reason when it failed. */
 const InstallButton: React.FC<{e: Engine}> = ({e}) => {
   const {attempt, jobs} = useApp();
+  const [rules, setRules] = useState(false);
   const job = [...jobs].reverse().find((j) => j.kind === `engine-${e.id}` || (j.kind === 'fetch-model' && j.title === `Install ${e.name}`));
   if (job && !job.finished) {
     return (
@@ -37,9 +94,10 @@ const InstallButton: React.FC<{e: Engine}> = ({e}) => {
   return (
     <>
       {failed && <span className="install-problem" role="alert">{job.error}</span>}
-      <Button icon="download" disabled={e.fit.level === 'no'} title={e.fit.level === 'no' ? `${e.fit.title}. ${e.fit.why}` : undefined} onClick={() => void attempt(() => call.setUp(e.id, 'install'))}>
-        {failed ? 'Retry' : 'Install'}
+      <Button icon="download" disabled={e.fit.level === 'no'} title={e.fit.level === 'no' ? `${e.fit.title}. ${e.fit.why}` : undefined} onClick={() => (e.rules ? setRules(true) : void attempt(() => call.setUp(e.id, 'install')))}>
+        {failed ? 'Retry' : e.rules ? 'Download' : 'Install'}
       </Button>
+      {rules && <UrduDialog done={() => setRules(false)} close={() => setRules(false)} />}
     </>
   );
 };
@@ -57,6 +115,7 @@ export const EngineOffer: React.FC<{id: string; show?: (r: EngineReport) => bool
       <div>
         <b>{e.name}</b>
         <span className="hint">{e.does} {e.when}</span>
+        {e.short && <b className="rule-short">{e.short}</b>}
         <span className={`fit ${e.fit.level}`}>{e.fit.title}. <span className="hint">{e.fit.why} Download about {gb(e.sizeGb)}.{e.untested ? ' Not tested on this PC yet.' : ''}</span></span>
       </div>
       <div className="offer-end"><InstallButton e={e} /></div>
@@ -107,6 +166,7 @@ export const Engines: React.FC<{optional: boolean}> = ({optional}) => {
             <dt>Licence</dt><dd>{e.licence}</dd>
             <dt>Comes from</dt><dd>{e.sources.map((s) => <span key={s.url} className="source">{s.label}<code>{s.url.replace('https://', '')}</code></span>)}</dd>
           </dl>
+          {e.rules && <div className="rules"><b>{e.short}</b><ul>{e.rules.map((r) => <li key={r}>{r}</li>)}</ul></div>}
           {e.untested && e.state !== 'ready' && <Note>Not tested on this PC yet.</Note>}
           <footer>
             {!jobs.some((j) => j.kind === `engine-${e.id}` && !j.finished) && <span className="hint">{e.detail}</span>}
@@ -115,7 +175,7 @@ export const Engines: React.FC<{optional: boolean}> = ({optional}) => {
           </footer>
         </article>
       ))}
-      {optional && <Note icon="mic">An Urdu voice will be offered here once one passes a listening test. Nothing downloads until you press Install.</Note>}
+      {optional && <Note>Nothing downloads until you press its button.</Note>}
       {removing && <Confirm title={`Remove ${list.find((e) => e.id === removing)?.name}?`} text="Its folder is deleted. You can install it again any time, and your other voices are not touched." yes="Remove" onYes={() => void remove(removing)} close={() => setRemoving(undefined)} />}
     </div>
   );

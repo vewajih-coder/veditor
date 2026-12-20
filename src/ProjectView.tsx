@@ -1,8 +1,10 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {defaultSubtitles} from '../engine/src/look';
-import {call, dressedLook, formats, lookAbout, lookName, modeOf, splitLook, stageOf, toggled, tracks, type Entry, type Project} from './api';
+import {call, dressedLook, formats, hasEngine, lookAbout, lookName, modeOf, splitLook, stageOf, toggled, tracks, type Entry, type Project} from './api';
 import {useApp} from './App';
 import {Animate} from './Animate';
+import {EngineOffer, useUrdu} from './Engines';
+import {SfxPick} from './Sounds';
 import {Export} from './Export';
 import {Head} from './Head';
 import {Lengths} from './Lengths';
@@ -19,6 +21,7 @@ import {VoiceList} from './Voice';
 const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next: () => void}> = ({p, set, next}) => {
   const {both, name} = useAi(p);
   const {look, palette} = splitLook(p);
+  const [needUrdu, urduDialog] = useUrdu();
   const [colours, setColours] = useState(!!palette);
   const theme = dressedLook(look || 'clean', palette);
   const after = stageOf(modeOf(p.mode).stages[1]).label;
@@ -32,6 +35,8 @@ const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next
         <Pills label="Format" options={formats} on={p.formats} toggle={(id) => set({formats: toggled(p.formats, id)})} />
         {p.mode === 'topic' && <Lengths p={p} set={set} />}
         {p.mode !== 'topic' && <Field label="Names and special words" hint="With commas between them. They are spelled this way in the transcript and the subtitles."><input value={p.names ?? ''} maxLength={400} onChange={(e) => set({names: e.target.value})} /></Field>}
+        {p.mode !== 'footage' && <div className="field"><span className="field-label">Language</span><div><Segments label="Language" options={['English', 'Urdu']} on={p.language || 'English'} set={(l) => (l === 'Urdu' ? needUrdu(() => set({language: 'Urdu'}), {label: 'Choose another language', pick: () => set({language: ''})}) : set({language: ''}))} /></div><span className="hint">What the script is written and read in.</span></div>}
+        {urduDialog}
         {(both || p.ai) && <Field label="AI for this video"><AiPick label="AI for this video" value={p.ai ?? ''} set={(ai) => set({ai})} otherwise={`As in Settings (${name})`} /></Field>}
       </div>
       <section className="brief-part">
@@ -49,9 +54,15 @@ const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next
         <section className="brief-part">
           <h2>Voice</h2>
           <p className="soft">{p.voice ? 'Reads the script of this video.' : 'Choose who reads the script. Press play to hear each one. You can leave it empty when you only want the animations.'}</p>
-          <VoiceList value={p.voice} set={(voice) => set({voice})} />
+          <VoiceList urdu={p.language === 'Urdu'} value={p.voice} set={(voice) => set({voice})} />
         </section>
       )}
+      <section className="brief-part">
+        <h2>Sound effects</h2>
+        <p className="soft">Small sounds for things that land, turn or get drawn. No music: you add that yourself in the Animate step.</p>
+        <SfxPick value={p.sfx || 'track'} set={(sfx) => set({sfx})} />
+        {p.sfx !== 'off' && !hasEngine('sound-effects') && <EngineOffer id="sound-effects" />}
+      </section>
       <div className="form">
         <Pills label="Tracks" options={tracks.filter((t) => modeOf(p.mode).tracks.includes(t.id))} on={p.tracks} toggle={(id) => set({tracks: toggled(p.tracks, id)})} />
         <Panel>

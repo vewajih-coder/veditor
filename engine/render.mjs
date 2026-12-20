@@ -111,7 +111,7 @@ async function videos(list, serveUrl, puppeteerInstance) {
     await renderMedia({
       serveUrl, puppeteerInstance, composition, inputProps, outputLocation: v.out, overwrite: true, frameRange: v.range, colorSpace: 'bt709',
       ...CODEC[v.alpha ?? 'none'],
-      muted: !inputProps.voice && (!!v.alpha || !inputProps.footage || !!inputProps.only?.includes('base')),
+      muted: !v.sound && !inputProps.voice && (!!v.alpha || !inputProps.footage || !!inputProps.only?.includes('base')),
       ...(v.alpha ? {} : {audioBitrate: '320k', ...(v.videoBitrate ? {videoBitrate: v.videoBitrate} : {crf: 16})}),
       onProgress: ({progress, renderedFrames}) => {
         const pct = Math.floor(progress * 100);

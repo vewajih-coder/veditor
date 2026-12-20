@@ -5,13 +5,14 @@ import {call, dressedLook, lookAbout, lookName, splitLook, voiceOf, type Check, 
 import {useApp} from './App';
 import {CleanupPanel} from './Cleanup';
 import {Engines} from './Engines';
+import {SFX} from './Sounds';
 import {FolderRows} from './Folders';
 import {LookCards} from './Looks';
 import {ProviderSettings} from './Providers';
 import {installsEnded} from './SystemCheck';
 import {SubtitleEditor, UrduFont} from './Subtitles';
 import {VoiceList} from './Voice';
-import {Button, Dialog, Icon, Panel, Row, Switch, type IconName} from './ui';
+import {Button, Dialog, Icon, Panel, Row, Segments, Switch, type IconName} from './ui';
 
 const PARTS: [string, IconName][] = [['General', 'generalPanel'], ['Folders', 'folderPaths'], ['Storage', 'storage'], ['Tools', 'tools'], ['Voices', 'voiceDefault'], ['Models', 'models'], ['Optional engines', 'engines'], ['AI provider', 'aiProvider'], ['Rendering', 'rendering'], ['Updates', 'updates']];
 
@@ -83,6 +84,7 @@ export const SettingsView: React.FC = () => {
                 <Row label={`Colours and fonts: ${standard.palette ? lookName(standard.palette) : 'as the style has them'}`} help={lookAbout(standard.palette) || 'You can put others on it in each brief.'}><Button aria-label="Change the default colours and fonts" onClick={() => setChoosing('colours')}>Change</Button></Row>
                 <Row label={`Subtitles: ${s.defaultSubtitles ? 'your own' : 'as the style has them'}`} help="You can change them in each brief."><Button aria-label="Change the default subtitles" onClick={() => setChoosing('subtitles')}>Change</Button></Row>
                 <Row label={`Voice: ${s.defaultVoice ? voiceOf(s.defaultVoice)?.label ?? 'gone, choose another' : 'ask me each time'}`} help={voiceOf(s.defaultVoice)?.about ?? 'You choose one in each brief.'}><Button aria-label="Change the default voice" onClick={() => setChoosing('voice')}>Change</Button></Row>
+                <Row label="Sound effects" help={SFX[s.defaultSfx].help}><Segments label="Sound effects in new videos" options={Object.values(SFX).map((x) => x.label)} on={SFX[s.defaultSfx].label} set={(l) => set({defaultSfx: (Object.keys(SFX) as (keyof typeof SFX)[]).find((k) => SFX[k].label === l)!})} /></Row>
               </Panel>
               <UrduFont />
               <Panel title="If something goes wrong" about="Logs stay on this PC. Nothing is sent anywhere.">

@@ -27,7 +27,7 @@
     {
       "id": "qwen3", "name": "Qwen3-TTS 1.7B", "optional": false, "sizeGb": 4.6, "need": {"vram": 6, "ram": 12, "disk": 7}, "cpu": "no",
       "does": "Copies your voice from a short recording and reads scripts in it.",
-      "when": "Needed only for cloned voices. English now, no Urdu.",
+      "when": "Needed only for cloned voices. It speaks English. Urdu comes from OmniVoice.",
       "licence": "Apache 2.0",
       "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "files": ["config.json", "generation_config.json", "merges.txt", "model.safetensors", "preprocessor_config.json", "tokenizer_config.json", "vocab.json", "speech_tokenizer/config.json", "speech_tokenizer/model.safetensors", "speech_tokenizer/preprocessor_config.json"],
       "sources": [{"label": "qwen-tts on PyPI", "url": "https://pypi.org/project/qwen-tts"}, {"label": "Qwen/Qwen3-TTS-12Hz-1.7B-Base on Hugging Face", "url": "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base"}]
@@ -45,6 +45,27 @@
       "when": "For a PC without an NVIDIA card, where the large model takes very long. VEditor switches to it by itself when there is no card it can use.",
       "licence": "MIT",
       "sources": [{"label": "faster-whisper 1.2.1 on PyPI", "url": "https://pypi.org/project/faster-whisper"}, {"label": "Systran/faster-whisper-small.en on Hugging Face", "url": "https://huggingface.co/Systran/faster-whisper-small.en"}]
+    },
+    {
+      "id": "omnivoice", "name": "OmniVoice", "optional": true, "sizeGb": 3.4, "need": {"vram": 6, "ram": 8, "disk": 6}, "cpu": "no",
+      "does": "Reads scripts in Urdu in your cloned voice. It knows more than 600 languages.",
+      "when": "Needed for a voice that speaks Urdu. English stays with Qwen3-TTS.",
+      "short": "Non-commercial use only (CC BY-NC): not for paid, client or monetized videos",
+      "rules": [
+        "Not for commercial, paid, client or monetized videos. The model is licensed for non-commercial use only (CC BY-NC).",
+        "Only clone your own voice, or a voice you have permission to use. Never to pretend to be someone else.",
+        "Credit OmniVoice when you publish. VEditor writes the line for you in Credits.txt."
+      ],
+      "credit": "Urdu voice made with OmniVoice (k2-fsa), CC BY-NC. Audio decoder: Boson Higgs Audio 2, Boson Community License, Copyright Boson AI USA, Inc.",
+      "licence": "Model CC BY-NC (non-commercial). Code Apache 2.0. Its audio decoder, Higgs Audio 2, has the Boson Community License",
+      "sources": [{"label": "omnivoice 0.2.1 on PyPI", "url": "https://pypi.org/project/omnivoice"}, {"label": "k2-fsa/OmniVoice on Hugging Face", "url": "https://huggingface.co/k2-fsa/OmniVoice"}]
+    },
+    {
+      "id": "sound-effects", "name": "Sound effects", "optional": true, "sizeGb": 0.06, "need": {"vram": 0, "ram": 4, "disk": 1}, "cpu": "fast",
+      "does": "Makes a sound for each moment of your video, such as a paper swish, a soft thump or a pencil, and checks it for clicks and clipping.",
+      "when": "For sound effects that fit the scene. Without it, VEditor has five simple sounds of its own.",
+      "licence": "MIT, both tools. The sounds they make are free for any use, paid videos too",
+      "sources": [{"label": "earshot on GitHub", "url": "https://github.com/Leonxlnx/earshot"}, {"label": "sfxwright on GitHub", "url": "https://github.com/m4bwav/sfxwright"}]
     }
   ]
 }

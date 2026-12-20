@@ -20,6 +20,8 @@
     {"id": "kokoro", "name": "Kokoro", "group": "Speech and voices", "needed": true, "what": "The quick built-in voices", "installs": "The model and six voices."},
     {"id": "qwen3", "name": "Qwen3-TTS", "group": "Speech and voices", "needed": false, "what": "Clones your own voice", "installs": "The voice cloning model."},
     {"id": "kokoro-cpu", "name": "Kokoro (CPU)", "group": "Speech and voices", "needed": false, "what": "Built-in voices without the graphics card", "tested": true, "installs": "Kokoro for the processor, in a folder of its own."},
-    {"id": "whisper-small", "name": "Whisper small (CPU)", "group": "Speech and voices", "needed": false, "what": "Transcripts without the graphics card", "tested": true, "installs": "A small model for the processor, in a folder of its own."}
+    {"id": "whisper-small", "name": "Whisper small (CPU)", "group": "Speech and voices", "needed": false, "what": "Transcripts without the graphics card", "tested": true, "installs": "A small model for the processor, in a folder of its own."},
+    {"id": "omnivoice", "name": "OmniVoice", "group": "Speech and voices", "needed": false, "what": "Urdu in your cloned voice. Non-commercial use only", "tested": true, "installs": "The model and its packages, in a folder of its own."},
+    {"id": "sound-effects", "name": "Sound effects", "group": "Speech and voices", "needed": false, "what": "Makes and checks a sound for each moment", "tested": true, "installs": "Two small tools, earshot and sfxwright, in a folder of their own."}
   ]
 }
