@@ -286,7 +286,7 @@ try {
   await a.shot('4-new-video');
   await a.click('Create project');
   await until('the brief', () => a.js(`!document.querySelector('dialog') && !!document.querySelector('.brief textarea')`));
-  await a.type('textarea', 'Calm, for beginners');
+  await a.type('.brief .form textarea', 'Calm, for beginners');
   // The style is a card that moves; its picture stands still until it is chosen.
   await until('the cards', () => a.js(`document.querySelectorAll('.look-card img').length >= 6`));
   await a.press('.look-card:not(.add) > button[aria-pressed="false"]');

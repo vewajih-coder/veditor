@@ -3,7 +3,7 @@ import {getCurrentWindow} from '@tauri-apps/api/window';
 import React, {createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState} from 'react';
 import mark from './assets/veditor/logo.svg';
 import wordmark from './assets/veditor/wordmark.svg';
-import {call, loadLibrary, modeOf, stageOf, type Entry, type Found, type Job, type Settings} from './api';
+import {call, loadLibrary, modeOf, stageOf, stagesFor, type Entry, type Found, type Job, type Settings} from './api';
 import {Welcome} from './Folders';
 import {Home} from './Home';
 import {ProviderCards} from './Providers';
@@ -185,7 +185,8 @@ export const App: React.FC = () => {
   const waiting = jobs.filter((j) => j.status === 'queued').length;
   const small = found.settings.sidebarCollapsed;
   const mode = entry && modeOf(entry.project.mode);
-  const reached = entry && mode ? mode.stages.indexOf(entry.project.stage) : -1;
+  const steps = entry ? stagesFor(entry.project) : [];
+  const reached = entry && mode ? steps.indexOf(entry.project.stage) : -1;
 
   const nav = (p: Page) => {
     const [label, icon] = PAGES[p];
@@ -220,7 +221,7 @@ export const App: React.FC = () => {
             </div>
             {entry && mode && unfolded && !small && (
               <ol className="rail" aria-label={`Stages of ${entry.project.name}`}>
-                {mode.stages.map((id, i) => {
+                {steps.map((id, i) => {
                   const icon = stageIcons.get(id);
                   return (
                     <li key={id} className={i < reached ? 'past' : i === reached ? 'now' : ''}>

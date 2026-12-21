@@ -98,6 +98,15 @@ export type Project = {
   tracks: string[];
   stage: string;
   direction: string;
+  /** What kind of video it is: explainer, story, news, tutorial, list or own. Left out: from the mode. */
+  kind?: string;
+  /** Only for the script, and only for the storyboard. They come after the direction of the whole video. */
+  scriptDirection?: string;
+  animDirection?: string;
+  /** A story is researched only when he asks. */
+  researchStory?: boolean;
+  /** When the last change from the brief's change box was put in. */
+  changedAt?: number;
   /** The vertical version has its own length, chosen for one platform. */
   vertical?: {platform: string; minutes: number | null} | null;
   created: number;
@@ -165,7 +174,7 @@ export type Part = {file: string; text: string; language: string};
 /** Something Clean up may remove. */
 export type Junk = {path: string; group: string; name: string; bytes: number; project: string | null};
 
-export type Stage = {id: string; label: string; phase: number; gate?: boolean; about: string};
+export type Stage = {id: string; label: string; phase: number; gate?: boolean; about: string; /** What the step does, and what changes when it is changed. */ does: string; changes: string};
 export type Mode = {id: string; label: string; about: string; stages: string[]; tracks: string[]};
 
 /** Kinds of video are data: add one in shared/modes.json and every screen picks it up. */
@@ -174,6 +183,12 @@ export const stages = modesFile.stages as Stage[];
 export const tracks = modesFile.tracks as {id: string; label: string}[];
 export const modeOf = (id: string) => modes.find((m) => m.id === id) ?? modes[0];
 export const stageOf = (id: string) => stages.find((s) => s.id === id) ?? stages[0];
+export type VideoKind = {id: string; label: string; about: string};
+export const kinds = modesFile.kinds as VideoKind[];
+/** The same rule as kind_of() in studio/story.py. */
+export const videoKind = (p: Pick<Project, 'kind' | 'mode'>) => (kinds.some((k) => k.id === p.kind) ? p.kind! : p.mode === 'topic' ? 'explainer' : 'own');
+/** The steps of this project. A story leaves out research unless he asks for it, as researched() in studio/story.py. */
+export const stagesFor = (p: Pick<Project, 'kind' | 'mode' | 'researchStory'>) => modeOf(p.mode).stages.filter((s) => s !== 'research' || videoKind(p) !== 'story' || !!p.researchStory);
 
 /** A way of speaking: shared/ways.json, and his own. speed 1, pitch 0 and lively 0.5 change nothing. */
 export type Way = {id: string; label: string; speed: number; pitch: number; gap: number; lively: number};
@@ -258,7 +273,7 @@ export const voices = (): Voice[] => [
 export const voiceOf = (id: string) => voices().find((v) => v.id === id);
 
 /** A project whose kind lost the stage it was at, such as research for a script of his own, goes on at the next one. */
-const atStage = (e: Entry): Entry => (modeOf(e.project.mode).stages.includes(e.project.stage) ? e : {...e, project: {...e.project, stage: modeOf(e.project.mode).stages[1]}});
+const atStage = (e: Entry): Entry => (stagesFor(e.project).includes(e.project.stage) ? e : {...e, project: {...e.project, stage: stagesFor(e.project)[1]}});
 
 export const call = {
   settings: () => invoke<Found>('get_settings'),

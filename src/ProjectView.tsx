@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {defaultSubtitles} from '../engine/src/look';
-import {call, dressedLook, formats, hasEngine, lookAbout, lookName, modeOf, splitLook, stageOf, toggled, tracks, type Entry, type Project} from './api';
+import {call, dressedLook, formats, hasEngine, videoKind, kinds, lookAbout, lookName, modeOf, splitLook, stageOf, stagesFor, toggled, tracks, type Entry, type Project} from './api';
 import {useApp} from './App';
 import {Animate} from './Animate';
 import {EngineOffer, useUrdu} from './Engines';
@@ -11,28 +11,46 @@ import {Lengths} from './Lengths';
 import {LookCards} from './Looks';
 import {AiPick, useAi} from './Providers';
 import {Research} from './Research';
-import {Script} from './Script';
-import {useStory} from './story';
+import {ChangeBox, Script} from './Script';
+import {useStory, type Story} from './story';
 import {Storyboard} from './Storyboard';
 import {SubtitleEditor, UrduFont} from './Subtitles';
 import {Button, Field, Icon, Panel, Pills, Row, Segments, Switch} from './ui';
 import {VoiceList} from './Voice';
 import {WayPick} from './Ways';
 
-const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next: () => void}> = ({p, set, next}) => {
+const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next: () => void; story: Story}> = ({p, set, next, story}) => {
+  // A change written in the box comes back as new fields of the brief. Each is put in once.
+  const asked = story.data?.changed;
+  useEffect(() => {
+    if (asked?.tab === 'brief' && asked.set && asked.at > (p.changedAt ?? 0)) set({...asked.set, changedAt: asked.at});
+  }, [asked?.at]);
   const {both, name} = useAi(p);
   const {look, palette} = splitLook(p);
   const [needUrdu, urduDialog] = useUrdu();
   const [colours, setColours] = useState(!!palette);
   const theme = dressedLook(look || 'clean', palette);
-  const after = stageOf(modeOf(p.mode).stages[1]).label;
+  const after = stageOf(stagesFor(p)[1]).label;
   return (
     <div className="brief">
+      <ChangeBox tab="brief" story={story} hint="Changes the brief for you: name, direction, kind of video, length or language. The script and the storyboard then say they are out of date." />
       <div className="form">
         <Field label="Name"><input value={p.name} maxLength={120} onChange={(e) => set({name: e.target.value})} /></Field>
-        <Field label="Direction" hint="Tone, audience, anything the AI should know.">
+        <Field label="Direction" hint="Tone, audience, what it must and must not have. Every step reads it first, before its own rules.">
           <textarea rows={4} value={p.direction} onChange={(e) => set({direction: e.target.value})} />
         </Field>
+        {p.mode !== 'footage' && (
+          <div className="field">
+            <span className="field-label">Kind of video</span>
+            <div className="pills" role="radiogroup" aria-label="Kind of video">
+              {kinds.map((k) => <button key={k.id} type="button" role="radio" aria-checked={videoKind(p) === k.id} className={`pill ${videoKind(p) === k.id ? 'on' : ''}`} title={k.about} onClick={() => set({kind: k.id})}>{k.label}</button>)}
+            </div>
+            <span className="hint">{kinds.find((k) => k.id === videoKind(p))?.about}.</span>
+          </div>
+        )}
+        {p.mode === 'topic' && videoKind(p) === 'story' && (
+          <Panel><Row label="Research this story" help="Off: the story is made from your idea and what you add as sources, never from facts found on the web."><Switch label="Research this story" on={!!p.researchStory} set={(researchStory) => set({researchStory})} /></Row></Panel>
+        )}
         <Pills label="Format" options={formats} on={p.formats} toggle={(id) => set({formats: toggled(p.formats, id)})} />
         {p.mode === 'topic' && <Lengths p={p} set={set} />}
         {p.mode !== 'topic' && <Field label="Names and special words" hint="With commas between them. They are spelled this way in the transcript and the subtitles."><input value={p.names ?? ''} maxLength={400} onChange={(e) => set({names: e.target.value})} /></Field>}
@@ -78,6 +96,14 @@ const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next
     </div>
   );
 };
+
+/** One line on what this step is for, and one on what changing it changes. */
+const Purpose: React.FC<{does: string; changes: string}> = ({does, changes}) => (
+  <dl className="purpose">
+    <dt>What this does</dt><dd>{does}</dd>
+    <dt>If you change it</dt><dd>{changes}</dd>
+  </dl>
+);
 
 export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; stage: string; go: (stage: string) => void; leave: React.RefObject<() => Promise<boolean>>}> = ({entry, setEntry, stage, go, leave}) => {
   const {attempt, jobs} = useApp();
@@ -144,11 +170,12 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
         <Button icon="folder" onClick={() => void attempt(() => call.reveal(entry.path))}>Show folder</Button>
       </header>
       {state === 'problem' && <p className="problem" role="alert">Not saved. {problem}</p>}
+      {stage === 'brief' && <Purpose does={s.does} changes={s.changes} />}
       {stage === 'brief' ? (
-        <Brief p={p} set={set} next={() => go(modeOf(p.mode).stages[1])} />
+        <Brief p={p} set={set} story={story} next={() => go(stagesFor(p)[1])} />
       ) : (
         <>
-          <p className="about">{s.about}</p>
+          <Purpose does={s.does} changes={s.changes} />
           {stage === 'cleanup' ? (
             <Head key={entry.path} project={entry.path} started={() => p.stage === 'brief' && set({stage: 'cleanup'})} />
           ) : stage === 'research' ? <Research {...part} />

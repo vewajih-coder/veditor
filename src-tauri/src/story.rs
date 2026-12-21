@@ -39,6 +39,7 @@ pub fn read(dir: &Path) -> Result<Value, String> {
         "versions": {"main": versions(dir, "main"), "vertical": versions(dir, "vertical")},
         "exports": exports(dir),
         "smallFootage": dir.join(".cache/film/footage.mp4").is_file(),
+        "changed": json_file(dir.join(".cache/changed.json")),
     });
     for (name, rel, _) in FILES {
         out[name] = json_file(dir.join(rel));

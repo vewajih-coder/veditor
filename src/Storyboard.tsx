@@ -7,7 +7,8 @@ import {call, fileUrl, splitLook, type FoundMedia} from './api';
 import {useApp} from './App';
 import {useAi} from './Providers';
 import {StepAi, StoryTask, type StageProps} from './Research';
-import {clock, cutsOf, fileOf, type Board, type CutName, type Scene, type Suggestion} from './story';
+import {ChangeBox, OutOfDate, StepDirection} from './Script';
+import {changedSince, clock, cutsOf, fileOf, type Board, type CutName, type Scene, type Suggestion} from './story';
 import {Button, Confirm, Dialog, Field, Icon, Note, Pill, Segments, Switch} from './ui';
 
 const PICTURES = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
@@ -217,6 +218,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
       <div className="story">
         <StoryTask story={story} />
         {shapes}
+        <StepDirection label="Animation direction" hint="What is seen and how it moves: act it out, no charts, keep it calm. Read after the direction of the whole video." value={p.animDirection} set={(animDirection) => set({animDirection})} disabled={busy} />
         {!busy && (
           <section className="start">
             <h2>No storyboard yet</h2>
@@ -268,6 +270,9 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
           <Button look="quiet" icon="refresh" disabled={busy || !ready || !canStart} onClick={() => setAgain(true)}>Make it again</Button>
         </div>
       </div>
+      {!board.approved && <ChangeBox tab="storyboard" story={story} cut={on} disabled={!ready || !canStart} hint="Plans the storyboard again with your change. Scenes you did not mention stay as they are; changed ones get new pictures. For one scene, use the note on its card." />}
+      <StepDirection label="Animation direction" hint="What is seen and how it moves. Change it, then make the storyboard again." value={p.animDirection} set={(animDirection) => set({animDirection})} disabled={locked} />
+      {!board.approved && <OutOfDate what={changedSince(board.from, p, ['direction', 'animDirection'])} step="storyboard" busy={busy || !ready || !canStart} again={() => setAgain(true)} />}
       <div className="notes">
         {moved && <Note icon="warn">The script changed after this was made. Make the storyboard again so it fits.</Note>}
         {!busy && (old || missing) && <Note icon="palette">{old ? 'The style, subtitles or format changed since these pictures were drawn.' : 'Some pictures are not drawn yet.'} <button type="button" className="link" onClick={() => void story.run('pictures', on)}>Draw them again</button></Note>}

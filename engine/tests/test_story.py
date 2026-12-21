@@ -62,3 +62,36 @@ class Pictures(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KindsAndDirections(unittest.TestCase):
+    def test_a_story_skips_research_unless_asked(self):
+        self.assertFalse(story.researched({"mode": "topic", "kind": "story"}))
+        self.assertTrue(story.researched({"mode": "topic", "kind": "story", "researchStory": True}))
+        self.assertTrue(story.researched({"mode": "topic"}))
+        self.assertEqual(story.kind_of({"mode": "script"}), "own")
+
+    def test_every_direction_reaches_the_brief_in_order(self):
+        p = {"name": "Babb", "mode": "topic", "kind": "story", "direction": "funny, for kids", "scriptDirection": "the cat speaks", "animDirection": "no charts", "formats": ["9:16"]}
+        b = story.brief(p, {"minutes": 0.5, "formats": ["9:16"]})
+        self.assertIn("funny, for kids", b)
+        self.assertIn("the cat speaks", b)
+        self.assertNotIn("no charts", b)  # only the storyboard reads the animation direction
+        self.assertIn("a story", b)
+        self.assertLess(b.index("funny"), b.index("the cat speaks"))
+        self.assertIn("no charts", story.directions(p, "animDirection"))
+        self.assertEqual(story.directions({}, "scriptDirection"), "No direction was given.")
+
+    def test_a_step_remembers_what_it_was_made_from(self):
+        got = story.made_from({"mode": "topic", "direction": " calm  please ", "animDirection": "x"}, "direction", "animDirection")
+        self.assertEqual(got, {"direction": "calm please", "animDirection": "x", "kind": "explainer"})
+
+    def test_the_brief_change_keeps_only_known_fields(self):
+        with tempfile.TemporaryDirectory() as t:
+            root = Path(t)
+            ans = {"set": {"direction": "shorter", "kind": "nonsense", "look": "x"}, "changed": "Made it shorter."}
+            with mock.patch.object(story, "load", lambda _: {"name": "a", "mode": "topic"}), mock.patch.object(story.llm, "ask_json", lambda *a, **k: ans):
+                story.change(root, "main", {"tab": "brief", "note": "make it shorter"})
+            got = story.read(root / ".cache" / "changed.json")
+            self.assertEqual(got["set"], {"direction": "shorter"})
+            self.assertEqual(got["changed"], "Made it shorter.")

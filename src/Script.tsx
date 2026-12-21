@@ -2,12 +2,12 @@ import {open as choose} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
 import {isHindi, retime} from '../engine/src/story/words';
 import type {Sentence} from '../engine/src/cuts';
-import {call, type Transcript} from './api';
+import {call, videoKind, type Transcript} from './api';
 import {useApp} from './App';
 import {useAi} from './Providers';
 import {Marks, StepAi, StoryTask, type StageProps} from './Research';
-import {clock, cutsOf, fileOf, type Checked, type CutName, type Fact, type Line, type ScriptData, type Section, type Story} from './story';
-import {Button, Confirm, Icon, Note, Pill, Segments} from './ui';
+import {changedSince, clock, cutsOf, fileOf, type Checked, type CutName, type Fact, type Line, type ScriptData, type Section, type Story} from './story';
+import {Button, Confirm, Field, Icon, Note, Pill, Segments} from './ui';
 
 const WPM = 150;
 const CODE = /\d{1,2}:\d{2}[:;]\d{2}[:;]\d{2}/;
@@ -59,6 +59,40 @@ export const TakeScript: React.FC<{story: Story; done?: () => void}> = ({story, 
   );
 };
 
+/** The direction for one step, under the one of the whole video. */
+export const StepDirection: React.FC<{label: string; hint: string; value?: string; set: (v: string) => void; disabled?: boolean}> = ({label, hint, value, set, disabled}) => (
+  <div className="step-direction"><Field label={label} hint={hint}><textarea rows={2} dir="auto" disabled={disabled} value={value ?? ''} onChange={(e) => set(e.target.value)} /></Field></div>
+);
+
+/** Says that a step was made from older choices, and offers to make it again from here. */
+export const OutOfDate: React.FC<{what: string[]; step: string; again: () => void; busy: boolean}> = ({what, step, again, busy}) =>
+  what.length ? (
+    <div className="out-of-date" role="status">
+      <span><b>Out of date.</b> {cap(what.join(' and '))} changed since this {step} was made.</span>
+      <Button look="main" disabled={busy} onClick={again}>Update from here</Button>
+    </div>
+  ) : null;
+/** "Want changes? Write them here": a change in his own words for this whole step. Shows what the last one did. */
+export const ChangeBox: React.FC<{tab: string; hint: string; story: Story; cut?: CutName; disabled?: boolean}> = ({tab, hint, story, cut = 'main', disabled}) => {
+  const [note, setNote] = useState('');
+  const last = story.data?.changed?.tab === tab ? story.data.changed : null;
+  const busy = !!story.live;
+  return (
+    <section className="change-box">
+      <label className="field">
+        <span className="field-label">Want changes? Write them here</span>
+        <textarea rows={2} dir="auto" placeholder="For example: make the opening shorter and funnier" value={note} disabled={busy || disabled} onChange={(e) => setNote(e.target.value)} />
+        <span className="hint">{hint}</span>
+      </label>
+      <div className="toolbar spread">
+        {last ? <p className="changed"><b>What changed:</b> {last.changed}</p> : <span />}
+        <Button look="main" disabled={busy || disabled || !note.trim()} onClick={() => void story.run('change', cut, {tab, note}).then((ok) => ok && setNote(''))}>Make the change</Button>
+      </div>
+    </section>
+  );
+};
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 const VERDICT = {ok: 'Right', wrong: 'Wrong', unsure: 'Not confirmed'} as const;
 
 const ScriptLine: React.FC<{line: Line; set: (text: string) => void; remove: () => void; after: () => void; locked: boolean; facts: Fact[]; checked?: Checked}> = ({line, set, remove, after, locked, facts, checked}) => {
@@ -67,6 +101,7 @@ const ScriptLine: React.FC<{line: Line; set: (text: string) => void; remove: () 
   return (
     <li>
       {line.start !== undefined && <span className="line-time">{clock(line.start)}</span>}
+      {line.speaker && <span className="speaker" title="Says this line">{line.speaker}</span>}
       <div>
         <textarea rows={1} aria-label="Line" dir="auto" disabled={locked} value={line.text} onChange={(e) => set(e.target.value.replace(/\n/g, ' '))} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), line.start === undefined && after())} />
         {fits && fits.verdict !== 'ok' && (
@@ -146,6 +181,7 @@ export const Script: React.FC<StageProps> = ({p, set, story, path, go}) => {
   const r = story.data.research;
   const busy = !!story.live;
   const topic = p.mode === 'topic';
+  const storyOnly = topic && videoKind(p) === 'story' && !p.researchStory;
 
   if (!s || replacing) {
     return (
@@ -157,11 +193,15 @@ export const Script: React.FC<StageProps> = ({p, set, story, path, go}) => {
             {replacing && <div><Button look="quiet" onClick={() => setReplacing(false)}>Keep the script I have</Button></div>}
           </>
         ) : (
-          <section className="start">
-            <h2>No script yet</h2>
-            <p>{r?.approved ? 'The research is approved. The script is written only from the facts you ticked.' : 'Approve the research first. The script is written only from the facts you tick there.'}</p>
-            {r?.approved ? <Button look="main" disabled={busy || !ready} onClick={() => void story.run('script')}>Write the script</Button> : <Button look="main" onClick={() => go('research')}>Go to Research</Button>}
-          </section>
+          <>
+            <StepDirection label="Script direction" hint="Only for the words: tone, who speaks, how it opens and ends. Read after the direction of the whole video." value={p.scriptDirection} set={(scriptDirection) => set({scriptDirection})} disabled={busy} />
+            <section className="start">
+              <h2>No script yet</h2>
+              {storyOnly ? <p>The story is written from your idea, the direction and what you added as sources. Nothing is looked up on the web.</p>
+                : <p>{r?.approved ? 'The research is approved. The script is written only from the facts you ticked.' : 'Approve the research first. The script is written only from the facts you tick there.'}</p>}
+              {storyOnly || r?.approved ? <Button look="main" disabled={busy || !ready} onClick={() => void story.run('script')}>Write the script</Button> : <Button look="main" onClick={() => go('research')}>Go to Research</Button>}
+            </section>
+          </>
         )}
       </div>
     );
@@ -204,11 +244,14 @@ export const Script: React.FC<StageProps> = ({p, set, story, path, go}) => {
           )}
         </div>
       </div>
+      {!s.locked && <ChangeBox tab="script" story={story} cut={on} disabled={!ready} hint="Rewrites the script with your change and keeps the rest. The storyboard is then out of date and offers to update." />}
+      {topic && <StepDirection label="Script direction" hint="Only for the words: tone, who speaks, how it opens and ends. Change it, then write it again." value={p.scriptDirection} set={(scriptDirection) => set({scriptDirection})} disabled={locked} />}
+      {topic && !s.locked && <OutOfDate what={changedSince(s.from, p, ['direction', 'scriptDirection'])} step="script" busy={busy || !ready} again={() => setWriting(true)} />}
       <div className="notes">
         {hindi > 0 && <Note icon="warn">{hindi === 1 ? 'One line is' : `${hindi} lines are`} in Hindi letters. The voice reads Urdu letters only. Write {hindi === 1 ? 'it' : 'them'} in Urdu, and English words in English letters.</Note>}
         {s.timed && <Note icon="clock">{s.timed.kind === 'words' ? `Found a transcript with a time for every word: ${s.timed.words} words. The animations follow these times exactly.` : `Found a transcript with a time for every block. Words inside a block share its time evenly. For exact words, bring it again with the recording attached.`}</Note>}
         {!s.timed && !topic && !s.locked && <Note>Found a plain script. Its times are estimated at {WPM} words a minute until the voice is recorded.</Note>}
-        {topic && r && !r.approved && <Note icon="warn">You changed the research after this was written. Approve it again there to write a new script from it.</Note>}
+        {topic && !storyOnly && r && !r.approved && <Note icon="warn">You changed the research after this was written. Approve it again there to write a new script from it.</Note>}
         {story.data.check && !topic && <Note icon={doubtful ? 'warn' : 'check'}>{doubtful ? `${doubtful} line${doubtful === 1 ? '' : 's'} to look at, marked below.` : 'No line was found to be wrong.'}</Note>}
       </div>
       {s.sections.map((x) => (

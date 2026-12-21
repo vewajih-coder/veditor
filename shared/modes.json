@@ -1,25 +1,189 @@
 {
   "stages": [
-    {"id": "brief", "label": "Brief", "phase": 1, "about": "What the video is, its format, its style and its voice."},
-    {"id": "research", "label": "Research", "phase": 3, "gate": true, "about": "Reads your sources, searches the web, and hands you facts with where each came from. You choose which ones the script may use."},
-    {"id": "script", "label": "Script", "phase": 3, "about": "The words of the video. Edit any line, rewrite a section, then approve it."},
-    {"id": "cleanup", "label": "Talking head", "phase": 2, "about": "Takes the silences and mistakes out of your recording. Hard cuts on the picture, seamless sound."},
-    {"id": "storyboard", "label": "Storyboard", "phase": 3, "gate": true, "about": "One card per scene, with a picture in your style and the line spoken over it. Nothing is animated until you approve it."},
-    {"id": "animate", "label": "Animate and preview", "phase": 4, "gate": true, "about": "Watch every track before anything renders. Pin a note to a moment and only that scene changes."},
-    {"id": "export", "label": "Export", "phase": 6, "about": "The full video, any single track, captions, or a Premiere pack."}
+    {
+      "id": "brief",
+      "label": "Brief",
+      "phase": 1,
+      "about": "What the video is, its format, its style and its voice.",
+      "does": "Says what this video is, who it is for, and how it looks and sounds.",
+      "changes": "The script and the storyboard say they are out of date and offer to update."
+    },
+    {
+      "id": "research",
+      "label": "Research",
+      "phase": 3,
+      "gate": true,
+      "about": "Reads your sources, searches the web, and hands you facts with where each came from. You choose which ones the script may use.",
+      "does": "Finds what is true, with a source for each fact. You tick the facts the script may use.",
+      "changes": "The script says it is out of date. A story skips this step."
+    },
+    {
+      "id": "script",
+      "label": "Script",
+      "phase": 3,
+      "about": "The words of the video. Edit any line, rewrite a section, then approve it.",
+      "does": "The words of the video, and who says each line.",
+      "changes": "The storyboard says it is out of date and offers to update."
+    },
+    {
+      "id": "cleanup",
+      "label": "Talking head",
+      "phase": 2,
+      "about": "Takes the silences and mistakes out of your recording. Hard cuts on the picture, seamless sound.",
+      "does": "Takes the silences and mistakes out of your recording.",
+      "changes": "The transcript and the storyboard follow the new cut."
+    },
+    {
+      "id": "storyboard",
+      "label": "Storyboard",
+      "phase": 3,
+      "gate": true,
+      "about": "One card per scene, with a picture in your style and the line spoken over it. Nothing is animated until you approve it.",
+      "does": "Decides what is seen at every moment, as one picture per scene.",
+      "changes": "Only the scenes you change are drawn again. Nothing moves until you approve."
+    },
+    {
+      "id": "animate",
+      "label": "Animate and preview",
+      "phase": 4,
+      "gate": true,
+      "about": "Watch every track before anything renders. Pin a note to a moment and only that scene changes.",
+      "does": "The moving video with voice and sound. Pin a note to a moment to change it.",
+      "changes": "Only the scene with the note is made again."
+    },
+    {
+      "id": "export",
+      "label": "Export",
+      "phase": 6,
+      "about": "The full video, any single track, captions, or a Premiere pack.",
+      "does": "The finished files: the video, single tracks, captions, a Premiere pack.",
+      "changes": "Nothing earlier changes."
+    }
   ],
   "tracks": [
-    {"id": "t1", "label": "T1 Animations"},
-    {"id": "t2", "label": "T2 Lists"},
-    {"id": "t3", "label": "T3 Titles"},
-    {"id": "t4a", "label": "T4a Image research"},
-    {"id": "t4b", "label": "T4b Image animations"},
-    {"id": "t5", "label": "T5 Voiceover"},
-    {"id": "head", "label": "Talking head"}
+    {
+      "id": "t1",
+      "label": "T1 Animations"
+    },
+    {
+      "id": "t2",
+      "label": "T2 Lists"
+    },
+    {
+      "id": "t3",
+      "label": "T3 Titles"
+    },
+    {
+      "id": "t4a",
+      "label": "T4a Image research"
+    },
+    {
+      "id": "t4b",
+      "label": "T4b Image animations"
+    },
+    {
+      "id": "t5",
+      "label": "T5 Voiceover"
+    },
+    {
+      "id": "head",
+      "label": "Talking head"
+    }
   ],
   "modes": [
-    {"id": "topic", "label": "Topic", "about": "It is researched, and the script is written from the facts", "stages": ["brief", "research", "script", "storyboard", "animate", "export"], "tracks": ["t1", "t2", "t3", "t4a", "t4b", "t5"]},
-    {"id": "script", "label": "Script or transcript", "about": "You bring the words. With time codes, the animations follow them exactly", "stages": ["brief", "script", "storyboard", "animate", "export"], "tracks": ["t1", "t2", "t3", "t4a", "t4b", "t5"]},
-    {"id": "footage", "label": "My footage", "about": "Your camera recording, cleaned up and animated", "stages": ["brief", "cleanup", "script", "storyboard", "animate", "export"], "tracks": ["head", "t1", "t2", "t3", "t4a", "t4b"]}
+    {
+      "id": "topic",
+      "label": "Topic",
+      "about": "It is researched, and the script is written from the facts",
+      "stages": [
+        "brief",
+        "research",
+        "script",
+        "storyboard",
+        "animate",
+        "export"
+      ],
+      "tracks": [
+        "t1",
+        "t2",
+        "t3",
+        "t4a",
+        "t4b",
+        "t5"
+      ]
+    },
+    {
+      "id": "script",
+      "label": "Script or transcript",
+      "about": "You bring the words. With time codes, the animations follow them exactly",
+      "stages": [
+        "brief",
+        "script",
+        "storyboard",
+        "animate",
+        "export"
+      ],
+      "tracks": [
+        "t1",
+        "t2",
+        "t3",
+        "t4a",
+        "t4b",
+        "t5"
+      ]
+    },
+    {
+      "id": "footage",
+      "label": "My footage",
+      "about": "Your camera recording, cleaned up and animated",
+      "stages": [
+        "brief",
+        "cleanup",
+        "script",
+        "storyboard",
+        "animate",
+        "export"
+      ],
+      "tracks": [
+        "head",
+        "t1",
+        "t2",
+        "t3",
+        "t4a",
+        "t4b"
+      ]
+    }
+  ],
+  "kinds": [
+    {
+      "id": "explainer",
+      "label": "Explainer",
+      "about": "Makes one subject clear, step by step"
+    },
+    {
+      "id": "story",
+      "label": "Story",
+      "about": "Characters and something that happens. No research unless you ask"
+    },
+    {
+      "id": "news",
+      "label": "News",
+      "about": "What happened, who it touches, what comes next"
+    },
+    {
+      "id": "tutorial",
+      "label": "Tutorial",
+      "about": "The viewer learns to do something, in order"
+    },
+    {
+      "id": "list",
+      "label": "List",
+      "about": "A number of points, one after the other"
+    },
+    {
+      "id": "own",
+      "label": "My own words",
+      "about": "Keeps what you say and how you say it"
+    }
   ]
 }

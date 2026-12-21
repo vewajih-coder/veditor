@@ -586,6 +586,7 @@ fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value
         "check" => "Check the facts",
         "board" => "Make the storyboard",
         "redo" => "Change scenes",
+        "change" => "Make your change",
         "pictures" => "Draw the pictures",
         "suggest" => "Look for pictures and videos",
         "page" => "Take a picture of the page",

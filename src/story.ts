@@ -1,6 +1,6 @@
 // What the Research, Script and Storyboard pages share: the files behind them, saved while he types, and the steps that make them.
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {call, type Job, type Media, type Project, type ProviderId, type Way} from './api';
+import {call, videoKind, type Job, type Media, type Project, type ProviderId, type Way} from './api';
 import {useApp} from './App';
 import type {Effect, Music} from '../engine/src/story/sound';
 import type {PreviewNote} from '../engine/src/project-file';
@@ -14,15 +14,22 @@ export type ResearchData = {
   read?: {at: string; ok: boolean; why?: string}[]; dug?: {asked: string; found: number}; approved: number | null;
 };
 /** A line of a transcript with time codes also has its own times. */
-export type Line = {id: string; text: string; facts: string[]; start?: number; end?: number; words?: Word[]};
+export type Line = {id: string; text: string; facts: string[]; start?: number; end?: number; words?: Word[]; /** Who says it, when it is not the narrator. */ speaker?: string};
 export type Section = {id: string; name: string; lines: Line[]; before?: Line[]};
-export type ScriptData = {made: number; title: string; sections: Section[]; locked: number | null; timed?: {kind: 'words' | 'blocks'; words: number; end: number; frames: boolean; media: string}};
+export type ScriptData = {made: number; title: string; sections: Section[]; locked: number | null; from?: MadeFrom; cast?: {name: string; look: string; voice: string}[]; timed?: {kind: 'words' | 'blocks'; words: number; end: number; frames: boolean; media: string}};
 export type Checked = {id: string; text: string; verdict: 'ok' | 'wrong' | 'unsure'; why: string; better: string; source: string; publisher: string; url: string; date: string};
 export type Scene = {
   id: string; lines: string[]; text: string; start: number; end: number; type: string; track: string; props: Record<string, any>; idea: string;
   state: 'open' | 'approved'; note: string; warn: string; asked?: string; before?: Pick<Scene, 'type' | 'props' | 'idea' | 'track'>; stills?: Record<string, string>;
 };
-export type Board = {made: number; scenes: Scene[]; approved: number | null; drawn?: {look: string; palette?: string | null; captions: boolean; subtitles?: unknown; formats: string[]}};
+export type Board = {made: number; scenes: Scene[]; approved: number | null; from?: MadeFrom; drawn?: {look: string; palette?: string | null; captions: boolean; subtitles?: unknown; formats: string[]}};
+/** What a step was made from, as made_from() in studio/story.py writes it. */
+export type MadeFrom = {kind: string; direction?: string; scriptDirection?: string; animDirection?: string};
+const said = (x?: string) => (x ?? '').split(/\s+/).filter(Boolean).join(' ');
+const named = {kind: 'the kind of video', direction: 'the direction', scriptDirection: 'the script direction', animDirection: 'the animation direction'} as const;
+/** What changed in the project since a step was made from it, in words. Empty: it is up to date. Old files without `from` are left alone. */
+export const changedSince = (from: MadeFrom | undefined, p: Project, keys: ('direction' | 'scriptDirection' | 'animDirection')[]): string[] =>
+  !from ? [] : [...(from.kind !== videoKind(p) ? ['kind' as const] : []), ...keys.filter((k) => said(from[k]) !== said(p[k]))].map((k) => named[k]);
 export type Suggestion = {size?: [number, number]; url: string; title: string; kind: 'image' | 'video'; thumb: string; site: string; licence: string};
 export type CutName = 'main' | 'vertical';
 /** The moving tracks, made by studio/film.py. */
@@ -41,11 +48,13 @@ export type FilmVersion = Pick<Film, 'version' | 'parent' | 'made' | 'why'> & {a
 /** One finished export in a folder of its own. Written by studio/export.py, newest first. */
 export type Exported = {at: number; cut: CutName; version: number; why: string; folder: string; files: {file: string; what: string; shape: string; bytes: number}[]; flashes: {shape: string; start: number; end: number}[]; credits: boolean};
 export type StoryFile = 'research' | 'script' | 'script-vertical' | 'board' | 'board-vertical' | 'film' | 'film-vertical';
-export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'sounds' | 'revise' | 'look' | 'flash' | 'export';
+export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'change' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'sounds' | 'revise' | 'look' | 'flash' | 'export';
 export type StoryData = {
   research: ResearchData | null; script: ScriptData | null; 'script-vertical': ScriptData | null; board: Board | null; 'board-vertical': Board | null;
   check: {made: number; lines: Checked[]} | null; suggestions: Record<string, {search: string; kind: string; found: Suggestion[]}> | null;
   transcript: {words: Word[]}[] | Word[] | Record<string, unknown> | null; head: unknown; media: Media[];
+  /** What the last "Want changes?" box did. */
+  changed: {at: number; tab: string; note: string; changed: string; set?: Partial<Project>} | null;
   film: Film | null; 'film-vertical': Film | null; versions: Record<CutName, FilmVersion[]>; smallFootage: boolean; exports: Exported[];
 };
 
