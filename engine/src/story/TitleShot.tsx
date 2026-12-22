@@ -22,9 +22,8 @@ const colourOf = (t: Theme, c?: string) => {
   return c && all[c] ? visible(all[c], t.colors.background, t.colors.text) : undefined;
 };
 
-/** The whole title's way in and its smooth way out, for the ways that move it as one piece. */
+/** The whole title's way in, for the ways that move it as one piece, and for every title a smooth way out. */
 export const titleMove = (anim: TitleAnim | undefined, frame: number, dur: number): React.CSSProperties => {
-  if (!anim) return {};
   const p = interpolate(frame, [0, IN], [0, 1], {easing: ease, extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const q = interpolate(frame, [dur - OUT, dur], [1, 0], {easing: Easing.inOut(Easing.cubic), extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const leave = `translateY(${(1 - q) * -1.2}%)`;
