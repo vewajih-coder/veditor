@@ -634,12 +634,25 @@ def empty_layer(s: dict) -> bool:
     return bool(got) and not any(x.get("src") for x in got)
 
 
+def without_empty(scenes: list[dict]) -> list[dict]:
+    """A picture scene still waiting for its picture is not in the finished video: the scene before it stays on a little longer."""
+    out: list[dict] = []
+    for s in scenes:
+        if empty_layer(s) and out and abs(out[-1]["end"] - s["start"]) < 0.05:
+            out[-1] = {**out[-1], "end": s["end"]}
+        elif not empty_layer(s):
+            out.append(s)
+    return out
+
+
 def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = False, final: bool = False) -> dict:
     p = story.load(project)
     w, h = stills.SIZES[fmt]
     look = p.get("look") or "clean"
     scenes = titles.timed(json.loads(json.dumps(film["scenes"])), p.get("titles"))
     layers = [x for x in json.loads(json.dumps(film.get("layers", []))) if not (final and empty_layer(x))]
+    if final:
+        scenes = without_empty(scenes)
     for s in scenes + layers:
         for x in render.pictures(s["props"]):
             if x.get("src"):

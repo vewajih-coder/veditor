@@ -107,6 +107,11 @@ class Unfilled(unittest.TestCase):
         self.assertFalse(film.empty_layer({"type": "image", "props": {"src": "assets/images/a.jpg"}}))
         self.assertFalse(film.empty_layer({"type": "title", "props": {"text": "Lesson one"}}))
 
+    def test_an_empty_picture_scene_gives_its_time_to_the_scene_before(self):
+        from studio import film
+        got = film.without_empty([{"type": "map", "start": 0, "end": 4, "props": {}}, {"type": "image", "start": 4, "end": 8, "props": {"search": "x", "kind": "image"}}, {"type": "title", "start": 8, "end": 10, "props": {"text": "T"}}])
+        self.assertEqual([(s["type"], s["start"], s["end"]) for s in got], [("map", 0, 8), ("title", 8, 10)])
+
 
 class Busy(unittest.TestCase):
     def test_a_calm_video_leaves_the_scene_alone_between_layers(self):
