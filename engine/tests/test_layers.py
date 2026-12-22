@@ -86,5 +86,18 @@ class Layers(unittest.TestCase):
         self.assertEqual(export.unapproved({"captions": False}, film), every)
 
 
+class Staged(unittest.TestCase):
+    def test_pictures_on_their_own_track_are_copied_for_the_render(self):
+        import tempfile
+        from pathlib import Path
+        from studio import render
+        with tempfile.TemporaryDirectory() as d:
+            pic = Path(d) / "ship.jpg"
+            pic.write_bytes(b"x")
+            p = render.stage_media({"scenes": [], "layers": [{"type": "image", "props": {"src": str(pic)}}]}, Path(d) / "public")
+            self.assertEqual(p["layers"][0]["props"]["src"], "media/ship.jpg")
+            self.assertTrue((Path(d) / "public" / "media" / "ship.jpg").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -68,7 +68,7 @@ def stage_media(project: dict, public: Path) -> dict:
     for font in [project["subtitles"].get("font") or {}] if isinstance(project.get("subtitles"), dict) else []:
         if font.get("file"):
             font["file"] = fix(font["file"])
-    for s in project.get("scenes", []):
+    for s in project.get("scenes", []) + project.get("layers", []):
         for x in pictures(s["props"]):
             if x.get("src"):
                 x["src"] = fix(x["src"])
