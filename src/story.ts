@@ -41,6 +41,8 @@ const named = {kind: 'the kind of video', direction: 'the direction', scriptDire
 /** What changed in the project since a step was made from it, in words. Empty: it is up to date. Old files without `from` are left alone. */
 export const changedSince = (from: MadeFrom | undefined, p: Project, keys: ('direction' | 'scriptDirection' | 'animDirection')[]): string[] =>
   !from ? [] : [...(from.kind !== videoKind(p) ? ['kind' as const] : []), ...keys.filter((k) => said(from[k]) !== said(p[k]))].map((k) => named[k]);
+/** What was taken from his media library for a picture, and why. Written by studio/suggest.py. */
+export type LibraryPick = {path: string; name: string; about: string; reason: string};
 export type Suggestion = {size?: [number, number]; url: string; title: string; kind: 'image' | 'video'; thumb: string; site: string; licence: string};
 export type CutName = 'main' | 'vertical';
 /** The moving tracks, made by studio/film.py. */
@@ -62,7 +64,7 @@ export type StoryFile = 'research' | 'script' | 'script-vertical' | 'board' | 'b
 export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'change' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'sounds' | 'revise' | 'look' | 'flash' | 'export' | 'analyze' | 'approve' | 'make' | 'newanim';
 export type StoryData = {
   research: ResearchData | null; script: ScriptData | null; 'script-vertical': ScriptData | null; board: Board | null; 'board-vertical': Board | null; plan: Plan | null; 'plan-vertical': Plan | null;
-  check: {made: number; lines: Checked[]} | null; suggestions: Record<string, {search: string; kind: string; found: Suggestion[]}> | null;
+  check: {made: number; lines: Checked[]} | null; suggestions: Record<string, {search: string; kind: string; found: Suggestion[]; library?: LibraryPick}> | null;
   transcript: {words: Word[]}[] | Word[] | Record<string, unknown> | null; head: unknown; media: Media[];
   /** What the last "Want changes?" box did. */
   changed: {at: number; tab: string; note: string; changed: string; set?: Partial<Project>} | null;

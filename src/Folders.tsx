@@ -3,6 +3,7 @@ import React, {useState} from 'react';
 import mark from './assets/veditor/logo.svg';
 import {call, type Settings} from './api';
 import {useApp} from './App';
+import {LibraryRows} from './MediaLibrary';
 import {Button, Dialog, Panel, Row} from './ui';
 
 const chooseFolder = (title: string, defaultPath?: string) => pick({title, directory: true, defaultPath: defaultPath || undefined});
@@ -79,6 +80,7 @@ export const FolderRows: React.FC = () => {
         {row('Music folder', 'musicDir', 'Not chosen', 'Its files are listed when you choose music for a video.')}
         {row('Sound effects folder', 'soundsDir', 'Not chosen', 'Suggested sounds are taken from here when the name says what they are, such as whoosh, click or hit. VEditor has its own for the rest.')}
       </Panel>
+      <LibraryRows />
       <Panel title="Voices and models">
         {row('Voices folder', 'voicesDir', found.voices ?? '', 'Your cloned voices.')}
         {row('Models folder', 'modelsDir', found.models, 'The speech and voice models. A new folder starts empty, so they download again.')}

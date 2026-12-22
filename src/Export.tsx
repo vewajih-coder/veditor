@@ -7,6 +7,7 @@ import {UrduRule} from './Engines';
 import {mb} from './Cleanup';
 import {StoryTask, type StageProps} from './Research';
 import {clock, cutsOf, fileOf, type CutName, type Exported} from './story';
+import {CollectMedia} from './MediaLibrary';
 import {Button, Field, Icon, Note, Panel, Pills, Row, Segments, Switch} from './ui';
 
 export const TRACKS: Record<string, string> = {t4b: 'Images', t1: 'Animations', t2: 'Lists', t3: 'Titles', names: 'Name titles', captions: 'Subtitles'};
@@ -63,7 +64,7 @@ const Made: React.FC<{e: Exported; first: boolean}> = ({e, first}) => {
   );
 };
 
-export const Export: React.FC<StageProps & {talking: string | null}> = ({p, story, go, talking}) => {
+export const Export: React.FC<StageProps & {talking: string | null}> = ({p, story, path, go, talking}) => {
   const {attempt} = useApp();
   const cuts = cutsOf(p);
   const [cut, setCut] = useState<CutName>('main');
@@ -125,6 +126,7 @@ export const Export: React.FC<StageProps & {talking: string | null}> = ({p, stor
         </section>
       )}
       {exportsMade.map((e, i) => <Made key={e.at} e={e} first={i === 0} />)}
+      {story.data.media.length > 0 && <CollectMedia path={path} busy={busy} />}
       {!exportsMade.length && talking && (
         <section className="block">
           <header><h2>{p.mode === 'footage' ? 'Your cut recording, without graphics' : 'The video so far'}</h2><Button icon="folder" onClick={() => void attempt(() => call.reveal(talking))}>Show the file</Button></header>

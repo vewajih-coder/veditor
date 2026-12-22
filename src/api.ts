@@ -43,6 +43,10 @@ export type Settings = {
   sidebarCollapsed: boolean;
   /** Confirmation dialogs he asked not to see again. */
   skipConfirm?: string[];
+  /** More folders of his media library, beside the media folder. Only read. */
+  libraryDirs?: string[];
+  /** Pictures and clips picked from the library are copied into the project. Off: used where they are. */
+  copyPicked?: boolean;
 };
 
 export type ProviderId = 'claude' | 'codex';
@@ -141,6 +145,9 @@ export type Job = {
 export type Transcript = {id: string; name: string; folder: string; media: string; mediaThere: boolean; language: string; exact: boolean; long: number; made: number; words: (Word & {p?: number})[]};
 /** Something he linked to a project. */
 export type Media = {file: string; kind: 'image' | 'video'; from: string; link: string; licence: string; scene: string; at: number};
+/** One file of his media library, as the index describes it. `thumbs` are full paths. */
+export type LibraryFile = {path: string; kind: 'image' | 'video'; name?: string; about?: string; mood?: string; people?: string; objects?: string[]; text?: string; seconds?: number; size?: [number, number]; thumbs: string[]};
+export type Library = {count: number; at: number | null; roots: string[] | null; files: LibraryFile[]};
 export type FoundSound = {path: string; name: string; modified: number};
 export type FoundMedia = {path: string; name: string; kind: 'image' | 'video'; modified: number};
 
@@ -333,6 +340,10 @@ export const call = {
   addMedia: (path: string, files: string[], takeAway: boolean, link: string, licence: string, scene: string) => invoke<{media: Media[]; kept: string[]}>('add_media', {path, files, takeAway, link, licence, scene}),
   soundFolder: (what: 'music' | 'sounds') => invoke<FoundSound[]>('sound_folder', {what}),
   mediaFolder: () => invoke<FoundMedia[]>('media_folder'),
+  indexLibrary: () => invoke<Job>('index_library'),
+  readLibrary: () => invoke<Library>('read_library'),
+  useInPlace: (path: string, file: string, scene: string, reason: string) => invoke<Media[]>('use_in_place', {path, file, scene, reason}),
+  collectMedia: (path: string) => invoke<{count: number; folder: string}>('collect_media', {path}),
   openLink: (url: string) => invoke<void>('open_link', {url}),
   providers: () => invoke<Provider[]>('list_providers'),
   connect: (id: ProviderId, install: boolean) => invoke<void>('connect_provider', {id, install}),

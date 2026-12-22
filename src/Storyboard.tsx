@@ -3,12 +3,13 @@ import {open as choose} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {TYPES} from './types';
 import {slots, withSlot, type Slot} from '../engine/src/story/slots';
-import {call, fileUrl, splitLook, type FoundMedia} from './api';
+import {call, fileUrl, splitLook, type FoundMedia, type LibraryFile} from './api';
 import {useApp} from './App';
 import {useAi} from './Providers';
 import {StepAi, StoryTask, type StageProps} from './Research';
 import {ChangeBox, OutOfDate, StepDirection} from './Script';
-import {changedSince, clock, cutsOf, fileOf, type Board, type CutName, type Scene, type Suggestion} from './story';
+import {changedSince, clock, cutsOf, fileOf, type Board, type CutName, type LibraryPick, type Scene, type Suggestion} from './story';
+import {CollectMedia, LibraryPicker} from './MediaLibrary';
 import {Button, Confirm, Dialog, Field, Icon, Note, Pill, Segments, Switch} from './ui';
 
 const PICTURES = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
@@ -23,6 +24,8 @@ const sceneOf = (place: string) => place.split('/')[0];
 const keyOf = (place: string) => place.split('/')[1] ?? '';
 const placeOf = (scene: string, key: string) => (key ? `${scene}/${key}` : scene);
 const isVideo = (f: string) => VIDEOS.includes(f.split('.').pop()!.toLowerCase());
+/** Where a linked file is: in the project, or a file of his library used where it is. */
+const onDisk = (path: string, file: string) => (/^([a-zA-Z]:[\\/]|\\\\)/.test(file) ? file : `${path}\\${file.replaceAll('/', '\\')}`);
 
 /** Width and height of a picture or a clip, read by the window itself. */
 const sizeOf = (url: string, video: boolean) => new Promise<[number, number] | undefined>((ok) => {
@@ -68,7 +71,7 @@ const LinkFiles: React.FC<{asked: Asked; path: string; close: () => void; done: 
 };
 
 /** Free pictures and clips as links to open, beside what is already on this PC. Nothing here is downloaded. */
-const Finder: React.FC<{slot: Slot; name: string; camera?: () => void; found?: {search: string; found: Suggestion[]}; mine: {file: string; url: string; kind: string}[]; folder: FoundMedia[]; busy: boolean; look: () => void; link: (files: string[], from?: Suggestion) => void; use: (file: string) => void}> = ({slot, name, camera, found, mine, folder, busy, look, link, use}) => {
+const Finder: React.FC<{slot: Slot; name: string; camera?: () => void; found?: {search: string; found: Suggestion[]; library?: LibraryPick}; mine: {file: string; url: string; kind: string}[]; folder: FoundMedia[]; busy: boolean; look: () => void; link: (files: string[], from?: Suggestion) => void; use: (file: string) => void; fromLibrary: (f: LibraryFile) => void}> = ({slot, name, camera, found, mine, folder, busy, look, link, use, fromLibrary}) => {
   const {attempt} = useApp();
   const [last, setLast] = useState<Suggestion>();
   const pick = () => void choose({title: 'A picture or a video for this scene', multiple: true, filters: [{name: 'Pictures and videos', extensions: [...PICTURES, ...VIDEOS]}]}).then((f) => f && link(f, last));
@@ -76,6 +79,7 @@ const Finder: React.FC<{slot: Slot; name: string; camera?: () => void; found?: {
   return (
     <div className="finder">
       <header><b>{name}{slot.src ? 'Linked' : slot.kind === 'video' ? 'Needs a clip' : 'Needs a picture'}: {slot.search}</b>{slot.src && camera && <Button look="quiet" icon="camera" disabled={busy} onClick={camera}>Camera</Button>}<Button look="quiet" icon="research" disabled={busy} onClick={look}>{found ? 'Look again' : 'Suggest free ones'}</Button></header>
+      <LibraryPicker kind={slot.kind === 'video' ? 'video' : 'image'} search={slot.search ?? ''} reason={found?.library && slot.src ? found.library.reason : undefined} busy={busy} use={fromLibrary} />
       {slot.src && slot.size && <p className="hint">{slot.size[0]} x {slot.size[1]} pixels.{small(slot.size) ? ' That is small for a full frame, so it may look soft. A larger one is better.' : ''}</p>}
       {found && (
         <ul className="suggestions">
@@ -173,7 +177,7 @@ const SceneCard: React.FC<{s: Scene; n: number; path: string; formats: string[];
 
 export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
   const {name, ready} = useAi(p);
-  const {attempt, say} = useApp();
+  const {attempt, say, found} = useApp();
   const cuts = cutsOf(p);
   const [cut, setCut] = useState<CutName>('main');
   const [asked, setAsked] = useState<Asked>();
@@ -239,8 +243,14 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
   };
   const link = async (place: string, file: string, from?: Suggestion) => {
     const credit = from?.licence.startsWith('CC BY') ? from.licence.replace(/^.*\((.*)\)$/, '$1') : undefined;
-    const size = await sizeOf(fileUrl(`${path}\\${file.replaceAll('/', '\\')}`, Date.now()), isVideo(file));
+    const size = await sizeOf(fileUrl(onDisk(path, file), Date.now()), isVideo(file));
     setSlot(place, {src: file, kind: isVideo(file) ? 'video' : 'image', size, focus: undefined, mark: undefined, found: undefined, ...(credit ? {caption: credit} : {})});
+  };
+  /** A file of his library: copied into the project, or used where it is, as he chose in Settings. Never changed. */
+  const fromLibrary = async (place: string, f: LibraryFile) => {
+    const copy = found.settings.copyPicked !== false;
+    const r = await attempt(async () => (copy ? (await call.addMedia(path, [f.path], false, '', 'Your own library', sceneOf(place))).media.find((m) => m.from === f.path)?.file : (await call.useInPlace(path, f.path, sceneOf(place), ''), f.path)));
+    if (r) await link(place, r);
   };
   const noted = board.scenes.filter((x) => x.note.trim()).length;
   const approved = board.scenes.filter((x) => x.state === 'approved' && !x.note).length;
@@ -258,7 +268,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
     set({stage: 'animate'});
     say('The storyboard is approved.');
   };
-  const mine = story.data.media.map((m) => ({file: m.file, kind: m.kind, url: fileUrl(`${path}\\${m.file.replaceAll('/', '\\')}`, m.at)}));
+  const mine = story.data.media.map((m) => ({file: m.file, kind: m.kind, url: fileUrl(onDisk(path, m.file), m.at)}));
   return (
     <div className="story">
       <StoryTask story={story} />
@@ -290,7 +300,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
                   ) : (
                     <Finder
                       slot={slot} name={all.length > 1 ? `${x.type === 'wipe' ? ['Before', 'After'][k] : k + 1}. ` : ''} camera={x.type === 'wipe' ? undefined : () => setFilming(place)} found={story.data!.suggestions?.[place]} mine={mine} folder={folder} busy={busy}
-                      look={() => void story.run('suggest', on, {ids: [place]})} link={(files, from) => setAsked({place, files, from})} use={(file) => void link(place, file)}
+                      look={() => void story.run('suggest', on, {ids: [place]})} link={(files, from) => setAsked({place, files, from})} use={(file) => void link(place, file)} fromLibrary={(f) => void fromLibrary(place, f)}
                     />
                   )}
                 </div>
@@ -299,6 +309,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
           </SceneCard>
         ))}
       </ul>
+      {pictures && story.data.media.length > 0 && <CollectMedia path={path} busy={busy} />}
       <footer className="gate">
         <p>{board.approved ? 'Next, watch it move.' : noted ? `${noted} scene${noted === 1 ? '' : 's'} with a note. Only ${noted === 1 ? 'that one is' : 'those are'} made again.` : 'Nothing is animated before you approve this.'}</p>
         {board.approved ? <><Button look="quiet" icon="pencil" disabled={busy} onClick={() => change(board.scenes)}>Change it again</Button><Button look="main" onClick={() => go('animate')}>Animate and preview</Button></>
@@ -308,7 +319,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
       {asked && <LinkFiles asked={asked} path={path} close={() => setAsked(undefined)} done={(place, file, from) => void link(place, file, from)} />}
       {filming && (() => {
         const slot = slots(board.scenes.find((x) => x.id === sceneOf(filming))?.props ?? {}).find((s) => s.key === keyOf(filming))?.slot;
-        return slot?.src && <Camera slot={slot} url={fileUrl(`${path}\\${slot.src.replaceAll('/', '\\')}`, 0)} close={() => setFilming('')} save={(c) => setSlot(filming, c)} />;
+        return slot?.src && <Camera slot={slot} url={fileUrl(onDisk(path, slot.src), 0)} close={() => setFilming('')} save={(c) => setSlot(filming, c)} />;
       })()}
       {again && <Confirm title="Make it again?" text="Every scene on this page is planned afresh, and your notes and approvals go. Linked files stay in the project." yes="Make it again" no="Keep this one" onYes={make} close={() => setAgain(false)} />}
     </div>
