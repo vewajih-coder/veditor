@@ -343,7 +343,7 @@ def make(project: Path, cut: str) -> None:
     step(0.02, "Making the storyboard from the approved plan")
     story.board(project, cut)
     cast = (read(story.path(project, "script", cut)) or {}).get("cast") or []
-    todo = [(t, i) for t, v in plan["tracks"].items() if v.get("on", True) for i in v["items"] if i["kind"] == "new" and not i.get("animation")]
+    todo = [(t, i) for t, v in plan["tracks"].items() if v.get("on", True) and t not in ("sfx", "captions") for i in v["items"] if i["kind"] in ("new", "act") and not i.get("animation")]
     for n, (t, i) in enumerate(todo):
         span = (0.5 + 0.5 * n / len(todo), 0.5 + 0.5 * (n + 1) / len(todo))
         try:

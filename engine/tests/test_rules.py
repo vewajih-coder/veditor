@@ -61,3 +61,10 @@ class StrictCause(unittest.TestCase):
         self.assertIn("B", writing.loose({"spine": spine, "sections": [{"name": "A"}, {"name": "B", "because": "Then he walks out"}]}))
         self.assertIn("C", writing.loose({"spine": spine, "sections": [{"name": "A"}, {"name": "C", "because": "the butler says he is late"}], "loose": ["C"]}))
         self.assertIn("swap test", writing.review_prompt(True))
+
+
+class MakePrompt(unittest.TestCase):
+    def test_the_make_prompt_formats(self):
+        from studio import made
+
+        self.assertIn("{...x}", made.MAKE.format(about="a", line="b", seconds=1, frames=30, shape="s", layer="l", skills="", files="", style="", contract="", notes=""))
