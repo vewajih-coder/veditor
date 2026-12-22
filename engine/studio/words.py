@@ -294,7 +294,12 @@ def transcribe_page(request: Path) -> None:
         raise SystemExit("That file is not there any more.")
     with tempfile.TemporaryDirectory(prefix="studio-words-") as tmp:
         wav, long = speech(media, Path(tmp), (0.0, 0.1))
-        words, language, exact = hear(wav, long, ask.get("language") or "", ask.get("names") or "", (0.1, 0.98))
+        from . import transcribe
+
+        # Names in his file's name or the transcript's name are expected and spelled as written, besides the ones he typed.
+        names = ", ".join(x for x in (ask.get("names") or "", transcribe.proper_names(ask.get("name") or "", media.stem)) if x)
+        words, language, exact = hear(wav, long, ask.get("language") or "", names, (0.1, 0.98))
+        words = transcribe.fix_names(words, names)
     folder.mkdir(parents=True, exist_ok=True)
     write(folder / "transcript.json", {"name": ask["name"], "media": str(media), "language": language, "exact": exact, "names": ask.get("names") or "", "long": round(long, 2), "made": int(time.time() * 1000), "words": words})
     files(folder)

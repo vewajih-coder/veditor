@@ -7,13 +7,51 @@ from pathlib import Path
 LAST_DEVICE: str | None = None  # "cuda" or "cpu", set by transcribe()
 
 
+def proper_names(*texts: str) -> str:
+    """Names Whisper should expect, from the project's name, the file's name and the brief: every word of four letters
+    or more that is not a plain word everyone writes in lower case. Joined with commas, as `names` takes them."""
+    import re
+
+    seen: dict[str, str] = {}
+    for t in texts:
+        for w in re.findall(r"[^\W\d_][\w'-]{3,}", str(t or "")):
+            seen.setdefault(w.lower(), w[0].upper() + w[1:])
+    return ", ".join(seen.values())
+
+
+def fix_names(words: list[dict], names: str) -> list[dict]:
+    """A name Whisper heard almost right ("Hormozy" for "Hormozi") is spelled as given. Only words it wrote as a name
+    (capital first letter) are changed, never a word that is the name with an ending (Lesson / Lessons)."""
+    import difflib
+    import re
+
+    given = [n.strip() for n in re.split(r"[,;\n]", names or "") if len(n.strip()) >= 4 and " " not in n.strip()]
+    if not given:
+        return words
+    for w in words:
+        m = re.match(r"^(\W*)([^\W\d_][\w'-]*?)(\W*)$", w.get("word", ""))
+        if not m or not m.group(2)[0].isupper():
+            continue
+        heard, tail = m.group(2), m.group(3)
+        if re.search(r"['’]s$", heard):  # Hormozy's: the name, then 's
+            heard, tail = heard[:-2], heard[-2:] + tail
+        for n in given:
+            a, b = heard.lower(), n.lower()
+            if a == b or a.startswith(b) or b.startswith(a) or a[0] != b[0] or abs(len(a) - len(b)) > 1:
+                continue
+            if difflib.SequenceMatcher(None, a, b).ratio() >= 0.8:
+                w["word"] = m.group(1) + n + tail
+                break
+    return words
+
+
 def transcribe(media: str, model: str = "large-v3", language: str | None = None, *, names: str = "", on=None, heard: dict | None = None) -> list[dict]:
     """Return [{"word", "start", "end"}] in seconds for the whole file. `names` are words it should expect. `on` gets the
     second it has reached. `heard` is filled with the language, and then every word also says how sure it is ("p")."""
     from . import models, optional
 
     if heard is None and language in (None, "en") and optional.python("whisper-small") and optional.no_card():
-        return _small(media)
+        return fix_names(_small(media), names)
     from faster_whisper import WhisperModel  # imported here so other steps work without it
 
     global LAST_DEVICE
@@ -35,7 +73,7 @@ def transcribe(media: str, model: str = "large-v3", language: str | None = None,
             if heard is not None:
                 heard["language"] = info.language
             LAST_DEVICE = device
-            return words
+            return fix_names(words, names)
         except Exception as e:  # no GPU or missing CUDA libraries: slower but works
             if device == "cpu":
                 raise

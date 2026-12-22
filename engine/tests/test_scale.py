@@ -26,7 +26,7 @@ class Empty(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             bare, full = Path(d) / "bare.jpg", Path(d) / "full.jpg"
             im = Image.new("RGB", (640, 360), "#070B1F")
-            ImageDraw.Draw(im).line([(40, 300), (600, 300)], fill="white", width=2)
+            ImageDraw.Draw(im).line([(170, 300), (470, 300)], fill="white", width=1)
             im.save(bare)
             ImageDraw.Draw(im).rectangle([200, 80, 440, 290], outline="white", width=6, fill="#FA0064")
             im.save(full)

@@ -195,7 +195,7 @@ def add(project: Path, src: Path) -> None:
                 keep.mkdir(parents=True, exist_ok=True)
                 shutil.move(project / f, keep / Path(f).name)
         shutil.rmtree(project / ".cache" / "head", ignore_errors=True)
-    write(sources / "footage.json", {"file": dest.name, "sha256": digest, **info})
+    write(sources / "footage.json", {"file": dest.name, "original": src.name, "sha256": digest, **info})
     prepare(project, (0.5, 1.0))
     result(dest)
 
@@ -247,7 +247,9 @@ def transcript(project: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="veditor-head-") as tmp:
         wav = Path(tmp) / "speech.wav"
         ffmpeg(["-i", str(project / "sources" / info["file"]), "-map", "0:a:0", "-af", AUDIO, "-ac", "1", "-ar", "16000", str(wav)], end, (0.05, 0.2), "Listening to the recording")
-        words = transcribe.transcribe(str(wav))
+        p = read(project / "project.json") or {}
+        names = ", ".join(x for x in (p.get("names") or "", transcribe.proper_names(p.get("name") or "", Path(info["file"]).stem, info.get("original") or "", p.get("direction") or "")) if x)
+        words = transcribe.transcribe(str(wav), names=names)
     # Whisper can repeat a line with every word squeezed into no time at all. That copy was never spoken.
     quiet = pauses(read(project / ".cache" / "head" / "levels.json") or [])
     said = [s for s in lines([w for w in words if w["word"]], quiet) if not (len(s["words"]) >= 3 and s["end"] - s["start"] < 0.04 * len(s["words"]))]
