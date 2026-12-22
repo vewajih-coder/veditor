@@ -276,6 +276,7 @@ fn pipeline(s: &Settings, kind: &str, title: &str, lane: Lane, project: Option<S
     env.push(("STUDIO_COPY_PICKED".into(), if s.copy_picked { "1" } else { "0" }.into()));
     env.push(("STUDIO_OUTPUT".into(), s.output_dir.clone()));
     env.push(("STUDIO_REFERENCES".into(), s.reference_dirs.join("\n")));
+    env.push(("STUDIO_MAKE_AT_ONCE".into(), s.make_at_once.clamp(1, 4).to_string()));
     env.push(("STUDIO_VOICES".into(), s.voices()?.to_string_lossy().into_owned()));
     if !s.models_dir.is_empty() {
         env.push(("HF_HOME".into(), s.models_dir.clone()));

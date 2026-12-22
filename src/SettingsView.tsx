@@ -149,6 +149,7 @@ export const SettingsView: React.FC = () => {
           {part === 'Rendering' && (
             <Panel title="Rendering" about="One heavy task runs at a time, so the laptop stays usable.">
               <Row label="Keep the computer awake while making videos" help="While a task runs, Windows does not go to sleep. The screen can still turn off, and the computer sleeps as usual once nothing runs. A closed lid, an empty battery or a Windows restart still stop it."><Switch label="Keep the computer awake while making videos" on={s.keepAwake !== false} set={(keepAwake) => set({keepAwake})} /></Row>
+              <Row label="New animations made at the same time" help="More is faster. Each one waits on the AI most of the time, but they all count toward your AI usage, and drawing their frames uses the graphics card."><Segments label="New animations made at the same time" options={['1', '2', '3', '4']} on={String(s.makeAtOnce ?? 3)} set={(n) => set({makeAtOnce: Number(n)})} /></Row>
               <Row label="Use the graphics card" help="Off is much slower. Useful while Premiere needs the card."><Switch label="Use the graphics card" on={s.useGpu} set={(useGpu) => set({useGpu})} /></Row>
               <CheckRows rows={[['gpu', 'Graphics card'], ['remotion', 'Remotion'], ['ffmpeg', 'FFmpeg']]} />
             </Panel>

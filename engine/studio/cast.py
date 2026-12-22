@@ -74,6 +74,25 @@ def designs(cast: list[dict] | None) -> list[dict]:
     return out
 
 
+def scale_sheet(people: list[dict], tall: bool) -> str:
+    """One scale for the whole video, so the people keep their sizes to each other and to things in every scene."""
+    if not people:
+        return ""
+    frame = 1920 if tall else 1080
+    adult = round(frame * (0.3 if tall else 0.4))
+    rows = []
+    for c in people:
+        if c.get("group"):
+            continue
+        h = round(adult * (0.62 if c.get("kid") else 1.0) * float(c.get("height") or 1))
+        rows.append(f"- {c['name']}: height={{{h} * zoom}}{' (a child)' if c.get('kid') else ''}")
+    return ("\nTHE SCALE OF THIS VIDEO, the same in every scene: pick one zoom per shot (1 for a wide shot, up to 1.8 for a close one) and draw everyone in "
+            "the shot with it, so no one grows or shrinks between scenes:\n" + "\n".join(rows) + "\n"
+            f"Things keep the same scale: a door is about {round(adult * 1.15)} * zoom px tall, a table {round(adult * 0.45)}, a chair seat {round(adult * 0.27)}, "
+            f"a lamp or lantern you hold {round(adult * 0.12)}, a rowing boat {round(adult * 1.5)} long. A building, a tree or a lighthouse is far bigger than a person, "
+            "or far away and small, never the same size by accident.\n")
+
+
 # ---- mouths
 VOWELS = {"a": "D", "e": "C", "i": "C", "o": "E", "u": "F", "y": "C"}
 CONSONANTS = {**dict.fromkeys("mbp", "A"), **dict.fromkeys("fv", "G"), "l": "H", **dict.fromkeys("w", "F")}

@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import llm, looks, references, seen, story
@@ -364,6 +366,14 @@ def approve(project: Path, cut: str, ask: dict) -> None:
         make(project, cut)
 
 
+def at_once() -> int:
+    """How many new animations are made at the same time (Settings, Rendering)."""
+    try:
+        return max(1, min(4, int(os.environ.get("STUDIO_MAKE_AT_ONCE") or 3)))
+    except ValueError:
+        return 3
+
+
 def make(project: Path, cut: str) -> None:
     """The approved plan becomes the storyboard, and every new animation in it is designed."""
     from . import made
@@ -377,17 +387,29 @@ def make(project: Path, cut: str) -> None:
     cast = script.get("cast") or []
     said = [(x.get("speaker") or "", str(x.get("text") or "").strip()) for sec in script.get("sections", []) for x in sec.get("lines", [])]
     todo = [(t, i) for t, v in plan["tracks"].items() if v.get("on", True) and t not in ("sfx", "captions") for i in v["items"] if i["kind"] in ("new", "act") and not i.get("animation")]
-    for n, (t, i) in enumerate(todo):
-        span = (0.5 + 0.5 * n / len(todo), 0.5 + 0.5 * (n + 1) / len(todo))
+    p = story.load(project)
+    tall = "9:16" in p["formats"] and "16:9" not in p["formats"]
+    lock, done = threading.Lock(), [0]
+
+    def one(job):
+        t, i = job
+        at = 0.5 + 0.5 * done[0] / len(todo)
         try:
-            got = made.design({"about": i["what"], "line": i["line"], "skills": i["skills"], "seconds": max(1.5, i["end"] - i["start"]),
-                               "tall": "9:16" in story.load(project)["formats"] and "16:9" not in story.load(project)["formats"], "layer": plan["tracks"][t]["layer"],
-                               "project": str(project), "look": story.load(project).get("look"), "cast": cast, "noText": bool(story.load(project).get("noText")),
-                               "speakers": sorted({who for who, text in said if who and text and (text in i["line"] or i["line"] in text)})}, span)
+            got = made.design({"about": i["what"], "line": i["line"], "skills": i["skills"], "seconds": max(1.5, i["end"] - i["start"]), "tall": tall, "layer": plan["tracks"][t]["layer"],
+                               "project": str(project), "look": p.get("look"), "cast": cast, "noText": bool(p.get("noText")),
+                               "speakers": sorted({who for who, text in said if who and text and (text in i["line"] or i["line"] in text)})}, (at, at))
             i["animation"] = got
+            i.pop("failed", None)
         except SystemExit as why:
             i["failed"] = str(why)
-        write(plan_path(project, cut), plan)
+        with lock:
+            done[0] += 1
+            write(plan_path(project, cut), plan)
+            step(0.5 + 0.5 * done[0] / len(todo), f"{done[0]} of {len(todo)} new animations made")
+
+    # A few at a time: each waits on the AI most of the time, so this is much faster and the PC is not overloaded.
+    with ThreadPoolExecutor(max_workers=at_once()) as pool:
+        list(pool.map(one, todo))
     place(project, cut, plan)
     result(plan_path(project, cut))
 

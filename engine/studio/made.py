@@ -66,11 +66,13 @@ CONTRACT:
 {notes}
 Reply with one short name for it on the first line as `NAME: ...`, then the whole file in one ```tsx block."""
 
-CHECK = """You made this animation. Look at the three frames in this folder: start.jpg, middle.jpg and end.jpg.
+ENTER = "\nTHE FIRST MOMENT: by frame 9 (0.3 seconds) the main subject of the moment is already on screen. Things may still move into place, but no frame is empty or only a ground line."
+
+CHECK = """You made this animation. Look at the four frames in this folder: early.jpg (0.3 seconds in), start.jpg, middle.jpg and end.jpg.
 
 It had to show: {about}
 
-Check: is the idea clear? Does text overlap or touch an edge, or is anything cut off? Is anything empty that should not be, or broken?{speakers}
+Check: is the idea clear? Does text overlap or touch an edge, or is anything cut off? Is anything empty that should not be, or broken? Is early.jpg mostly empty (it must already show the main subject)? Do the people and things keep the sizes of the scale sheet, to each other and to things (a child smaller than an adult, a door taller than a person, a boat bigger than the one in it)?{speakers}{empty}
 If it is right, reply only: OK
 If not, reply with the whole fixed file in one ```tsx block, under the same rules as before."""
 
@@ -135,13 +137,13 @@ def sync() -> None:
         (LOCAL / "index.ts").write_text(index, encoding="utf-8")
 
 
-def frames(aid: str, theme, tall: bool, seconds: float, out: Path, which=("start", "middle", "end"), cast: list | None = None) -> str:
+def frames(aid: str, theme, tall: bool, seconds: float, out: Path, which=("early", "start", "middle", "end"), cast: list | None = None) -> str:
     """Draws frames of one animation in the style. Returns what went wrong, or ''."""
     from .stills import FPS, SIZES
 
     w, h = SIZES["9:16" if tall else "16:9"]
     long = max(1.5, seconds)
-    at = {"start": round(long * FPS * 0.2), "middle": round(long * FPS * 0.55), "end": round(long * FPS) - 8}
+    at = {"early": 9, "start": round(long * FPS * 0.2), "middle": round(long * FPS * 0.55), "end": round(long * FPS) - 8}
     with tempfile.TemporaryDirectory(prefix="studio-made-") as tmp:
         public = Path(tmp) / "public"
         public.mkdir()
@@ -214,8 +216,10 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
                      + "\nDraw these people ONLY with the Person prop, never your own drawing of them: <Person who=\"Name\" x={centre x} y={feet y} height={pixels} pose=\"stand\" facing=\"right\" at={frame it starts} />. "
                      + "pose is one of stand, walk, point, sit, react, talk, bow, cheer; change it over time by showing another <Person> after a frame. Move x with interpolate to walk. Their mouths follow the voice by themselves. Destructure Person from the props. Other people and things you draw yourself.\n"
                      + "".join(f"{c['name']} is a group: draw each of its people with <Person who=\"{c['name']}\" n={{0}} />, <Person who=\"{c['name']}\" n={{1}} /> and so on, a different n for each, so no two look alike. Keep them smaller or further back than the named characters.\n" for c in people if c.get("group"))
+                     + casting.scale_sheet(people, tall)
                      + (f"SPEAKING IN THIS MOMENT: {', '.join(spec['speakers'])}. Each of them is fully in the frame while they speak: the whole face visible and large enough to read, not hidden behind anyone, not cut by an edge.\n" if spec.get("speakers") else ""))
     style = "\n".join(x for x in (looks.in_words(look) or "a clean, calm explainer look", looks.drawing_rules(look)) if x)
+    style += ENTER
     if spec.get("noText"):
         style += "\nNO TEXT ON SCREEN: draw no letters, words, numbers, labels, signs or speech bubbles with words anywhere. Tell it all with acting, objects and movement."
     step(at(0.02), f"{llm.name()} is designing the animation")
@@ -266,9 +270,11 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     # The self-check: it looks at its own frames once and puts them right.
     step(at(0.72), f"{llm.name()} is checking its own frames")
     with tempfile.TemporaryDirectory(prefix="studio-made-check-") as tmp:
-        for k in ("start", "middle", "end"):
+        for k in ("early", "start", "middle", "end"):
             shutil.copy2(folder / f"{k}.jpg", Path(tmp) / f"{k}.jpg")
-        answer = llm.ask(system, CHECK.format(about=about, speakers=speaking_check(spec, people)) + f"\n\nTHE FILE:\n```tsx\n{code}```", effort="high", max_tokens=48000, folder=Path(tmp))
+        bare = [k for k in ("early", "start", "middle", "end") if filled(folder / f"{k}.jpg") < EMPTY]
+        empty = f" Measured: {', '.join(f'{k}.jpg' for k in bare)} {'is' if len(bare) == 1 else 'are'} almost empty, so fix that." if bare else ""
+        answer = llm.ask(system, CHECK.format(about=about, speakers=speaking_check(spec, people), empty=empty) + f"\n\nTHE FILE:\n```tsx\n{code}```", effort="high", max_tokens=48000, folder=Path(tmp))
     if "```" in answer:
         fixed = code_from(answer)
         if not safe(fixed):
@@ -286,6 +292,24 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     step(at(0.85), "Making the preview")
     preview(aid, look, tall, seconds, folder / "preview.mp4", cast=people)
     return aid
+
+
+EMPTY = 0.02  # the share of the frame that must differ from the background
+
+
+def filled(picture: Path) -> float:
+    """How much of a frame shows something: the share of pixels away from its most common colour."""
+    try:
+        import numpy as np
+        from PIL import Image
+
+        with Image.open(picture) as im:
+            x = np.asarray(im.convert("RGB").resize((160, 90)), dtype=np.int16).reshape(-1, 3)
+        colours, counts = np.unique(x // 8, axis=0, return_counts=True)
+        ground = colours[counts.argmax()] * 8 + 4
+        return float((np.abs(x - ground).max(axis=1) > 28).mean())
+    except Exception:  # noqa: BLE001  a frame that cannot be read is not called empty
+        return 1.0
 
 
 def speaking_check(spec: dict, people: list[dict]) -> str:
