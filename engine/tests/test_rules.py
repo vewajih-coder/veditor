@@ -32,3 +32,22 @@ class Opening(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OneStory(unittest.TestCase):
+    def test_scenes_must_be_joined_by_cause(self):
+        from studio import writing
+
+        spine = {k: "x" for k in writing.SPINE}
+        joined = {"spine": spine, "sections": [{"name": "A"}, {"name": "B", "because": "the alarm broke"}]}
+        self.assertEqual(writing.loose(joined), "")
+        self.assertIn("B", writing.loose({"spine": spine, "sections": [{"name": "A"}, {"name": "B"}]}))
+        self.assertIn("spine", writing.loose({"sections": [{"name": "A"}]}))
+        self.assertIn("story-structure".replace("-", " ").split()[0], writing.dress("S", {"minutes": 0.5, "formats": ["9:16"]}, True).lower())
+
+
+class EarlyBrace(unittest.TestCase):
+    def test_keys_after_an_early_closing_brace_are_kept(self):
+        from studio import llm
+
+        self.assertEqual(llm.find_json('{"sections": [1]}, "notes": ["a"], "memory": {}}'), {"sections": [1], "notes": ["a"], "memory": {}})

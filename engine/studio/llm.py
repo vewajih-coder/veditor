@@ -325,15 +325,27 @@ def ask_json(system: str, user: str, **kw) -> dict | list:
         raise Unreadable(f"The answer of {name()} could not be read. Try again.") from None
 
 
+def more_keys(got, rest: str):
+    """A model sometimes closes its object one brace too early and goes on with `, "notes": ...`. Those keys are kept."""
+    while isinstance(got, dict) and re.match(r'\s*,\s*"', rest):
+        try:
+            extra, end = json.JSONDecoder().raw_decode("{" + rest.split(",", 1)[1])
+        except ValueError:
+            break
+        got, rest = {**got, **{k: v for k, v in extra.items() if k not in got}}, ("{" + rest.split(",", 1)[1])[end:]
+    return got
+
+
 def find_json(text: str) -> dict | list:
     m = re.search(r"```(?:json)?\s*\n(.*?)\n\s*```", text, re.S)
     for body in (m.group(1) if m else "", text):
         starts = [i for i in (body.find("{"), body.find("[")) if i >= 0]
         for at in sorted(starts):
             try:
-                return json.JSONDecoder().raw_decode(body[at:])[0]
+                got, end = json.JSONDecoder().raw_decode(body[at:])
             except ValueError:
                 continue
+            return more_keys(got, body[at + end:])
     raise ValueError("no JSON")
 
 

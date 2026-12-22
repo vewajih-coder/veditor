@@ -12,9 +12,9 @@ from studio.head import write
 class Rules(unittest.TestCase):
     def test_every_rule_file_is_credited_and_loads_without_its_credit(self):
         files = sorted(writing.RULES.glob("*.md"))
-        self.assertEqual(len(files), 15)
+        self.assertEqual(len(files), 16)
         for f in files:
-            self.assertRegex(f.read_text(encoding="utf-8"), r"inspired by github\.com/\S+ \((MIT|Apache 2\.0)\)")
+            self.assertRegex(f.read_text(encoding="utf-8"), r"inspired by github\.com/\S+ \((MIT|Apache 2\.0)\)|Our own rule")
         text = writing.rules("hook-writer", "continuity", "not-there")
         self.assertIn("Hooks", text)
         self.assertIn("story memory", text)
