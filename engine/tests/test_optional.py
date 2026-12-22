@@ -113,3 +113,52 @@ class Optional(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Program(unittest.TestCase):
+    """A program in one zip: only the publisher's file of the right size is unpacked, and it must start."""
+
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.root = Path(t.name)
+        self.enterContext(mock.patch.dict(os.environ, {"STUDIO_ENGINES": str(self.root)}))
+
+    def zip_of(self, names):
+        import io
+        import zipfile
+
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w") as z:
+            for n in names:
+                z.writestr(n, "x")
+        return b.getvalue()
+
+    def get(self, data, size=None, starts=0):
+        import io
+
+        r = mock.MagicMock()
+        r.__enter__.return_value = io.BytesIO(data)
+        with mock.patch.dict(optional.ENGINES, {"rhubarb": {"zip": ("https://example.org/r.zip", size or len(data), "")}}), \
+                mock.patch("urllib.request.urlopen", return_value=r), mock.patch.object(optional.subprocess, "run", return_value=mock.Mock(returncode=starts)):
+            optional.install("rhubarb", 0.09)
+
+    def test_unpacked_into_its_folder_and_ready(self):
+        self.get(self.zip_of(["Rhubarb-1/rhubarb.exe", "Rhubarb-1/res/sphinx/x.dict", "Rhubarb-1/../evil.txt"]))
+        d = self.root / "rhubarb"
+        self.assertTrue((d / "app" / "rhubarb.exe").is_file() and (d / "app" / "res" / "sphinx" / "x.dict").is_file())
+        self.assertTrue((d / "ready.json").is_file())
+        self.assertFalse((d / "evil.txt").exists() or (self.root / "evil.txt").exists())
+        from studio import cast
+
+        self.assertEqual(cast.rhubarb(), str(d / "app" / "rhubarb.exe"))
+
+    def test_the_wrong_size_is_deleted(self):
+        with self.assertRaises(SystemExit):
+            self.get(self.zip_of(["R/rhubarb.exe"]), size=5)
+        self.assertEqual(list((self.root / "rhubarb").iterdir()), [])
+
+    def test_one_that_does_not_start_is_not_ready(self):
+        with self.assertRaises(SystemExit):
+            self.get(self.zip_of(["R/rhubarb.exe"]), starts=1)
+        self.assertFalse((self.root / "rhubarb" / "ready.json").exists())

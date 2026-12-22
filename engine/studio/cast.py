@@ -94,10 +94,15 @@ def from_words(words: list[dict]) -> list[dict]:
 
 
 def rhubarb() -> str | None:
-    """Rhubarb Lip Sync, when it is on this PC: on the PATH, or where STUDIO_RHUBARB or the app's tools folder has it."""
+    """Rhubarb Lip Sync, when it is on this PC: added in Settings, Optional engines, on the PATH, or where STUDIO_RHUBARB or the app's tools folder has it."""
     here = os.environ.get("STUDIO_RHUBARB")
     if here and Path(here).is_file():
         return here
+    from . import optional
+
+    added = optional.home("rhubarb")
+    if added and (added / "ready.json").is_file() and (added / "app" / "rhubarb.exe").is_file():
+        return str(added / "app" / "rhubarb.exe")
     tools = Path(os.environ.get("VEDITOR_HOME") or Path.home() / ".veditor") / "tools"
     found = next((str(p) for p in tools.glob("rhubarb*/rhubarb.exe")), None) if tools.is_dir() else None
     return found or shutil.which("rhubarb")

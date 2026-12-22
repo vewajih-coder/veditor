@@ -80,6 +80,13 @@
       "when": "Catches an effect that sounds like the wrong thing, so it is made again. It works together with Sound effects. Without it, every effect is still checked for clicks, clipping and silence.",
       "licence": "BSD 3-Clause, by MIT",
       "sources": [{"label": "MIT/ast-finetuned-audioset-10-10-0.4593 on Hugging Face", "url": "https://huggingface.co/MIT/ast-finetuned-audioset-10-10-0.4593"}]
+    },
+    {
+      "id": "rhubarb", "name": "Rhubarb Lip Sync", "optional": true, "sizeGb": 0.09, "need": {"vram": 0, "ram": 2, "disk": 1}, "cpu": "fast",
+      "does": "Listens to each spoken line and says which mouth shape a character makes, and when, so cartoon mouths move with the voice.",
+      "when": "For characters that talk. Without it, VEditor guesses the mouth shapes from the letters and word times, which is close but looser.",
+      "licence": "MIT, by Daniel S. Wolf",
+      "sources": [{"label": "rhubarb-lip-sync 1.14.0, official release on GitHub", "url": "https://github.com/DanielSWolf/rhubarb-lip-sync/releases/tag/v1.14.0"}]
     }
   ]
 }

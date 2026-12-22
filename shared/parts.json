@@ -24,6 +24,7 @@
     {"id": "omnivoice", "name": "OmniVoice", "group": "Speech and voices", "needed": false, "what": "Urdu in your cloned voice. Non-commercial use only", "tested": true, "installs": "The model and its packages, in a folder of its own."},
     {"id": "sound-effects", "name": "Sound effects", "group": "Speech and voices", "needed": false, "what": "Makes and checks a sound for each moment", "tested": true, "installs": "Two small tools, earshot and sfxwright, in a folder of their own."},
     {"id": "clap", "name": "CLAP (sound listener)", "group": "Speech and voices", "needed": false, "what": "Keeps the sound effect that fits its words best", "tested": true, "installs": "One model, in a folder of its own."},
-    {"id": "ast", "name": "AST (sound tagger)", "group": "Speech and voices", "needed": false, "what": "Hears when a sound effect sounds like something else", "tested": true, "installs": "One model, in a folder of its own."}
+    {"id": "ast", "name": "AST (sound tagger)", "group": "Speech and voices", "needed": false, "what": "Hears when a sound effect sounds like something else", "tested": true, "installs": "One model, in a folder of its own."},
+    {"id": "rhubarb", "name": "Rhubarb Lip Sync", "group": "Speech and voices", "needed": false, "what": "Moves cartoon mouths with the voice", "tested": true, "installs": "One small program from its official release, in a folder of its own."}
   ]
 }

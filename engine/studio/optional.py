@@ -66,6 +66,8 @@ ENGINES = {
         "model.safetensors": "c3d0e564a97cb5eccea412f11d5c51c8a1ccceb80c51e3c6957bb5a796b423b6"})},
     "ast": {"files": ("MIT/ast-finetuned-audioset-10-10-0.4593", "f826b80d28226b62986cc218e5cec390b1096902", {
         "config.json": "", "preprocessor_config.json": "", "model.safetensors": "ae0c1e2ad4e1381d851fa9bf298ba13ebc9c5a914cdee2dbe427a6583869924d"})},
+    # One program and its word lists, from the publisher's own release. Not asked through a worker: studio/cast.py runs it.
+    "rhubarb": {"zip": ("https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Windows.zip", 87374842, "")},
     # Not asked through a worker: studio/words.py starts it with workers/align.py.
     "whisperx": {
         "steps": [
@@ -134,6 +136,8 @@ def install(name: str, size_gb: float) -> None:
     d.mkdir(parents=True, exist_ok=True)
     if "files" in ENGINES[name]:
         return fetch(name, d, size_gb)
+    if "zip" in ENGINES[name]:
+        return unzip(name, d)
     steps, label, stop = ENGINES[name]["steps"], ["Making its own Python environment"], threading.Event()
 
     def watch():
@@ -201,6 +205,42 @@ def fetch(name: str, d: Path, size_gb: float) -> None:
     finally:
         stop.set()
     shutil.rmtree(d / "model" / ".cache", ignore_errors=True)
+    ready(name, d)
+
+
+def unzip(name: str, d: Path) -> None:
+    """A program in one zip at a fixed version: its size (and checksum, once one is pinned) must match, then it is unpacked and tried once."""
+    import urllib.request
+    import zipfile
+
+    url, size, right = ENGINES[name]["zip"]
+    part = d / "download.part"
+    try:
+        with urllib.request.urlopen(url, timeout=60) as r, part.open("wb") as out:
+            while chunk := r.read(1 << 20):
+                out.write(chunk)
+                step(min(0.9, part.stat().st_size / size), "Downloading")
+    except OSError as e:
+        part.unlink(missing_ok=True)
+        raise SystemExit(f"The download stopped ({type(e).__name__}). Check the internet connection and press Retry.") from e
+    with part.open("rb") as h:
+        same = part.stat().st_size == size and (not right or hashlib.file_digest(h, "sha256").hexdigest() == right)
+    if not same:
+        part.unlink()
+        raise SystemExit("The downloaded file is not the one its publisher made, so it was deleted. Press Retry.")
+    step(0.93, "Unpacking")
+    shutil.rmtree(d / "app", ignore_errors=True)
+    with zipfile.ZipFile(part) as z:
+        for n in z.namelist():
+            inside = Path(*Path(n).parts[1:])
+            if not n.endswith("/") and inside.parts and ".." not in inside.parts:
+                (d / "app" / inside).parent.mkdir(parents=True, exist_ok=True)
+                (d / "app" / inside).write_bytes(z.read(n))
+    part.unlink()
+    exe = d / "app" / "rhubarb.exe"
+    if not exe.is_file() or subprocess.run([str(exe), "--version"], capture_output=True, timeout=30).returncode:
+        shutil.rmtree(d / "app", ignore_errors=True)
+        raise SystemExit("It was downloaded but does not start. Press Retry.")
     ready(name, d)
 
 
