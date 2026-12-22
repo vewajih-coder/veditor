@@ -32,6 +32,7 @@ class Empty(unittest.TestCase):
             im.save(full)
             self.assertLess(made.filled(bare), made.EMPTY)
             self.assertGreater(made.filled(full), made.EMPTY)
+            self.assertGreater(made.EMPTY, 0.01)  # a thin line drawing that has begun is not empty
 
 
 class AtOnce(unittest.TestCase):

@@ -294,7 +294,7 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     return aid
 
 
-EMPTY = 0.02  # the share of the frame that must differ from the background
+EMPTY = 0.014  # the share of the frame that must differ from the background
 
 
 def filled(picture: Path) -> float:
