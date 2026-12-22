@@ -12,7 +12,7 @@
     "app:build": "tauri build --no-bundle",
     "setup:build": "node scripts/setup.mjs",
     "test": "npm run test:engine && npm run test:rust",
-    "test:engine": "node --test engine/src/look.test.ts engine/src/cuts.test.ts engine/src/story/story.test.ts engine/src/story/sound.test.ts engine/src/styles.test.ts",
+    "test:engine": "node --test engine/src/look.test.ts engine/src/cuts.test.ts engine/src/story/story.test.ts engine/src/story/sound.test.ts engine/src/styles.test.ts engine/src/story/titles.test.ts",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "test:build": "tauri build --no-bundle --config src-tauri/test.conf.json -- --target-dir target/test",
     "test:app": "npm run test:build && node scripts/test-app.mjs",
