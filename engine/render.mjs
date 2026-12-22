@@ -42,11 +42,23 @@ async function prepared(cache) {
   const dir = path.join(cache, name);
   if (existsSync(path.join(dir, 'index.html'))) return dir;
   mkdirSync(cache, {recursive: true});
-  for (const old of readdirSync(cache)) if (old.startsWith('bundle-')) rmSync(path.join(cache, old), {recursive: true, force: true});
+  // Older bundles go. One that another render is still making (a few animations are made at a time) stays until it is old.
+  for (const old of readdirSync(cache)) {
+    if (!old.startsWith('bundle-') || old.startsWith(name)) continue;
+    if (old.includes('.making') && Date.now() - statSync(path.join(cache, old)).mtimeMs < 30 * 60e3) continue;
+    rmSync(path.join(cache, old), {recursive: true, force: true});
+  }
   const empty = mkdtempSync(path.join(tmpdir(), 'veditor-bundle-empty-'));
-  await bundle({entryPoint, publicDir: empty, outDir: `${dir}.making`});
+  const making = `${dir}.making-${process.pid}`;
+  await bundle({entryPoint, publicDir: empty, outDir: making});
   rmSync(empty, {recursive: true, force: true});
-  renameSync(`${dir}.making`, dir); // only a complete one gets the real name
+  try {
+    renameSync(making, dir); // only a complete one gets the real name
+  } catch (e) {
+    // Another render finished the same bundle first: use that one.
+    if (!existsSync(path.join(dir, 'index.html'))) throw e;
+    rmSync(making, {recursive: true, force: true});
+  }
   return dir;
 }
 
