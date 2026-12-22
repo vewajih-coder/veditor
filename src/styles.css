@@ -815,3 +815,9 @@ html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='
 .detail-hero > .element-hero, .detail-hero > video { order: 1; flex: none; width: 42%; max-width: 520px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--hair); object-fit: contain; background: var(--raised); }
 .detail-hero > video.tall { aspect-ratio: 9 / 16; width: auto; height: 360px; }
 .made-about { padding: 10px 16px; margin: 0; } .made-about b { color: var(--text); font-weight: 500; margin-right: 6px; }
+
+/* New screens come in calmly: the two doors one after the other. */
+.doors .door { animation: in 260ms ease-out both; }
+.doors .door + .door { animation-delay: 60ms; }
+html[data-motion='reduced'] .door:hover { transform: none; }
+.page .panel-group + .panel-group { margin-top: 28px; }

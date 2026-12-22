@@ -147,7 +147,7 @@ export const Research: React.FC<StageProps> = ({p, set, story, path, go}) => {
     <div className="story">
       <StoryTask story={story} />
       <Sources list={p.sources ?? []} set={(sources) => set({sources})} read={r?.read} />
-      {!r ? (
+      {!r && busy ? null : !r ? (
         <section className="start">
           <h2>Research {p.name}</h2>
           <p>{name} reads your sources first, then searches the web. Every fact comes back with where it was found, and you choose which ones the script may use. This takes a few minutes.</p>
