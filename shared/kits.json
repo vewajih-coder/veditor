@@ -4,7 +4,13 @@
     "type": {
       "name": "Kinetic type",
       "about": "Only moving words. No pictures, icons, bars, boxes or maps: the size, place, colour and movement of the words carry the meaning. Keep every text very short, 1 to 5 words a screen, and give each spoken idea its own scene.",
-      "never": ["drawing", "gallery", "wipe", "page", "image"],
+      "never": [
+        "drawing",
+        "gallery",
+        "wipe",
+        "page",
+        "image"
+      ],
       "looks": {
         "title": "the words slam in one after another and fill the frame",
         "statement": "one word at a time, full screen, in time with the voice, then the whole sentence together",
@@ -25,7 +31,10 @@
     "board": {
       "name": "Chalkboard",
       "about": "A teacher writes and draws on one blackboard with chalk while talking. Everything is handwritten or sketched in a chalk line: formulas, graphs with axes, tables, circled results, underlined words. It suits explaining how and why something works.",
-      "never": ["gallery", "wipe"],
+      "never": [
+        "gallery",
+        "wipe"
+      ],
       "looks": {
         "title": "the lesson's title written by hand and underlined",
         "statement": "one sentence written out, the key word in coloured chalk",
@@ -44,13 +53,28 @@
         "image": "the photo taped to the board"
       },
       "own": [
-        {"id": "formula", "track": "t1", "label": "Formula", "needs": ["terms", "result"], "plain": "flow", "about": "A sum or formula written out term by term, the result circled. The best graphic of this style for a cause made of parts or a calculation. props: title?, terms:[{text (1-3 words or a symbol), note? (what it stands for), sign? ('+', '-', '×', '÷', before every term but the first), line?}] (2-4), result (1-3 words), note?"}
+        {
+          "id": "formula",
+          "track": "t1",
+          "label": "Formula",
+          "needs": [
+            "terms",
+            "result"
+          ],
+          "plain": "flow",
+          "about": "A sum or formula written out term by term, the result circled. The best graphic of this style for a cause made of parts or a calculation. props: title?, terms:[{text (1-3 words or a symbol), note? (what it stands for), sign? ('+', '-', '×', '÷', before every term but the first), line?}] (2-4), result (1-3 words), note?"
+        }
       ]
     },
     "route": {
       "name": "Map route",
       "about": "Everything happens on a map, like a maps app filmed from above: pins, a route that draws itself, distance and time cards, place cards, the world from far away. Turn each line into places, distances, directions and stops on the way. An abstract idea becomes a journey with stops.",
-      "never": ["drawing", "gallery", "wipe", "page"],
+      "never": [
+        "drawing",
+        "gallery",
+        "wipe",
+        "page"
+      ],
       "looks": {
         "title": "a search typed into the map, then the pin drops",
         "statement": "directions: one instruction card over the moving route",
@@ -68,14 +92,38 @@
         "image": "a place card with its photo, above its pin"
       },
       "own": [
-        {"id": "route", "track": "t1", "label": "Route", "needs": ["from", "to"], "plain": "flow", "about": "From one place to another: the road draws itself past its stops and the card counts up. The main graphic of this style. props: from, to (1-3 words each), value? (a number) and unit? (like 'min' or 'km'), note?, stops? (0-3 names of 1-3 words)"},
-        {"id": "map", "track": "t1", "label": "World map", "needs": ["places"], "plain": "flow", "about": "Real places on the world map, joined in order. Only for real places, with their true coordinates. props: title?, places:[{name, lat, lon (degrees, south and west are negative), note? (1-3 words), line?}] (1-6), route? (false for pins without a line)"}
+        {
+          "id": "route",
+          "track": "t1",
+          "label": "Route",
+          "needs": [
+            "from",
+            "to"
+          ],
+          "plain": "flow",
+          "about": "From one place to another: the road draws itself past its stops and the card counts up. The main graphic of this style. props: from, to (1-3 words each), value? (a number) and unit? (like 'min' or 'km'), note?, stops? (0-3 names of 1-3 words)"
+        },
+        {
+          "id": "map",
+          "track": "t1",
+          "label": "World map",
+          "needs": [
+            "places"
+          ],
+          "plain": "flow",
+          "about": "Real places on the world map, joined in order. Only for real places, with their true coordinates. props: title?, places:[{name, lat, lon (degrees, south and west are negative), note? (1-3 words), line?}] (1-6), route? (false for pins without a line)"
+        }
       ]
     },
     "game": {
       "name": "PS2",
       "about": "A city game of the early 2000s, seen while somebody plays it: low-poly streets at night, a car, people, a radar, a health bar, mission text, wanted stars, the garage, the driver select, the save screen. Tell the script as missions: a goal, obstacles, a reward. Texts are short, like in a game.",
-      "never": ["drawing", "gallery", "wipe", "page"],
+      "never": [
+        "drawing",
+        "gallery",
+        "wipe",
+        "page"
+      ],
       "looks": {
         "title": "the name of the mission over the street, the car driving",
         "statement": "what a character says on the phone, as a game subtitle",
@@ -97,7 +145,12 @@
     "comic": {
       "name": "Comic book",
       "about": "The page of a comic: panels, speech and thought bubbles, caption boxes, bursts, speed lines, halftone dots, and drawn people who react. Tell each line as a small scene in which somebody sees, says or does something. Texts are short and spoken.",
-      "never": ["drawing", "gallery", "wipe", "page"],
+      "never": [
+        "drawing",
+        "gallery",
+        "wipe",
+        "page"
+      ],
       "looks": {
         "title": "the cover: the title in a burst, the hero beside it",
         "statement": "one shout that fills the page",
@@ -119,8 +172,16 @@
     "vox": {
       "name": "Vox",
       "about": "A paper collage moved by hand under a camera: real photos cut out with scissors and printed in black dots, torn strips for headlines, a yellow highlighter, red yarn between pins, newspaper cuttings, marker circles, a paper map of the world. Show the real thing whenever the line names one: give title, statement, list, number, quote and each side of versus a picture. Use the map when the line is about places.",
-      "never": ["drawing"],
-      "picture": ["title", "statement", "list", "number", "quote"],
+      "never": [
+        "drawing"
+      ],
+      "picture": [
+        "title",
+        "statement",
+        "list",
+        "number",
+        "quote"
+      ],
       "looks": {
         "title": "torn headline strips beside a cut-out photo",
         "statement": "strips of paper, the key words highlighted",
@@ -138,8 +199,90 @@
         "image": "the photo cut out and laid on coloured paper"
       },
       "own": [
-        {"id": "map", "track": "t1", "label": "World map", "needs": ["places"], "plain": "flow", "about": "Real places on a paper world map, with pins and red yarn between them. Only for real places, with their true coordinates. props: title?, places:[{name, lat, lon (degrees, south and west are negative), note? (1-3 words), line?}] (1-6; a place without a name is only a bend in the yarn), route? (false for pins without yarn)"}
+        {
+          "id": "map",
+          "track": "t1",
+          "label": "World map",
+          "needs": [
+            "places"
+          ],
+          "plain": "flow",
+          "about": "Real places on a paper world map, with pins and red yarn between them. Only for real places, with their true coordinates. props: title?, places:[{name, lat, lon (degrees, south and west are negative), note? (1-3 words), line?}] (1-6; a place without a name is only a bend in the yarn), route? (false for pins without yarn)"
+        }
       ]
+    },
+    "explainer": {
+      "name": "Explainer 1",
+      "about": "A calm full explainer on a still dark ground. The exact spoken phrase sits on a rounded tag in the main colour, never paraphrased and with no full stop, and one framed picture per idea sits right under it. One idea a screen, 1.5 to 10 seconds. Give a statement a picture whenever the line names a real thing; otherwise a line drawing that says it is drawn.",
+      "never": [
+        "drawing",
+        "gallery",
+        "wipe"
+      ],
+      "looks": {
+        "title": "a chapter tag over stacked lines in the heaviest font, one word in the main colour",
+        "statement": "the exact words on a tag, the framed picture or a line drawing under it",
+        "list": "numbered circles with a pill for each point, the one being said lit, earlier ones outlined",
+        "number": "the number big and stacked, counting up, its label on a tag and dashes filling in",
+        "image": "one framed picture, its tag on the lower left corner",
+        "quote": "the words stacked large, the speaker on a tag under them",
+        "versus": "two framed panels side by side, each titled on a tag"
+      },
+      "own": []
+    },
+    "drawn": {
+      "name": "Script scenes 1",
+      "about": "Each line becomes a small drawn scene with almost no words: simple line drawings standing on a ground line, the one thing that matters filled in colour. The drawings are picked from the words of the line, so write each line's statement in plain concrete words (oil, phone, factory, coins, eye, calendar). A number may stand on a sign inside the picture; nothing else is written. One idea a scene.",
+      "never": [
+        "drawing",
+        "gallery",
+        "wipe",
+        "page",
+        "bars",
+        "trend",
+        "share",
+        "timeline",
+        "versus",
+        "flow",
+        "change",
+        "count"
+      ],
+      "looks": {
+        "title": "a drawn scene of the idea, no words",
+        "statement": "a drawn scene: the main thing in the middle, two smaller ones beside it on the ground line",
+        "quote": "a drawn scene of what is said, no words",
+        "number": "the number on a sign held up in the scene, the counted thing drawn beside it",
+        "list": "steps on a line: one drawing for each point, joined by a dashed path",
+        "image": "the real picture seen through a frame standing in the scene"
+      },
+      "own": []
+    },
+    "hook": {
+      "name": "Hook 1",
+      "about": "The opening of a video, about 30 seconds of many short calm beats, 1.5 to 4 seconds each. Every picture says the line on its own: no titles, words only inside the picture (a sign, a card, a name tag). Centred, always slowly moving in, a soft zoom through from beat to beat. No bursts, shakes, flashes or bounce.",
+      "never": [
+        "drawing",
+        "gallery",
+        "wipe",
+        "page",
+        "bars",
+        "trend",
+        "share",
+        "timeline",
+        "versus",
+        "flow",
+        "change",
+        "count"
+      ],
+      "looks": {
+        "title": "a sign with the words on it beside the drawing that says them",
+        "statement": "a sign with the words on it beside the drawing that says them",
+        "quote": "the words on a sign, the drawing beside it",
+        "number": "a wall of tiles filling up, the number on a card in front",
+        "list": "numbered cards that land one by one, a drawing on each",
+        "image": "the picture framed in the middle, a name tag at its lower left"
+      },
+      "own": []
     }
   }
 }

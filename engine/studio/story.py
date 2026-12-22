@@ -408,6 +408,8 @@ def look_words(p: dict) -> str:
     about = f"\nSTYLE of this video: {style}\nChoose graphics, and ideas for drawings, that this style shows at its best.\n" if style else ""
     if kit := looks.kit(p.get("look")):
         about += f"This style has its own world, and every graphic above is drawn in it: {kit['about']}\nWhere this asks for something else than the general rules, such as which graphic to use most, follow the style. In \"idea\", describe only what that graphic shows in this style, as told above. It cannot draw other objects or make anything act.\n"
+    if rules := looks.drawing_rules(p.get("look")):
+        about += f"\n{rules}\nA new animation (kind \"new\" or \"act\") is drawn by these rules, so it belongs to the style.\n"
     notes = [f"- {i['at'] if i['kind'] == 'link' else Path(i['at']).name}: {i['note']}" for i in theme.get("inspiration", []) if i.get("note")]
     return about + ("\nHE LIKES, for this look:\n" + "\n".join(notes) + "\n" if notes else "")
 

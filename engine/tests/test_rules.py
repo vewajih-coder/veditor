@@ -1,0 +1,27 @@
+import json
+import unittest
+from pathlib import Path
+
+from studio import looks
+
+RULES = json.loads((Path(__file__).resolve().parents[2] / "shared" / "drawing-rules.json").read_text(encoding="utf-8"))
+
+
+class DrawingRules(unittest.TestCase):
+    def test_every_movement_and_material_says_how_to_draw(self):
+        parts = looks.catalog()["parts"]
+        for k in ("motion", "material", "change"):
+            self.assertEqual(sorted(parts[k]["options"]), sorted(RULES[k]), k)
+
+    def test_every_style_has_rules_and_the_new_ones_their_own_world(self):
+        for sid in looks.catalog()["styles"]:
+            self.assertIn("DRAWING RULES", looks.drawing_rules(sid), sid)
+        for sid in ("explainer-1", "scenes-1", "hook-1"):
+            r = looks.drawing_rules(sid)
+            self.assertIn("Its own world", r)
+            self.assertNotIn(" a image", r)
+        self.assertEqual(looks.drawing_rules("no-such-style"), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

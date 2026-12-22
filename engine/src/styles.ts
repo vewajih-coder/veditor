@@ -44,7 +44,7 @@ export const PARTS = {
   },
   cast: {label: 'Characters and props', options: {none: 'None', person: 'Cartoon person', robot: 'Pixel robot', stick: 'Stick person', pen: 'Pen that writes', string: 'Red string and pins'}},
   // What a number, a list or a comparison IS in this style. 'own': the general set, drawn in the other parts. See shared/kits.json.
-  kit: {label: 'Graphics', options: {own: 'Cards and charts', type: 'Only moving words', board: 'Worked out in chalk', route: 'Routes, stops and pins', game: 'Screens of a console game', comic: 'Panels, bubbles and people', vox: 'Cut-outs, torn paper and yarn'}},
+  kit: {label: 'Graphics', options: {own: 'Cards and charts', type: 'Only moving words', board: 'Worked out in chalk', route: 'Routes, stops and pins', game: 'Screens of a console game', comic: 'Panels, bubbles and people', vox: 'Cut-outs, torn paper and yarn', explainer: 'Tags, framed pictures and lists', drawn: 'Drawn scenes, almost no words', hook: 'Calm beats, the picture says it'}},
   finish: {label: 'Texture on top', options: {none: 'None', grain: 'Paper grain', film: 'Fine film grain', scan: 'Screen lines', vignette: 'Darker edges'}},
 } as const;
 export type PartName = keyof typeof PARTS;
@@ -78,6 +78,15 @@ const style = (id: string, name: string, about: string, parts: Partial<StylePart
 export const styles: Record<string, Style> = Object.fromEntries([
   style('clean', 'Clean motion', 'Flat shapes and bold type that slide in quickly, hold still and fade. The calm one that fits any topic.', {},
     look({bg: '#0B0C10', text: '#F4F4F2', main: '#F5A623', second: '#5EC8F2', third: '#9BE15D', muted: '#A3A3A8'}, 'Barlow Condensed', 'Barlow Condensed', 'Inter'), ['Calm', 'Any topic']),
+  style('explainer-1', 'Explainer 1', 'A full explainer on a still dark ground: the exact spoken words on a rounded tag, one framed picture per idea right under it, numbered lists with the point being said lit, big stacked numbers. Calm: a short fade up, then it holds.',
+    {backdrop: 'plain', motion: 'smooth', material: 'label', title: 'quiet', change: 'fade', kit: 'explainer'},
+    look({bg: '#070B1F', text: '#FFFFFF', main: '#FA0064', second: '#8498E6', third: '#465B98', muted: '#A4B6F2'}, 'Archivo Black', 'Archivo Black', 'Nunito'), ['Explainer', 'Calm', 'Dark']),
+  style('scenes-1', 'Script scenes 1', 'Every line becomes a small drawn scene with almost no words: flat line drawings standing on a ground line, the one thing that matters filled in colour. A number may stand on a sign in the picture; nothing else is written.',
+    {backdrop: 'plain', motion: 'trace', material: 'hair', title: 'quiet', change: 'fade', kit: 'drawn'},
+    look({bg: '#070B1F', text: '#FFFFFF', main: '#FA0064', second: '#8498E6', third: '#465B98', muted: '#A4B6F2'}, 'Archivo Black', 'Archivo Black', 'Nunito', 'JetBrains Mono', 12), ['Drawn', 'No text', 'Story']),
+  style('hook-1', 'Hook 1', 'The opening of a video in many short calm beats. Every picture says the line on its own: no titles, words only on a sign, a card or a name tag inside the picture. Centred, always slowly moving in, a soft zoom from beat to beat.',
+    {backdrop: 'plain', motion: 'smooth', material: 'app', title: 'quiet', change: 'zoom', kit: 'hook'},
+    look({bg: '#070B1F', text: '#FFFFFF', main: '#FA0064', second: '#8498E6', third: '#465B98', muted: '#A4B6F2'}, 'Archivo Black', 'Archivo Black', 'Nunito', 'JetBrains Mono', 9), ['Hook', 'Intro', 'Calm']),
   style('vox', 'Vox 1', 'A paper collage moved by hand: real pictures cut out and printed in dots, torn strips, a highlighter, red yarn between pins, newspaper cuttings and a paper map of the world.',
     {backdrop: 'paper', motion: 'stepped', material: 'cutout', title: 'torn', change: 'cut', kit: 'vox', finish: 'grain'},
     look({bg: '#EFE9DC', text: '#17130E', main: '#E23B2E', second: '#1E8FC6', third: '#F2A71B', muted: '#6B6254'}, 'Fraunces', 'Fraunces', 'Archivo'), ['Paper', 'News', 'Stop-motion']),

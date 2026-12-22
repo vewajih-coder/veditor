@@ -205,7 +205,7 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     line = story.said(spec.get("line") or old.get("line"))[:600]
     skills = route({"kind": "new", "what": about, "line": line, "skills": spec.get("skills") or old.get("skills") or []}, spec.get("track") or "story", bool(spec.get("reference")))
     notes = [*old.get("notes", []), *([story.said(spec["note"])] if story.said(spec.get("note")) else [])]
-    style = looks.in_words(look) or "a clean, calm explainer look"
+    style = "\n".join(x for x in (looks.in_words(look) or "a clean, calm explainer look", looks.drawing_rules(look)) if x)
     step(at(0.02), f"{llm.name()} is designing the animation")
     with tempfile.TemporaryDirectory(prefix="studio-made-") as tmp:
         here = Path(tmp)

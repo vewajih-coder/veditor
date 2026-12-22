@@ -78,6 +78,32 @@ def kits() -> dict:
     return json.loads((Path(__file__).resolve().parents[2] / "shared" / "kits.json").read_text(encoding="utf-8"))["kits"]
 
 
+@functools.cache
+def rules_text() -> dict:
+    """How any element is drawn and moved, part by part (shared/drawing-rules.json)."""
+    return json.loads((Path(__file__).resolve().parents[2] / "shared" / "drawing-rules.json").read_text(encoding="utf-8"))
+
+
+def drawing_rules(look) -> str:
+    """The drawing rules of a look's style, so a new animation is drawn in its world and not in a general one."""
+    own = record(look) or {}
+    all_ = catalog()
+    parts = own.get("parts") or (all_["styles"].get(own.get("base") or look) or {}).get("parts") or {}
+    if not parts:
+        return ""
+    rules, out = rules_text(), []
+    for k in ("motion", "material", "title", "change"):
+        v = parts.get(k)
+        said = (rules.get(k) or {}).get(v) or ((all_["parts"].get(k) or {}).get("options") or {}).get(v)
+        if said:
+            out.append(f"- {all_['parts'][k]['label']}: {said}")
+    if (k := kit(look)):
+        out.append(f"- Its own world: {k['about']}")
+        out += [f"  - {'an' if t[0] in 'aeiou' else 'a'} {t} here is {how}" for t, how in k.get("looks", {}).items()]
+    out.append(f"- Always: {rules['always']}")
+    return "DRAWING RULES OF THE STYLE:\n" + "\n".join(out)
+
+
 def kit(look) -> dict | None:
     """The own graphics of the style a look is made of. None for a style that draws the general set."""
     own = record(look) or {}
