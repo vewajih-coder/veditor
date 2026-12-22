@@ -22,7 +22,7 @@ export type Scene = {
   id: string; lines: string[]; text: string; start: number; end: number; type: string; track: string; props: Record<string, any>; idea: string;
   state: 'open' | 'approved'; note: string; warn: string; asked?: string; before?: Pick<Scene, 'type' | 'props' | 'idea' | 'track'>; stills?: Record<string, string>;
 };
-export type Board = {made: number; scenes: Scene[]; approved: number | null; from?: MadeFrom; drawn?: {look: string; palette?: string | null; captions: boolean; subtitles?: unknown; formats: string[]}};
+export type Board = {made: number; scenes: Scene[]; /** The plan's titles, lists and pictures, on their own tracks over the scenes. */ layers?: Scene[]; approved: number | null; from?: MadeFrom; drawn?: {look: string; palette?: string | null; captions: boolean; subtitles?: unknown; formats: string[]}};
 /** The Animation plan, written by studio/plan.py. */
 export type MomentKind = 'act' | 'style' | 'borrowed' | 'new';
 export type Need = {do: 'build' | 'research' | 'download'; what: string; size: string};
@@ -52,7 +52,7 @@ export type Say = {speed?: number; pitch?: number; before?: number; after?: numb
 export type FilmScene = Pick<Scene, 'id' | 'lines' | 'text' | 'start' | 'end' | 'type' | 'track' | 'props' | 'idea'> & {show?: 'full' | 'beside'};
 export type Film = {
   version: number; parent: number | null; made: number; why: string; board: number; duration: number;
-  lines: FilmLine[]; words: Word[]; scenes: FilmScene[]; names: NameTitle[]; notes: PreviewNote[]; approved: Record<string, number>;
+  lines: FilmLine[]; words: Word[]; scenes: FilmScene[]; layers?: FilmScene[]; names: NameTitle[]; notes: PreviewNote[]; approved: Record<string, number>;
   voice: {name: string; speed: number; pitch: number; gap: number; way?: Way} | null; sound: string | null; music?: Music | null; effects?: Effect[]; footage: {file: string; face: 'left' | 'centre' | 'right'} | null;
   check: {at: number; flashes: {shape: string; start: number; end: number}[]} | null; looked?: {version: number; found: number; by: string};
 };

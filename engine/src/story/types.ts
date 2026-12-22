@@ -25,6 +25,8 @@ export type StoryProject = {
   height?: number;
   duration?: number;
   scenes: SceneItem[];
+  /** The plan's titles, lists and pictures, each on its own track over the scenes. Together they cover what is under them for their time. */
+  layers?: SceneItem[];
   /** Which scene of the whole video the first one is, for a picture of a single scene. */
   turn?: number;
   /** Null: no subtitles. Left out: the look's own, if it has any. 'default': the look's own, or ones made from its font and colours. */

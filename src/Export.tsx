@@ -85,7 +85,7 @@ export const Export: React.FC<StageProps & {talking: string | null}> = ({p, stor
   const exportsMade = story.data.exports;
   // What has to be approved follows the version, so each one knows it itself.
   const list = film ? story.data.versions[on].map((v) => (v.version === film.version ? {...v, approved: Object.keys(film.approved), tracks: undefined} : v)) : [];
-  const usedOf = (v: (typeof list)[number]) => (v.version === film!.version ? [...new Set(film!.scenes.map((s) => s.track)), ...(film!.names.length ? ['names'] : []), ...(film!.words.length ? ['captions'] : []), ...(film!.voice ? ['t5'] : []), ...(film!.music || (p.sfx !== 'off' && film!.effects?.length) ? ['sounds'] : [])] : v.tracks ?? []);
+  const usedOf = (v: (typeof list)[number]) => (v.version === film!.version ? [...new Set([...film!.scenes, ...(film!.layers ?? [])].map((s) => s.track)), ...(film!.names.length ? ['names'] : []), ...(film!.words.length ? ['captions'] : []), ...(film!.voice ? ['t5'] : []), ...(film!.music || (p.sfx !== 'off' && film!.effects?.length) ? ['sounds'] : [])] : v.tracks ?? []);
   const ready = list.filter((v) => usedOf(v).every((t) => v.approved.includes(t) || (t === 'captions' && !p.captions)));
   const chosen = ready.find((v) => v.version === version) ?? ready.find((v) => v.version === film?.version) ?? ready[0];
   const used = chosen ? Object.keys(TRACKS).filter((t) => usedOf(chosen).includes(t)) : [];

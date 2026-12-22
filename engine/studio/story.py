@@ -412,7 +412,7 @@ You get the lines with their number and times. Return scenes in order. Each scen
 GRAPHICS you may use:
 {types}
 {look}{rules}
-Return JSON only: {{"scenes": [{{"first": int, "last": int, "type": str, "props": {{}}, "idea": str}}]}}"""
+Return JSON only: {{"scenes": [{{"first": int, "last": int, "type": str, "props": {{}}, "idea": str}}], "layers": [{{"moment": str, "type": str, "props": {{}}}}]}}. "layers" only when the plan asks for them, otherwise []."""
 
 ALWAYS = {"statement"}
 
@@ -520,7 +520,10 @@ def board(project: Path, name: str) -> None:
             for s in scenes:
                 if s.get("show") == "beside":
                     s["place"] = space
-    write(path(project, "board", name), {"made": now(), "scenes": scenes, "approved": None, "from": made_from(p, "direction", "animDirection"), **face})
+    from .plan import layers_from
+
+    layers = layers_from(res.get("layers"), project, name, lines, {t["id"] for t in types})
+    write(path(project, "board", name), {"made": now(), "scenes": scenes, "layers": layers, "approved": None, "from": made_from(p, "direction", "animDirection"), **face})
     pictures(project, name, (0.75, 1.0))
 
 
@@ -746,12 +749,12 @@ def pictures(project: Path, name: str, span=(0.0, 1.0)) -> None:
     behind = None
     if p["mode"] == "footage" and frame_of(project, project / ".cache" / "frame.jpg"):
         behind = {"src": str(project / ".cache" / "frame.jpg"), "face": b.get("face") or "centre"}
-    names = stills.draw(b["scenes"], look, p.get("palette"), looks.subtitles(look, subtitles) if p.get("captions") else None, cuts(p)[name]["formats"], project / "storyboard", media_root=project, span=span, footage=behind)
-    for s in b["scenes"]:
+    names = stills.draw(b["scenes"] + b.get("layers", []), look, p.get("palette"), looks.subtitles(look, subtitles) if p.get("captions") else None, cuts(p)[name]["formats"], project / "storyboard", media_root=project, span=span, footage=behind)
+    for s in b["scenes"] + b.get("layers", []):
         s["stills"] = names.get(s["id"], {})
     b["drawn"] = stamp(p)
     write(file, b)
-    keep = {n for other in ("main", "vertical") for s in (read(path(project, "board", other)) or {}).get("scenes", []) for n in s.get("stills", {}).values()}
+    keep = {n for other in ("main", "vertical") for b2 in [read(path(project, "board", other)) or {}] for s in b2.get("scenes", []) + b2.get("layers", []) for n in s.get("stills", {}).values()}
     for f in (project / "storyboard").glob("c*-*.jpg"):
         if f.name not in keep:
             f.unlink(missing_ok=True)

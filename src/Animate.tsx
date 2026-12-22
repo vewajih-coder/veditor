@@ -37,6 +37,7 @@ const projectOf = (film: Film, p: Project, path: string, small: boolean, urdu: s
   return {
     mode: 'story', fps: FPS, duration: film.duration, theme: withFontFiles(theme), palette: null, words: film.words, names: film.names, only: only ? [only] : null,
     scenes: film.scenes.map((s) => (s.track === 't4b' ? {...s, props: mapSrc(s.props, (f) => here(f, stamps.get(f)))} : s)),
+    layers: (film.layers ?? []).map((s) => (s.track === 't4b' ? {...s, props: mapSrc(s.props, (f) => here(f, stamps.get(f)))} : s)),
     subtitles: p.captions ? withFontFile(p.subtitles ?? theme.subtitles ?? defaultSubtitles(theme)) : null,
     voice: film.sound ? here(film.sound) : null,
     bed: film.music ? {...film.music, file: here(film.music.file)} : null, effects: heard(film.effects ?? [], film.scenes, p.sfx || 'track').map((e) => ({...e, file: here(e.file)})),
@@ -100,7 +101,7 @@ const Cursor: React.FC<{player: PlayerRef | null; long: number}> = ({player, lon
 /** Every track as a row of blocks over the whole length. */
 const Timeline: React.FC<{film: Film; rows: Tab[]; on: string; player: PlayerRef | null; choose: (tab: string) => void; seek: (t: number) => void}> = ({film, rows, on, player, choose, seek}) => {
   const blocks = (tab: string): {id: string; start: number; end: number; about: string}[] =>
-    tab === 't5' ? film.lines.map((l) => ({...l, about: l.text})) : tab === 'names' ? film.names.map((n) => ({...n, about: n.name})) : tab === 'sounds' ? (film.effects ?? []).map((e) => ({id: e.id, start: e.at, end: e.at + Math.max(0.3, film.duration / 160), about: e.name})) : tab === 'captions' ? [] : film.scenes.filter((s) => s.track === tab).map((s) => ({...s, about: `${TYPES.get(s.type)}: ${s.idea || s.text}`}));
+    tab === 't5' ? film.lines.map((l) => ({...l, about: l.text})) : tab === 'names' ? film.names.map((n) => ({...n, about: n.name})) : tab === 'sounds' ? (film.effects ?? []).map((e) => ({id: e.id, start: e.at, end: e.at + Math.max(0.3, film.duration / 160), about: e.name})) : tab === 'captions' ? [] : [...film.scenes, ...(film.layers ?? [])].filter((s) => s.track === tab).map((s) => ({...s, about: `${TYPES.get(s.type)}: ${s.idea || s.text}`}));
   const full = rows.map((r) => ({...r, list: blocks(r.id)})).filter((r) => r.list.length);
   const notes = film.notes.filter((n) => n.state === 'open');
   const beats = useMemo(() => (film.music ? beatsOn(film.music, film.duration) : []), [film.music, film.duration]);
@@ -318,7 +319,7 @@ export const Animate: React.FC<StageProps> = ({p, set, story, path, go}) => {
   useEffect(() => void (hasUrdu && attempt(call.urduFont).then((f) => setUrdu(f ?? null))), [hasUrdu]);
   // Only what is drawn counts: typing a note must not load the whole player again.
   const project = useMemo(() => film && projectOf(film, p, path, !!story.data?.smallFootage, urdu, stamps, tab === 'all' || tab === 't5' || tab === 'sounds' || tab === 'notes' ? null : tab),
-    [film?.scenes, film?.words, film?.names, film?.sound, film?.music, film?.effects, film?.duration, film?.footage, p.sfx, p.look, p.palette, p.captions, p.subtitles, path, story.data?.smallFootage, urdu, stamps, tab]);
+    [film?.scenes, film?.layers, film?.words, film?.names, film?.sound, film?.music, film?.effects, film?.duration, film?.footage, p.sfx, p.look, p.palette, p.captions, p.subtitles, path, story.data?.smallFootage, urdu, stamps, tab]);
 
   const time = () => (player?.getCurrentFrame() ?? 0) / FPS;
   const seek = useCallback((t: number) => (player?.pause(), player?.seekTo(Math.round(t * FPS))), [player]);
@@ -365,7 +366,7 @@ export const Animate: React.FC<StageProps> = ({p, set, story, path, go}) => {
   }
 
   const change = (c: Partial<Film>) => story.edit(file, {...film, ...c});
-  const used = (t: Tab) => film.scenes.some((s) => s.track === t.id);
+  const used = (t: Tab) => [...film.scenes, ...(film.layers ?? [])].some((s) => s.track === t.id);
   const tabs: Tab[] = [...GRAPHICS.filter(used), ...OTHERS.filter((t) => t.id === 'names' || t.id === 'sounds' || (t.id === 'captions' ? p.captions || film.words.length > 0 : !!film.voice || p.tracks.includes('t5')))];
   const toApprove = tabs.filter((t) => (t.id === 'names' ? film.names.length : t.id === 'captions' ? p.captions : t.id === 't5' ? film.voice : t.id === 'sounds' ? film.music || (p.sfx !== 'off' && film.effects?.length) : true));
   const left = toApprove.filter((t) => !film.approved[t.id]);
@@ -407,7 +408,7 @@ export const Animate: React.FC<StageProps> = ({p, set, story, path, go}) => {
     say('The tracks are approved.');
   };
   const now = tabs.find((t) => t.id === tab);
-  const listed: FilmScene[] = now && GRAPHICS.some((g) => g.id === now.id) ? film.scenes.filter((s) => s.track === now.id) : film.scenes;
+  const listed: FilmScene[] = now && GRAPHICS.some((g) => g.id === now.id) ? [...film.scenes, ...(film.layers ?? [])].filter((s) => s.track === now.id).sort((a, b) => a.start - b.start) : film.scenes;
   const flashes = film.check?.flashes ?? [];
   const here = (f: string) => fileUrl(`${path}\\${f.replaceAll('/', '\\')}`, 0);
 

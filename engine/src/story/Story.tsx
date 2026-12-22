@@ -163,6 +163,17 @@ export const Story: React.FC<StoryProject> = (p) => {
           </Sequence>
         );
       })}
+      {(p.layers ?? []).map((s, i) => {
+        if (!on(s.track) || (p.only?.includes('base') && !p.footage)) return null;
+        const from = Math.round(s.start * fps), dur = Math.max(1, Math.round(s.end * fps) - from), turn = (p.turn ?? 0) + list.length + i;
+        const drawn = <SceneStart from={from}><Scene type={s.type} props={s.props} dur={dur} turn={turn} first last veil={!p.clear || !!p.footage} /></SceneStart>;
+        // A layer on its own track. With the others it covers what is under it for its time, so nothing is drawn over anything.
+        return (
+          <Sequence key={`layer-${s.id ?? i}`} from={from} durationInFrames={dur} name={`layer ${s.id ?? s.type}`}>
+            {p.footage && s.show === 'beside' ? <BesideCard face={p.footage.face} place={s.place} dur={dur}>{drawn}</BesideCard> : p.clear ? drawn : <Covering dur={dur} turn={turn}>{drawn}</Covering>}
+          </Sequence>
+        );
+      })}
       {p.names?.length && on('names') ? <NameTitles list={p.names} subtitles={subtitles} /> : null}
       {subtitles && p.words && on('captions') && <Subtitles words={p.words} look={subtitles} />}
       {p.voice && <Audio src={asset(p.voice)} />}

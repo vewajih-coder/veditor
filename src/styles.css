@@ -821,3 +821,7 @@ html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='
 .doors .door + .door { animation-delay: 60ms; }
 html[data-motion='reduced'] .door:hover { transform: none; }
 .page .panel-group + .panel-group { margin-top: 28px; }
+
+/* The storyboard's layers start on a row of their own. */
+.scenes > .scenes-split { grid-column: 1 / -1; list-style: none; margin-top: 12px; }
+.scenes > .scenes-split p { margin-top: 2px; }

@@ -1,0 +1,78 @@
+"""The plan's titles, lists and pictures on tracks of their own, over the scenes."""
+import json
+import os
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from studio import export, plan
+
+LINES = [{"id": f"l{i}", "text": f"Line {i}", "start": i * 4.0, "end": i * 4.0 + 3.6, "section": "", "facts": []} for i in range(4)]
+TYPES = {"statement", "title", "list", "image", "number"}
+
+
+def planned(folder: Path, approved=True) -> None:
+    items = {"titles": [{"id": "mt", "first": 2, "last": 2, "start": 4.0, "end": 7.6, "what": "A chapter tag", "kind": "style", "uses": "title"}],
+             "images": [{"id": "mi", "first": 3, "last": 4, "start": 8.0, "end": 15.6, "what": "A photo of the ship", "kind": "style", "uses": "image"}],
+             "story": [{"id": "ms", "first": 1, "last": 4, "start": 0, "end": 15.6, "what": "x", "kind": "style"}]}
+    p = {"approved": 1 if approved else None, "tracks": {t: {"on": True, "items": v} for t, v in items.items()}}
+    (folder / "storyboard").mkdir(parents=True, exist_ok=True)
+    (folder / "storyboard" / "plan.json").write_text(json.dumps(p), encoding="utf-8")
+
+
+class Layers(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.p = Path(self.tmp.name)
+        self.addCleanup(self.tmp.cleanup)
+
+    def test_each_moment_becomes_a_layer_on_its_own_track_over_its_lines(self):
+        planned(self.p)
+        raw = [{"moment": "mt", "type": "title", "props": {"text": "What happened"}},
+               {"moment": "mi", "type": "image", "props": {"search": "ship in canal"}},
+               {"moment": "mt", "type": "title", "props": {"text": "Again"}},  # a moment is drawn once
+               {"moment": "ms", "type": "statement", "props": {"text": "no"}},  # the story track is the scenes, not a layer
+               {"moment": "nope", "type": "title", "props": {"text": "unknown"}}]
+        with mock.patch("studio.plan.plan_path", return_value=self.p / "storyboard" / "plan.json"):
+            got = plan.layers_from(raw, self.p, "main", LINES, TYPES)
+        self.assertEqual([(x["moment"], x["type"], x["track"]) for x in got], [("mt", "title", "t3"), ("mi", "image", "t4b")])
+        title, image = got
+        self.assertEqual(title["lines"], ["l1"])
+        self.assertEqual(title["start"], 4.0)
+        self.assertLessEqual(title["end"] - title["start"], 3.0)  # a title makes room again
+        self.assertEqual(image["lines"], ["l2", "l3"])
+        self.assertTrue(all(x["over"] for x in got))
+
+    def test_a_type_of_the_wrong_track_is_left_out(self):
+        planned(self.p)
+        with mock.patch("studio.plan.plan_path", return_value=self.p / "storyboard" / "plan.json"):
+            got = plan.layers_from([{"moment": "mt", "type": "number", "props": {"value": 3, "label": "x"}}], self.p, "main", LINES, TYPES)
+        self.assertEqual(got, [])
+
+    def test_nothing_before_the_plan_is_approved(self):
+        planned(self.p, approved=False)
+        with mock.patch("studio.plan.plan_path", return_value=self.p / "storyboard" / "plan.json"):
+            self.assertEqual(plan.layers_from([{"moment": "mt", "type": "title", "props": {"text": "x"}}], self.p, "main", LINES, TYPES), [])
+
+    def test_the_plan_tells_the_storyboard_which_moments_are_layers(self):
+        planned(self.p)
+        with mock.patch("studio.plan.plan_path", return_value=self.p / "storyboard" / "plan.json"):
+            text = plan.guided(self.p, "main")
+        self.assertIn("moment mt", text)
+        self.assertIn('"layers"', text)
+        self.assertNotIn("moment ms", text)
+
+    def test_layers_export_as_their_own_tracks(self):
+        film = {"duration": 12.0, "names": [], "words": [], "approved": {}, "voice": None,
+                "scenes": [{"track": "t1", "start": 0, "end": 12, "idea": "Main", "props": {}}],
+                "layers": [{"track": "t4b", "start": 8, "end": 11, "idea": "Photo", "props": {}}, {"track": "t3", "start": 4, "end": 6, "idea": "Title", "props": {}}]}
+        every = [t for t in export.ORDER if t in ("t1", "t3", "t4b")]
+        self.assertEqual(export.tracks(film), every)
+        self.assertEqual(export.spans(film, "t3"), [("Title", 120, 180)])
+        self.assertEqual(export.spans(film, "t4b"), [("Photo", 240, 330)])
+        self.assertEqual(export.unapproved({"captions": False}, film), every)
+
+
+if __name__ == "__main__":
+    unittest.main()

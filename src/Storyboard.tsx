@@ -238,10 +238,14 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
   }
 
   const change = (scenes: Scene[], c: Partial<Board> = {}) => story.edit(fileOf('board', on), {...board, scenes, approved: null, ...c});
-  const setScene = (x: Scene) => change(board.scenes.map((y) => (y.id === x.id ? x : y)));
+  // The plan's titles, lists and pictures, each on its own track over the scenes. They are changed like scenes.
+  const layers = board.layers ?? [];
+  const every = [...board.scenes, ...layers];
+  const setScene = (x: Scene) => change(board.scenes.map((y) => (y.id === x.id ? x : y)), {layers: layers.map((y) => (y.id === x.id ? x : y))});
   const setSlot = (place: string, c: Partial<Slot>) => {
     const now = story.data![fileOf('board', on)]!;
-    story.edit(fileOf('board', on), {...now, approved: null, scenes: now.scenes.map((y) => (y.id === sceneOf(place) ? {...y, state: 'open', props: withSlot(y.props, keyOf(place), c)} : y))});
+    const put = (y: Scene) => (y.id === sceneOf(place) ? {...y, state: 'open' as const, props: withSlot(y.props, keyOf(place), c)} : y);
+    story.edit(fileOf('board', on), {...now, approved: null, scenes: now.scenes.map(put), layers: (now.layers ?? []).map(put)});
     void story.run('pictures', on);
   };
   const link = async (place: string, file: string, from?: Suggestion) => {
@@ -256,16 +260,16 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
     if (r) await link(place, r);
   };
   const noted = board.scenes.filter((x) => x.note.trim()).length;
-  const approved = board.scenes.filter((x) => x.state === 'approved' && !x.note).length;
+  const approved = every.filter((x) => x.state === 'approved' && !x.note).length;
   const now = splitLook(p), then = board.drawn && splitLook({look: board.drawn.look ?? '', palette: board.drawn.palette ?? ''});
   const old = !!board.drawn && (!same(now, then) || board.drawn.captions !== p.captions || (p.captions && !same(board.drawn.subtitles, p.subtitles)) || p.formats.some((f) => !board.drawn!.formats.includes(f)));
-  const missing = board.scenes.some((x) => formats.some((f) => !x.stills?.[f]));
+  const missing = every.some((x) => formats.some((f) => !x.stills?.[f]));
   const lines = s ? new Set(s.sections.flatMap((x) => x.lines.map((l) => l.id))) : undefined;
   const moved = s && (s.made > board.made || board.scenes.some((x) => x.lines.some((id) => !lines!.has(id))) || board.scenes.some((x) => x.text !== x.lines.map((id) => s.sections.flatMap((y) => y.lines).find((l) => l.id === id)?.text).join(' ')));
   const locked = busy || !!board.approved;
   const open2 = cuts.filter((c) => c !== on && !story.data![fileOf('board', c)]?.approved);
   const approve = async () => {
-    change(board.scenes.map((x) => ({...x, state: 'approved' as const})), {approved: Date.now()});
+    change(board.scenes.map((x) => ({...x, state: 'approved' as const})), {approved: Date.now(), layers: layers.map((x) => ({...x, state: 'approved' as const}))});
     if (!(await story.save())) return;
     if (open2.length) return setCut(open2[0]);
     set({stage: 'animate'});
@@ -276,7 +280,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
     <div className="story">
       <StoryTask story={story} />
       <div className="toolbar spread">
-        <div className="toolbar">{shapes}<Pill tone={board.approved ? 'on' : 'idle'}>{board.approved ? 'Approved' : `${approved} of ${board.scenes.length} approved`}</Pill></div>
+        <div className="toolbar">{shapes}<Pill tone={board.approved ? 'on' : 'idle'}>{board.approved ? 'Approved' : `${approved} of ${every.length} approved`}</Pill></div>
         <div className="toolbar">
           <Button look="quiet" icon="titles" aria-pressed={titling} onClick={() => setTitling(!titling)}>{titling ? 'Back to the scenes' : 'Titles'}</Button>
           <StepAi p={p} story={story} />
@@ -292,7 +296,8 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
         {!busy && (old || missing) && <Note icon="palette">{old ? 'The style, subtitles or format changed since these pictures were drawn.' : 'Some pictures are not drawn yet.'} <button type="button" className="link" onClick={() => void story.run('pictures', on)}>Draw them again</button></Note>}
       </div>
       {titling ? <Titles p={p} set={set} scenes={board.scenes} tall={formats[0] === '9:16'} locked={busy} /> : <ul className={`scenes ${formats[0] === '9:16' ? 'tall' : ''}`}>
-        {board.scenes.map((x, i) => (
+        {every.map((x, i) => (<React.Fragment key={x.id}>
+          {i === board.scenes.length && <li className="scenes-split"><h2>On their own tracks</h2><p className="hint">Titles, lists and pictures from the plan. Each is its own track in the export, and over the scenes for its time.</p></li>}
           <SceneCard key={`${x.id}${x.asked ?? ''}`} s={{...x, note: x.note ?? ''}} n={i + 1} path={path} formats={formats} locked={locked} set={setScene}>
             {x.track === 't4b' && !board.approved && slots(x.props).map(({key, slot}, k, all) => {
               const place = placeOf(x.id, key);
@@ -311,7 +316,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
               );
             })}
           </SceneCard>
-        ))}
+        </React.Fragment>))}
       </ul>}
       {pictures && story.data.media.length > 0 && <CollectMedia path={path} busy={busy} />}
       <footer className="gate">
@@ -322,7 +327,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
       </footer>
       {asked && <LinkFiles asked={asked} path={path} close={() => setAsked(undefined)} done={(place, file, from) => void link(place, file, from)} />}
       {filming && (() => {
-        const slot = slots(board.scenes.find((x) => x.id === sceneOf(filming))?.props ?? {}).find((s) => s.key === keyOf(filming))?.slot;
+        const slot = slots(every.find((x) => x.id === sceneOf(filming))?.props ?? {}).find((s) => s.key === keyOf(filming))?.slot;
         return slot?.src && <Camera slot={slot} url={fileUrl(onDisk(path, slot.src), 0)} close={() => setFilming('')} save={(c) => setSlot(filming, c)} />;
       })()}
       {again && <Confirm title="Make it again?" text="Every scene on this page is planned afresh, and your notes and approvals go. Linked files stay in the project." yes="Make it again" no="Keep this one" onYes={make} close={() => setAgain(false)} />}

@@ -87,7 +87,7 @@ def run(project: Path, cut: str) -> None:
     file = project / "storyboard" / "suggestions.json"
     old = read(file) or {}
     asked = read(project / ".cache" / "ask.json") or {}
-    all_ = wanted((b or {}).get("scenes", []))
+    all_ = wanted((b or {}).get("scenes", []) + (b or {}).get("layers", []))
     looking = [x for x in all_ if x["id"] in asked.get("ids", [])] or all_
     if not looking:
         raise SystemExit("No scene asks for a picture or a clip.")
@@ -115,7 +115,7 @@ def run(project: Path, cut: str) -> None:
                 items.append({"url": url, "title": str(f.get("title") or x["search"]), "kind": "video" if f.get("kind") == "video" or "/video" in url else "image", "thumb": thumb(url), "site": name, "licence": licence})
         items.sort(key=lambda f: list(SITES).index(site_of(f["url"])))
         old[x["id"]] = {"search": x["search"], "kind": x["kind"], "found": items + openverse(x["search"])}
-    write(file, {k: v for k, v in old.items() if any(s["id"] == k.split("/")[0] for c in ("main", "vertical") for s in (read(story.path(project, "board", c)) or {}).get("scenes", []))})
+    write(file, {k: v for k, v in old.items() if any(s["id"] == k.split("/")[0] for c in ("main", "vertical") for b2 in [read(story.path(project, "board", c)) or {}] for s in b2.get("scenes", []) + b2.get("layers", []))})
     if linked:
         story.pictures(project, cut, (0.9, 1.0))
     result(file)
@@ -137,7 +137,7 @@ def from_library(project: Path, cut: str, b: dict, looking: list[dict], old: dic
     files = library.load()
     if not files:
         return set()
-    scenes = {s["id"]: s for s in b.get("scenes", [])}
+    scenes = {s["id"]: s for s in b.get("scenes", []) + b.get("layers", [])}
     empty = [x for x in looking if not (slot_at(scenes[x["id"].split("/")[0]]["props"], x["id"].partition("/")[2]) or {}).get("src")]
     step(0.02, "Looking in your media library")
     picks = library.pick(empty, files, on=story.working(0.02, 0.3))

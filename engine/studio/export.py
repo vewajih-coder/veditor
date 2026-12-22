@@ -42,7 +42,7 @@ def version(project: Path, cut: str, n) -> dict:
 
 def tracks(film: dict) -> list[str]:
     """The tracks with something on them."""
-    used = {s["track"] for s in film["scenes"]} | ({"names"} if film["names"] else set()) | ({"captions"} if film["words"] else set())
+    used = {s["track"] for s in film["scenes"] + film.get("layers", [])} | ({"names"} if film["names"] else set()) | ({"captions"} if film["words"] else set())
     return [t for t in ORDER if t in used]
 
 
@@ -56,7 +56,7 @@ def spans(film: dict, track: str) -> list[tuple[str, int, int]]:
     end = frames_of(film)
     if track == "captions":
         return [("Subtitles", 0, end)]
-    pieces = film["names"] if track == "names" else [s for s in film["scenes"] if s["track"] == track]
+    pieces = film["names"] if track == "names" else sorted((s for s in film["scenes"] + film.get("layers", []) if s["track"] == track), key=lambda s: s["start"])
     out = []
     for x in pieces:
         a, b = (min(end, round(x[k] * stills.FPS)) for k in ("start", "end"))
@@ -269,7 +269,7 @@ def credits(project: Path, p: dict, cut: str, film: dict) -> str:
     """Who made the pictures and where the facts come from, ready for the description. Never a path on his PC."""
     media = {m["file"]: m for m in read(project / "assets" / "media.json") or []}
     must, others = [], []
-    for s in film["scenes"]:
+    for s in film["scenes"] + film.get("layers", []):
         for x in render.pictures(s["props"]):
             m = media.get(x.get("src"))
             link, licence = (str((m or {}).get(k) or "").strip() for k in ("link", "licence"))

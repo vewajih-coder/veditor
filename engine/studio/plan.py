@@ -426,13 +426,46 @@ def guided(project: Path, cut: str) -> str:
     plan = read(plan_path(project, cut)) or {}
     if not plan.get("approved"):
         return ""
-    rows = []
+    rows, own = [], False
     for t, v in plan["tracks"].items():
         if not v.get("on", True):
             continue
         for i in v["items"]:
-            rows.append(f"- {t} track, lines {i['first']} to {i['last']}: {KINDS[i['kind']]}{' (' + i['uses'] + ')' if i.get('uses') else ''}. {i['what']}")
-    return "THE APPROVED PLAN (he approved this; follow it, scene by scene):\n" + "\n".join(rows) + "\n\n" if rows else ""
+            layer = t in LAYERS
+            own = own or layer
+            rows.append(f"- {t} track{', moment ' + i['id'] if layer else ''}, lines {i['first']} to {i['last']}: {KINDS[i['kind']]}{' (' + i['uses'] + ')' if i.get('uses') else ''}. {i['what']}")
+    return ("THE APPROVED PLAN (he approved this; follow it, scene by scene):\n" + "\n".join(rows) + "\n\n" + (ON_THEIR_OWN if own else "")) if rows else ""
+
+
+# The plan's tracks that are drawn on a layer of their own over the scenes, and the storyboard tracks each may use.
+LAYERS = {"titles": ("t3",), "lists": ("t2",), "images": ("t4a", "t4b")}
+ON_THEIR_OWN = ('THE MOMENTS OF THE TITLES, LISTS AND IMAGES TRACKS are each drawn on their own layer over the scenes, not instead of them: the scenes still '
+                'give every line its main graphic. For each such moment also return one entry in "layers": {"moment": its id, "type": title for a title, list for a '
+                'list, image or gallery for pictures, "props": its props}.\n\n')
+
+
+def layers_from(raw, project: Path, cut: str, lines: list[dict], types: set[str]) -> list[dict]:
+    """The approved plan's titles, lists and pictures as layers over the scenes, each over the lines of its moment and on its own track."""
+    plan = read(plan_path(project, cut)) or {}
+    if not plan.get("approved"):
+        return []
+    moments = {i["id"]: (t, i) for t, v in plan.get("tracks", {}).items() if t in LAYERS and v.get("on", True) for i in v.get("items", [])}
+    out, done = [], set()
+    for x in raw if isinstance(raw, list) else []:
+        if not isinstance(x, dict) or x.get("moment") not in moments or x["moment"] in done:
+            continue
+        t, i = moments[x["moment"]]
+        first, last = max(1, int(i.get("first") or 1)), min(len(lines), int(i.get("last") or i.get("first") or 1))
+        if first > last:
+            continue
+        s = story.scene({"_first": first, "_last": last, "type": x.get("type"), "props": x.get("props"), "idea": i.get("what", ""), "show": None}, lines, types)
+        if s["track"] not in LAYERS[t]:
+            continue  # this style cannot draw it on that track
+        if t == "titles":  # a title marks the moment and makes room again
+            s["end"] = round(min(s["end"], s["start"] + 3.0), 2)
+        out.append({**s, "over": True, "moment": i["id"]})
+        done.add(x["moment"])
+    return out
 
 
 def understood(project: Path, cut: str, ask: dict) -> None:

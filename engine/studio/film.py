@@ -65,7 +65,7 @@ def make(project: Path, cut: str, ask: dict) -> None:
         raise SystemExit("Approve the storyboard first.")
     planned = story.timed(project, cut)
     known = {x["id"] for x in planned}
-    if any(i not in known for s in b["scenes"] for i in s["lines"]):
+    if any(i not in known for s in b["scenes"] + b.get("layers", []) for i in s["lines"]):
         raise SystemExit("The script changed after this storyboard was made. Make the storyboard again.")
     old = read(file(project, cut)) or {}
     was = {x["id"]: x for x in old.get("lines", [])}
@@ -73,6 +73,8 @@ def make(project: Path, cut: str, ask: dict) -> None:
         "lines": [{"id": x["id"], "text": x["text"], "start": x["start"], "end": x["end"], "new": bool(x["section"]) and i > 0,
                    **({k: was[x["id"]][k] for k in ("shown", "say") if was[x["id"]].get(k)} if was.get(x["id"], {}).get("text") == x["text"] else {})} for i, x in enumerate(planned)],
         "scenes": [{k: s[k] for k in ("id", "lines", "text", "start", "end", "type", "track", "props", "idea", "show", "place") if k in s} for s in b["scenes"]],
+        # The plan's titles, lists and pictures, each on its own track over the scenes.
+        "layers": [{k: s[k] for k in ("id", "lines", "text", "start", "end", "type", "track", "props", "idea", "show", "place", "moment") if k in s} for s in b.get("layers", [])],
         "names": old.get("names", []), "notes": old.get("notes", []), "approved": {}, "voice": old.get("voice"), "sound": None, "footage": None, "words": [],
         "music": old.get("music"), "effects": old.get("effects") or [],
         "board": b["approved"],
@@ -115,7 +117,7 @@ def make(project: Path, cut: str, ask: dict) -> None:
 
 
 def end_of(film: dict) -> float:
-    return round(max([film["lines"][-1]["end"] + (film["lines"][-1].get("say") or {}).get("after", 0) + AFTER, *(s["end"] for s in film["scenes"]), *(n["end"] for n in film["names"])]), 3)
+    return round(max([film["lines"][-1]["end"] + (film["lines"][-1].get("say") or {}).get("after", 0) + AFTER, *(s["end"] for s in film["scenes"] + film.get("layers", [])), *(n["end"] for n in film["names"])]), 3)
 
 
 def correct(film: dict) -> None:
@@ -464,7 +466,7 @@ def follow(film: dict, lines: list[dict]) -> None:
             x["at"] = round(min(latest, max(0.0, to(start + x["at"]) - new)), 2)
         return x
 
-    for s in film["scenes"]:
+    for s in film["scenes"] + film.get("layers", []):
         start, end = to(s["start"]), to(s["end"])
         s["props"] = inside(s["props"], s["start"], start, max(0.0, end - start - 0.5))
         s["start"], s["end"] = round(start, 3), round(end, 3)
@@ -631,7 +633,8 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     w, h = stills.SIZES[fmt]
     look = p.get("look") or "clean"
     scenes = titles.timed(json.loads(json.dumps(film["scenes"])), p.get("titles"))
-    for s in scenes:
+    layers = json.loads(json.dumps(film.get("layers", [])))
+    for s in scenes + layers:
         for x in render.pictures(s["props"]):
             if x.get("src"):
                 x["src"] = stills.inside(project, x["src"])
@@ -644,7 +647,7 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     hook = p.get("hookLook")
     who = lip_sync(project, cut, film, small)
     return {**who, "mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "opening": {"theme": looks.saved(hook), "until": opening_end(scenes)} if hook else None, "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
-            "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") and not p.get("noText") else None, "words": film["words"], "urdu": str(urdu) if urdu else None, "scenes": scenes, "names": [] if p.get("noText") else film["names"],
+            "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") and not p.get("noText") else None, "words": film["words"], "urdu": str(urdu) if urdu else None, "scenes": scenes, "layers": layers, "names": [] if p.get("noText") else film["names"],
             "voice": str(project / film["sound"]) if film.get("sound") else None, "footage": foot,
             "bed": {**music, "file": str(project / music["file"])} if music else None, "titles": None if p.get("noText") else p.get("titles") or None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
 
