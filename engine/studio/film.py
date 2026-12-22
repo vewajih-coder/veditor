@@ -25,7 +25,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import llm, looks, optional, render, sounds, stills, story, urdu, ways, words
+from . import llm, looks, optional, render, sounds, stills, story, titles, urdu, ways, words
 from .head import ffmpeg, read, write
 from .progress import notice, result, step
 
@@ -584,7 +584,7 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     p = story.load(project)
     w, h = stills.SIZES[fmt]
     look = p.get("look") or "clean"
-    scenes = json.loads(json.dumps(film["scenes"]))
+    scenes = titles.timed(json.loads(json.dumps(film["scenes"])), p.get("titles"))
     for s in scenes:
         for x in render.pictures(s["props"]):
             if x.get("src"):
@@ -598,7 +598,7 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     return {"mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
             "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") else None, "words": film["words"], "urdu": str(urdu) if urdu else None, "scenes": scenes, "names": film["names"],
             "voice": str(project / film["sound"]) if film.get("sound") else None, "footage": foot,
-            "bed": {**music, "file": str(project / music["file"])} if music else None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
+            "bed": {**music, "file": str(project / music["file"])} if music else None, "titles": p.get("titles") or None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
 
 
 SILENT = {"voice": None, "bed": None, "effects": []}

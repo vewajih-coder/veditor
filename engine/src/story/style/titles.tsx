@@ -61,7 +61,7 @@ const torn: T = ({p, small}) => {
           <div style={{position: 'relative', padding: '0.5em 0.7em 0.55em', transform: 'rotate(-2deg)', textAlign: tall ? 'center' : 'start'}}>
             <div style={{position: 'absolute', inset: 0, filter: `drop-shadow(0.05em 0.1em 0 ${faint('#000000', 32)})`}}><div style={{position: 'absolute', inset: 0, background: sheet(t), clipPath: jagged('title', 1.2, 16, 'tb')}} /></div>
             <div style={{position: 'relative', display: 'grid', gap: '0.12em'}}>
-              <Over small={small} at={10} style={{textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: '0.24em'}} />
+              <Over small={small} at={10} style={{fontSize: '0.28em'}} />
               <Text p={p} at={10} mark />
             </div>
           </div>
@@ -400,7 +400,7 @@ const marquee: T = ({p, small}) => {
         <div style={{position: 'absolute', left: `${50 - k * 50}%`, right: `${50 - k * 50}%`, top: '0.07em', bottom: '0.07em', borderTop: `0.012em solid ${c.primary}`, borderBottom: `0.012em solid ${c.primary}`}} />
         <Text p={p} at={14} gap={4} style={{letterSpacing: isUrdu(p.text) ? undefined : '0.03em'}} />
       </div>
-      <Over small={small} at={20} style={{letterSpacing: '0.24em', textTransform: 'uppercase', fontSize: '0.24em'}} />
+      <Over small={small} at={20} style={{letterSpacing: '0.02em', fontSize: '0.3em'}} />
     </Fit>
   );
 };
@@ -514,7 +514,7 @@ const quiet: T = ({p, small}) => {
   const {tall} = useShape();
   return (
     <Fit max={tall ? 84 : 98} what={p} gap="0.7em">
-      <Over small={small} style={{fontSize: '0.3em', letterSpacing: '0.16em'}} />
+      <Over small={small} style={{fontSize: '0.32em'}} />
       <Text p={p} at={10} gap={6} style={{fontWeight: isUrdu(p.text) ? 400 : 500, lineHeight: isUrdu(p.text) ? 2 : 1.16, letterSpacing: isUrdu(p.text) ? undefined : '-0.015em'}} accentColor={t.colors.primary} />
     </Fit>
   );

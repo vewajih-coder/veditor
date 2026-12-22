@@ -1,4 +1,5 @@
 import type {Sfx} from '../engine/src/story/sound';
+import type {MyTitleStyle, TitleSet} from '../engine/src/story/titleset';
 import {convertFileSrc, invoke} from '@tauri-apps/api/core';
 import {useCallback, useEffect, useState} from 'react';
 import modesFile from '../shared/modes.json';
@@ -79,6 +80,8 @@ export type Project = {
   minutes: number | null;
   /** The animation style. */
   look: string;
+  /** The Titles tab: one look and one way in for every title, and what each title changes. */
+  titles?: TitleSet | null;
   /** Other colours and fonts than the style's own. */
   palette?: string;
   voice: string;
@@ -297,6 +300,8 @@ export const call = {
   recycle: (path: string) => invoke<void>('recycle_project', {path}),
   testVideo: () => invoke<Job>('make_test_video'),
   saveLook: (look: Look & {theme: Theme}) => invoke<string>('save_look', {look}),
+  titleStyles: () => invoke<MyTitleStyle[]>('list_title_styles'),
+  saveTitleStyle: (style: Omit<MyTitleStyle, 'id'> & {id?: string}) => invoke<string>('save_title_style', {style}),
   recycleLook: (id: string) => invoke<void>('recycle_look', {id}),
   addFont: (path: string) => invoke<string>('add_font', {path}),
   installedFonts: () => invoke<string[]>('installed_fonts'),

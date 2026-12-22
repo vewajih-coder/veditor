@@ -306,6 +306,22 @@ fn save_look(st: State<App>, look: serde_json::Value) -> Res<String> {
     library::save_look(&st.settings().looks()?, look)
 }
 
+/// Title styles live beside his looks, in `titles/`.
+fn title_root(st: &State<App>) -> Res<std::path::PathBuf> {
+    let looks = st.settings().looks()?;
+    Ok(looks.parent().map(|p| p.join("titles")).unwrap_or_else(|| looks.join("titles")))
+}
+
+#[tauri::command(async)]
+fn list_title_styles(st: State<App>) -> Res<Vec<serde_json::Value>> {
+    Ok(library::title_styles(&title_root(&st)?))
+}
+
+#[tauri::command(async)]
+fn save_title_style(st: State<App>, style: serde_json::Value) -> Res<String> {
+    library::save_title_style(&title_root(&st)?, style)
+}
+
 #[tauri::command(async)]
 fn look_versions(st: State<App>, id: String) -> Res<Vec<Value>> {
     library::look_versions(&st.settings().looks()?, &id)
@@ -1076,7 +1092,7 @@ fn main() {
             save_transcript,
             recycle_transcript,
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, make_animation, list_animations, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, hear_way, record_way, forget_way, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, sound_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, list_looks, save_look, recycle_look, list_title_styles, save_title_style, look_versions, ask_look, look_answer, make_animation, list_animations, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, hear_way, record_way, forget_way, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, sound_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

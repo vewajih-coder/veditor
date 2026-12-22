@@ -9,6 +9,7 @@ import {useAi} from './Providers';
 import {StepAi, StoryTask, type StageProps} from './Research';
 import {ChangeBox, OutOfDate, StepDirection} from './Script';
 import {changedSince, clock, cutsOf, fileOf, type Board, type CutName, type Scene, type Suggestion} from './story';
+import {Titles} from './Titles';
 import {Button, Confirm, Dialog, Field, Icon, Note, Pill, Segments, Switch} from './ui';
 
 const PICTURES = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
@@ -178,6 +179,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
   const [cut, setCut] = useState<CutName>('main');
   const [asked, setAsked] = useState<Asked>();
   const [again, setAgain] = useState(false);
+  const [titling, setTitling] = useState(false);
   const [folder, setFolder] = useState<FoundMedia[]>([]);
   const [filming, setFilming] = useState('');
   const [over, setOver] = useState('');
@@ -265,6 +267,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
       <div className="toolbar spread">
         <div className="toolbar">{shapes}<Pill tone={board.approved ? 'on' : 'idle'}>{board.approved ? 'Approved' : `${approved} of ${board.scenes.length} approved`}</Pill></div>
         <div className="toolbar">
+          <Button look="quiet" icon="titles" aria-pressed={titling} onClick={() => setTitling(!titling)}>{titling ? 'Back to the scenes' : 'Titles'}</Button>
           <StepAi p={p} story={story} />
           {pictures && <Button look="quiet" icon="research" disabled={busy} onClick={() => void story.run('suggest', on)}>Suggest free pictures and clips</Button>}
           <Button look="quiet" icon="refresh" disabled={busy || !ready || !canStart} onClick={() => setAgain(true)}>Make it again</Button>
@@ -277,7 +280,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
         {moved && <Note icon="warn">The script changed after this was made. Make the storyboard again so it fits.</Note>}
         {!busy && (old || missing) && <Note icon="palette">{old ? 'The style, subtitles or format changed since these pictures were drawn.' : 'Some pictures are not drawn yet.'} <button type="button" className="link" onClick={() => void story.run('pictures', on)}>Draw them again</button></Note>}
       </div>
-      <ul className={`scenes ${formats[0] === '9:16' ? 'tall' : ''}`}>
+      {titling ? <Titles p={p} set={set} scenes={board.scenes} tall={formats[0] === '9:16'} locked={busy} /> : <ul className={`scenes ${formats[0] === '9:16' ? 'tall' : ''}`}>
         {board.scenes.map((x, i) => (
           <SceneCard key={`${x.id}${x.asked ?? ''}`} s={{...x, note: x.note ?? ''}} n={i + 1} path={path} formats={formats} locked={locked} set={setScene}>
             {x.track === 't4b' && !board.approved && slots(x.props).map(({key, slot}, k, all) => {
@@ -298,7 +301,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
             })}
           </SceneCard>
         ))}
-      </ul>
+      </ul>}
       <footer className="gate">
         <p>{board.approved ? 'Next, watch it move.' : noted ? `${noted} scene${noted === 1 ? '' : 's'} with a note. Only ${noted === 1 ? 'that one is' : 'those are'} made again.` : 'Nothing is animated before you approve this.'}</p>
         {board.approved ? <><Button look="quiet" icon="pencil" disabled={busy} onClick={() => change(board.scenes)}>Change it again</Button><Button look="main" onClick={() => go('animate')}>Animate and preview</Button></>

@@ -7,7 +7,8 @@ import {bounds} from './bounds';
 import {Fit, Head, In, Small, Words, draw, face, hairline, paint, useBox, useShape, useTimes} from './kit';
 import {Gallery, ImageScene, PageScene, Wipe} from './Pictures';
 import {Bar, Bullet, Card, Link, Unit, cardFill, cardInk, coat, drawn, faint, hand, mixed, ring, useParts} from './style/material';
-import {StyledTitle} from './style/titles';
+import {TitleShot} from './TitleShot';
+import type {TitleAnim} from './titleset';
 import {noStop, num, places, withUnit} from './values';
 import {made} from '../../local/made';
 
@@ -16,7 +17,8 @@ type S<P> = React.FC<SceneProps<P>>;
 type At = {at?: number};
 
 // ---------- titles (T3). They come in, hold and leave smoothly, never with a full stop
-const Title: S<{text: string; accent?: string; kicker?: string; number?: number}> = ({p}) => <StyledTitle p={{...p, text: noStop(p.text)}} />;
+// The choices of the Titles tab (see titleset.ts) are drawn by TitleShot. Without them it is the style's own title.
+const Title: S<{text: string; accent?: string; kicker?: string; number?: number; look?: string; anim?: TitleAnim}> = ({p, dur}) => <TitleShot p={{...p, text: p.text.split('\n').map(noStop).join('\n')}} dur={dur} />;
 
 // ---------- lists (T2). 16:9 keeps the right 40% free for the speaker. 9:16 is centred
 const List: S<{title?: string; items: ({text: string; note?: string} & At)[]}> = ({p, dur}) => {

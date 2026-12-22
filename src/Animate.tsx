@@ -42,6 +42,7 @@ const projectOf = (film: Film, p: Project, path: string, small: boolean, urdu: s
     bed: film.music ? {...film.music, file: here(film.music.file)} : null, effects: heard(film.effects ?? [], film.scenes, p.sfx || 'track').map((e) => ({...e, file: here(e.file)})),
     footage: film.footage ? {src: here(small ? '.cache/film/footage.mp4' : film.footage.file, film.made), face: film.footage.face} : null,
     urdu: urdu ? fileUrl(urdu, 0) : null,
+    titles: p.titles ?? null,
   };
 };
 
