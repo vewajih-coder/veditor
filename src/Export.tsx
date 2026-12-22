@@ -6,6 +6,7 @@ import {isUrdu} from '../engine/src/story/words';
 import {UrduRule} from './Engines';
 import {mb} from './Cleanup';
 import {StoryTask, type StageProps} from './Research';
+import {SocialPosts} from './Social';
 import {clock, cutsOf, fileOf, type CutName, type Exported} from './story';
 import {Button, Field, Icon, Note, Panel, Pills, Row, Segments, Switch} from './ui';
 
@@ -124,6 +125,10 @@ export const Export: React.FC<StageProps & {talking: string | null}> = ({p, stor
           <p className="hint with-icon"><Icon name="captions" size={14} /> SRT and VTT subtitles, a transcript and the credits always come with it. Earlier exports are never replaced.</p>
         </section>
       )}
+      {(() => {
+        const newest = exportsMade.find((e) => e.cut === on);
+        return newest && <SocialPosts key={newest.folder} e={newest} cut={on} story={story} />;
+      })()}
       {exportsMade.map((e, i) => <Made key={e.at} e={e} first={i === 0} />)}
       {!exportsMade.length && talking && (
         <section className="block">

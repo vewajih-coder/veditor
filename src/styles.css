@@ -665,6 +665,15 @@ details.step-direction[open] > .field { animation: in 180ms ease-out both; }
 .fold-box > ul { display: grid; gap: 6px; padding-bottom: 12px; }
 .hook-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
+/* social posts on the Export page */
+.social-panel { display: grid; gap: 22px; padding-top: 6px; }
+.post-field { display: grid; gap: 8px; }
+.post-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.post-count { font-variant-numeric: tabular-nums; }
+.post-count.over { color: var(--bad); }
+.social-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.social-options .pill { padding: 3px 12px; font-size: 12.5px; }
+
 /* UI motion base: 150-300 ms, ease-out, transform and opacity only. Nothing here sets pointer-events, so a click always lands. */
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(var(--pop)); } }
