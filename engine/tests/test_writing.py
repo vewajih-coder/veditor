@@ -1,0 +1,60 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from studio import writing
+from studio.head import write
+
+
+class Rules(unittest.TestCase):
+    def test_every_rule_file_is_credited_and_loads_without_its_credit(self):
+        files = sorted(writing.RULES.glob("*.md"))
+        self.assertEqual(len(files), 15)
+        for f in files:
+            self.assertRegex(f.read_text(encoding="utf-8"), r"inspired by github\.com/\S+ \((MIT|Apache 2\.0)\)")
+        text = writing.rules("hook-writer", "continuity", "not-there")
+        self.assertIn("Hooks", text)
+        self.assertIn("story memory", text)
+        self.assertNotIn("inspired by", text)
+
+    def test_short_cuts_get_short_form_rules(self):
+        self.assertIn("Short-form", writing.dress("S", {"formats": ["9:16"], "minutes": 1}))
+        self.assertIn("YouTube script", writing.dress("S", {"formats": ["16:9"], "minutes": 8}))
+        self.assertIn('"hooks"', writing.dress("S", {"formats": ["16:9"], "minutes": 8}))
+
+
+class Memory(unittest.TestCase):
+    def test_memory_keeps_only_well_formed_parts(self):
+        m = writing.memory_from({"characters": [{"name": " Ana "}, {"name": ""}, {"look": "x"}, {"name": "ana"}, "Bo"], "canon": ["The cat is grey", 3, None, {"x": 1}], "timeline": "no"})
+        self.assertEqual(m, {"characters": [{"name": "Ana", "look": "", "voice": ""}], "canon": ["The cat is grey", "3"], "timeline": []})
+        self.assertEqual(writing.memory_from(None), {"characters": [], "canon": [], "timeline": []})
+
+    def test_merge_keeps_what_was_known(self):
+        old = {"characters": [{"name": "Ana", "look": "red coat", "voice": "warm"}], "canon": ["It rains"], "timeline": ["She leaves"]}
+        new = {"characters": [{"name": "ana", "look": "", "voice": "bright"}, {"name": "Bo"}], "canon": ["The cat is grey"]}
+        m = writing.merge(old, new)
+        self.assertEqual(m["characters"], [{"name": "ana", "look": "red coat", "voice": "bright"}, {"name": "Bo", "look": "", "voice": ""}])
+        self.assertEqual(m["canon"], ["The cat is grey", "It rains"])
+        self.assertEqual(m["timeline"], ["She leaves"])
+
+    def test_the_cast_list_reads_the_memory_saved_next_to_the_script(self):
+        with tempfile.TemporaryDirectory() as d:
+            script = Path(d) / "script" / "script-vertical.json"
+            self.assertEqual(writing.memory_path(script).name, "script-vertical.memory.json")
+            self.assertEqual(writing.read_memory(script)["characters"], [])
+            write(writing.memory_path(script), {"characters": [{"name": "Ana", "look": "red coat", "voice": "warm"}, {"name": "Bo", "look": "tall"}, {"name": "Narrator"}]})
+            cast = writing.cast_from([{"name": "Ana", "look": "", "voice": "low"}], writing.read_memory(script))
+        self.assertEqual(cast, [{"name": "Ana", "look": "red coat", "voice": "low"}, {"name": "Bo", "look": "tall", "voice": ""}])
+
+    def test_review_parts(self):
+        self.assertIn("continuity", writing.review_prompt().lower())
+        self.assertIn("THE DRAFT", writing.review_user("brief", {"sections": [{"name": "a", "lines": []}]}, {}))
+        self.assertEqual(writing.hooks_from(["A", "A", 3, " B ", "", "C", "D", "E", "F"]), ["A", "B", "C", "D", "E"])
+        self.assertEqual(writing.notes_from("x"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

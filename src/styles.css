@@ -657,6 +657,14 @@ details.step-direction[open] > summary { margin-bottom: 6px; }
 @keyframes flash { from { background: rgb(255 122 0 / 0.18); } to { background: transparent; } }
 details.step-direction[open] > .field { animation: in 180ms ease-out both; }
 
+/* folded extras on the Script and Export pages */
+.fold-box { border-radius: 14px; background: var(--card); padding: 4px 16px; }
+.fold-box > summary { cursor: pointer; padding: 10px 0; font-weight: 500; color: var(--soft); }
+.fold-box > summary:hover { color: var(--text); }
+.fold-box[open] > summary { color: var(--text); }
+.fold-box > ul { display: grid; gap: 6px; padding-bottom: 12px; }
+.hook-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+
 /* UI motion base: 150-300 ms, ease-out, transform and opacity only. Nothing here sets pointer-events, so a click always lands. */
 @keyframes fade { from { opacity: 0; } }
 @keyframes pop { from { opacity: 0; transform: scale(var(--pop)); } }

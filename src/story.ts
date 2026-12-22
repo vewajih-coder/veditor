@@ -16,7 +16,7 @@ export type ResearchData = {
 /** A line of a transcript with time codes also has its own times. */
 export type Line = {id: string; text: string; facts: string[]; start?: number; end?: number; words?: Word[]; /** Who says it, when it is not the narrator. */ speaker?: string};
 export type Section = {id: string; name: string; lines: Line[]; before?: Line[]};
-export type ScriptData = {made: number; title: string; sections: Section[]; locked: number | null; from?: MadeFrom; cast?: {name: string; look: string; voice: string}[]; timed?: {kind: 'words' | 'blocks'; words: number; end: number; frames: boolean; media: string}};
+export type ScriptData = {made: number; title: string; sections: Section[]; locked: number | null; from?: MadeFrom; cast?: {name: string; look: string; voice: string}[]; /** Other first lines to open with. */ hooks?: string[]; /** What the read-over changed. */ notes?: string[]; timed?: {kind: 'words' | 'blocks'; words: number; end: number; frames: boolean; media: string}};
 export type Checked = {id: string; text: string; verdict: 'ok' | 'wrong' | 'unsure'; why: string; better: string; source: string; publisher: string; url: string; date: string};
 export type Scene = {
   id: string; lines: string[]; text: string; start: number; end: number; type: string; track: string; props: Record<string, any>; idea: string;

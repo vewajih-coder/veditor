@@ -256,6 +256,22 @@ export const Script: React.FC<StageProps> = ({p, set, story, path, go}) => {
         {topic && !storyOnly && r && !r.approved && <Note icon="warn">You changed the research after this was written. Approve it again there to write a new script from it.</Note>}
         {story.data.check && !topic && <Note icon={doubtful ? 'warn' : 'check'}>{doubtful ? `${doubtful} line${doubtful === 1 ? '' : 's'} to look at, marked below.` : 'No line was found to be wrong.'}</Note>}
       </div>
+      {!s.locked && !!s.hooks?.length && (
+        <details className="fold-box">
+          <summary>Other ways to open</summary>
+          <ul className="hook-list">
+            {s.hooks.map((h) => (
+              <li key={h}><p dir="auto">{h}</p><Button look="quiet" disabled={locked || s.sections[0]?.lines[0]?.text === h} onClick={() => change({sections: s.sections.map((x, n) => (n ? x : {...x, lines: x.lines.map((l, i) => (i ? l : {...l, text: h}))}))})}>Use as first line</Button></li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {!s.locked && !!s.notes?.length && (
+        <details className="fold-box">
+          <summary>What the read-over changed</summary>
+          <ul className="hint">{s.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+        </details>
+      )}
       {s.sections.map((x) => (
         <SectionCard
           key={x.id} s={x} timed={!!s.timed} locked={locked} facts={r?.facts ?? []} check={check} ai={name}
