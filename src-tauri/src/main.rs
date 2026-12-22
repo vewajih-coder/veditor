@@ -637,6 +637,7 @@ fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value
         "look" => "Look the video over",
         "flash" => "Check for flashing",
         "export" => "Export",
+        "social" => "Write the social posts",
         _ => return Err("There is no such step.".into()),
     };
     if !["main", "vertical", "both"].contains(&cut.as_str()) {
