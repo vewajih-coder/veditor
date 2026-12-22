@@ -14,6 +14,8 @@ export type StoryProject = {
   theme?: string | Partial<Theme>;
   /** Other colours and fonts on that style. */
   palette?: string | Partial<Theme> | null;
+  /** The opening drawn in a style of its own, until `until` seconds: the Intro track. */
+  opening?: {theme: string | Partial<Theme>; until: number} | null;
   fps?: number;
   width?: number;
   height?: number;

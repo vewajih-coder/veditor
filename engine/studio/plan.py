@@ -169,7 +169,7 @@ def what_is_there(project: Path, p: dict, cut: str) -> tuple[str, list[dict], li
     parts = [
         story.brief(p, story.cuts(p)[cut] if cut in story.cuts(p) else {"minutes": p.get("minutes"), "formats": p["formats"]}),
         story.directions(p, "direction", "scriptDirection", "animDirection"),
-        f"STYLE: {p.get('look') or 'the default'}" + (f"\nHOOK STYLE (intro track only): {p['hookLook']}" if p.get("hookLook") else ""),
+        f"STYLE: {p.get('look') or 'the default'}" + (f"\nHOOK STYLE (intro track only, the first 30 seconds or so): {looks.in_words(p['hookLook']) or p['hookLook']}\n{looks.drawing_rules(p['hookLook'])}" if p.get("hookLook") else ""),
         story.look_words(p),
         "TRACKS OF THIS VIDEO (plan only these): " + ", ".join(TRACKS[t] for t in tracks_on(p)),
         "THE STYLE'S OWN ANIMATIONS (kind \"style\"; give the id as \"uses\"):\n" + (story.listing(types) if types else "none"),

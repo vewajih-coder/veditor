@@ -34,16 +34,16 @@ const turned = (t: Theme, n: number): Theme => {
 const MEASURE = '.ve-fitting, .ve-fitting * {transform: none !important} .ve-fitting .ve-loose {display: none !important}';
 
 /** Draws nothing until the look's fonts are here, because text is measured to fit its box. */
-export const Stage: React.FC<{theme: Theme; subtitles?: SubtitleStyle | null; urdu?: string | null; starts?: number[]; turn?: number; footage?: StoryProject['footage']; clear?: boolean; children: React.ReactNode}> = ({theme: chosen, subtitles, urdu, starts, turn, footage, clear, children}) => {
+export const Stage: React.FC<{theme: Theme; subtitles?: SubtitleStyle | null; urdu?: string | null; starts?: number[]; turn?: number; footage?: StoryProject['footage']; clear?: boolean; /** Another style drawn in this video, whose fonts are loaded too. */ also?: Theme | null; children: React.ReactNode}> = ({theme: chosen, subtitles, urdu, starts, turn, footage, clear, also, children}) => {
   const theme = useMemo(() => seen(chosen), [chosen]);
   const [ready, setReady] = useState(false);
   const [handle] = useState(() => delayRender('Loading the fonts'));
   const {width, height} = useVideoConfig();
-  const files = JSON.stringify([theme.fonts, theme.fontFiles, subtitles?.font, urdu]);
+  const files = JSON.stringify([theme.fonts, theme.fontFiles, subtitles?.font, urdu, also?.fonts]);
   useEffect(() => {
     let on = true;
     const own = subtitles?.font.source === 'file' && subtitles.font.file ? [{family: subtitles.font.family, file: subtitles.font.file}] : [];
-    void ensureFonts([...Object.values(theme.fonts), ...(subtitles ? [subtitles.font.family] : [])], [...(theme.fontFiles ?? []), ...own, ...(urdu ? [{family: URDU_FILE, file: urdu}] : [])]).then(() => on && setReady(true));
+    void ensureFonts([...Object.values(theme.fonts), ...Object.values(also?.fonts ?? {}), ...(subtitles ? [subtitles.font.family] : [])], [...(theme.fontFiles ?? []), ...(also?.fontFiles ?? []), ...own, ...(urdu ? [{family: URDU_FILE, file: urdu}] : [])]).then(() => on && setReady(true));
     return () => void (on = false);
   }, [files]);
   // Only after the scenes are on the page, never between the fonts and the drawing.
@@ -141,8 +141,10 @@ export const Story: React.FC<StoryProject> = (p) => {
   const subtitles = useMemo(() => (p.subtitles === 'default' ? theme.subtitles ?? defaultSubtitles(theme) : p.subtitles === undefined ? theme.subtitles ?? null : p.subtitles), [p.subtitles, theme]);
   const list = useMemo(() => applyTitles(p.scenes, p.titles), [p.scenes, p.titles]);
   const starts = list.map((s) => Math.round(s.start * fps));
+  // The opening, about the first 30 seconds, may be drawn in a style of its own (the Intro track).
+  const opening = useMemo(() => (p.opening ? resolveTheme(p.opening.theme, null) : null), [p.opening]);
   return (
-    <Stage theme={theme} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn} footage={p.footage} clear={p.clear}>
+    <Stage theme={theme} also={opening} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn} footage={p.footage} clear={p.clear}>
       {list.map((s, i) => {
         const from = Math.round(s.start * fps);
         const dur = Math.max(1, Math.round(s.end * fps) - from);
@@ -152,7 +154,8 @@ export const Story: React.FC<StoryProject> = (p) => {
         const turn = (p.turn ?? 0) + i;
         // Over footage every graphic comes and goes by itself, so nothing slides in from a scene that is not there.
         const alone = !!p.footage || !!p.clear;
-        const scene = <Scene type={s.type} props={s.props} dur={dur} turn={turn} first={alone || i === 0} last={alone || i === list.length - 1} veil={!p.clear || !!p.footage} />;
+        const drawn = <Scene type={s.type} props={s.props} dur={dur} turn={turn} first={alone || i === 0} last={alone || i === list.length - 1} veil={!p.clear || !!p.footage} />;
+        const scene = opening && p.opening && s.start < p.opening.until ? <ThemeProvider theme={opening}>{drawn}</ThemeProvider> : drawn;
         return (
           <Sequence key={s.id ?? i} from={from} durationInFrames={dur} name={s.id ?? s.type}>
             {!p.footage ? scene : s.show === 'beside' ? <BesideCard face={p.footage.face} dur={dur}>{scene}</BesideCard> : <Covering dur={dur} turn={turn}>{scene}</Covering>}

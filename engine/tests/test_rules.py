@@ -23,5 +23,12 @@ class DrawingRules(unittest.TestCase):
         self.assertEqual(looks.drawing_rules("no-such-style"), "")
 
 
+class Opening(unittest.TestCase):
+    def test_the_opening_ends_at_a_scene_start_after_about_30_seconds(self):
+        from studio.film import opening_end
+        self.assertEqual(opening_end([{"start": 0}, {"start": 12}, {"start": 29.4}, {"start": 33}]), 29.4)
+        self.assertEqual(opening_end([{"start": 0}, {"start": 12}]), 30.0)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -88,6 +88,8 @@ export type Project = {
   minutes: number | null;
   /** The animation style. */
   look: string;
+  /** Its own style for the opening, about 30 seconds, on the Intro track. Empty: the same style throughout. */
+  hookLook?: string;
   /** The Titles tab: one look and one way in for every title, and what each title changes. */
   titles?: TitleSet | null;
   /** Other colours and fonts than the style's own. */

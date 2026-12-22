@@ -63,6 +63,14 @@ const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next
         <h2>Style</h2>
         <p className="soft">{look ? lookAbout(look) || lookName(look) : 'Choose how this video is drawn and moves. Point at one to see it.'}</p>
         <LookCards value={look} set={(n) => set({look: n, palette})} />
+        {p.mode !== 'footage' && (
+          <Panel>
+            <Row label="Its own style for the opening" help="The first 30 seconds or so get their own style, on an Intro track of their own. The rest stays in the style above.">
+              <Switch label="Its own style for the opening" on={!!p.hookLook} set={(on) => set({hookLook: on ? 'hook-1' : ''})} />
+            </Row>
+          </Panel>
+        )}
+        {p.hookLook && <><p className="soft">Opening: {lookAbout(p.hookLook) || lookName(p.hookLook)}</p><LookCards value={p.hookLook} set={(n) => set({hookLook: n})} /></>}
       </section>
       <section className="brief-part">
         <h2>Colours and fonts</h2>

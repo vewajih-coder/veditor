@@ -595,10 +595,17 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
         foot = {**foot, "src": str(light if small and light.is_file() else project / foot["file"])}
     urdu = looks.urdu_font() if stills.URDU.search(json.dumps([scenes, film["words"], film["names"]], ensure_ascii=False)) else None
     music = film.get("music")
-    return {"mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
+    hook = p.get("hookLook")
+    return {"mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "opening": {"theme": looks.saved(hook), "until": opening_end(scenes)} if hook else None, "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
             "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") else None, "words": film["words"], "urdu": str(urdu) if urdu else None, "scenes": scenes, "names": film["names"],
             "voice": str(project / film["sound"]) if film.get("sound") else None, "footage": foot,
             "bed": {**music, "file": str(project / music["file"])} if music else None, "titles": p.get("titles") or None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
+
+
+def opening_end(scenes: list[dict], about: float = 30.0) -> float:
+    """Where the opening ends: at the start of the first scene that starts after about 30 seconds, so no scene is split."""
+    later = [s["start"] for s in scenes if s.get("start", 0) >= about - 2]
+    return min(later) if later else about
 
 
 SILENT = {"voice": None, "bed": None, "effects": []}
