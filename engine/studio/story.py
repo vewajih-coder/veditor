@@ -279,9 +279,10 @@ def script(project: Path, name: str) -> None:
             (user, facts), system, kw = story_so_far(project, cut), SCRIPT, {}
         from . import writing
 
+        key = writing.material_key(user, {"sources": p.get("sources"), "facts": [{k: f.get(k) for k in ("claim", "number", "note", "source")} for f in facts]}, kw.get("folder"))  # the memory is rebuilt when this changes
         step(0.05, f"{llm.name()} is writing the script")
         res = ask_in(p, writing.dress(system, cut), user, on=working(0.05, 0.6), effort="high", **kw)
-        hooks, notes, memory = writing.hooks_from(res.get("hooks")), [], writing.read_memory(path(project, "script", name), writing.sources_key(p))
+        hooks, notes, memory = writing.hooks_from(res.get("hooks")), [], writing.read_memory(path(project, "script", name), key)
         if sections_from(res.get("sections"), facts):
             # The critique, listener-reaction and continuity pass. If it fails, the first draft stays.
             step(0.6, f"{llm.name()} is reading it over")
@@ -296,7 +297,7 @@ def script(project: Path, name: str) -> None:
     if not sections:
         raise SystemExit(f"{llm.name()} sent back an empty script. Try again.")
     cast = [{"name": said(c.get("name")), "look": said(c.get("look")), "voice": said(c.get("voice"))} for c in listed(res.get("cast"), "name")]
-    write(writing.memory_path(path(project, "script", name)), writing.saved_memory(memory, writing.sources_key(p)))
+    write(writing.memory_path(path(project, "script", name)), writing.saved_memory(memory, key))
     if kind_of(p) == "story":
         cast = writing.cast_from(cast, memory)
     write(path(project, "script", name), {"made": now(), "title": str(res.get("title") or ""), "sections": sections, "locked": None,

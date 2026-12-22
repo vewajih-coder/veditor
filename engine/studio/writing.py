@@ -84,9 +84,16 @@ def cast_from(cast: list[dict], memory: dict) -> list[dict]:
     return out + [c for k, c in mem.items() if k not in named and k != "narrator"]
 
 
-def sources_key(p: dict) -> str:
-    """A fingerprint of what the story is made from: his sources and the research facts given to the script."""
-    return hashlib.sha256(json.dumps(p.get("sources") or [], sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
+def material_key(user: str, sources=None, folder: Path | None = None) -> str:
+    """A fingerprint of everything the script is written from: the text given to the model (brief, approved facts, hook,
+    outline, metaphor, or the gathered material), his source descriptors, and the bytes of every file read for it."""
+    h = hashlib.sha256()
+    h.update(user.encode("utf-8"))
+    h.update(json.dumps(sources or [], sort_keys=True, ensure_ascii=False).encode("utf-8"))
+    if folder and folder.is_dir():
+        for f in sorted(x for x in folder.rglob("*") if x.is_file()):
+            h.update(f.relative_to(folder).as_posix().encode("utf-8") + b"\0" + hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()[:24]
 
 
 def read_memory(script: Path, key: str) -> dict:
