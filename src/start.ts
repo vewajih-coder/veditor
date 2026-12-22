@@ -56,3 +56,6 @@ export const guess = (raw: string, dropped: string[] = [], as?: StartKind): Got 
 
 /** Where a dropped or picked file goes as a source. */
 export const sourceKind = (f: string): 'image' | 'video' | 'file' => (/\.(png|jpe?g|webp|gif|bmp)$/i.test(f) ? 'image' : VIDEO.test(f) || /\.(mp3|wav|m4a|flac)$/i.test(f) ? 'video' : 'file');
+
+/** Projects the start box made in this session, to be researched at once. Kept in memory only: a project file from elsewhere never starts research by itself. */
+export const researchNow = new Set<string>();

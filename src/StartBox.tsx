@@ -2,7 +2,7 @@ import {open as choose} from '@tauri-apps/plugin-dialog';
 import React, {useState} from 'react';
 import {call, type Project} from './api';
 import {useApp} from './App';
-import {guess, sourceKind, type StartKind} from './start';
+import {guess, researchNow, sourceKind, type StartKind} from './start';
 import {Button, Segments} from './ui';
 
 const AS: [StartKind, string][] = [['idea', 'Idea'], ['script', 'Script'], ['video', 'Video']];
@@ -34,10 +34,11 @@ export const StartBox: React.FC = () => {
         ...(sources.length ? {sources} : {}),
         ...(g.kind === 'idea' && g.story ? {kind: 'story'} : {}),
         // An idea that is not a story is researched first, at once; a story needs no research.
-        ...(g.kind === 'idea' && !g.story ? {stage: 'research', start: {research: true}} : {}),
+        ...(g.kind === 'idea' && !g.story ? {stage: 'research'} : {}),
         ...(g.kind === 'script' ? {start: g.main ? {file: g.main} : {text: g.text}} : {}),
       };
       if (Object.keys(more).length) await attempt(() => call.save(e.path, {...e.project, ...more}));
+      if (g.kind === 'idea' && !g.story) researchNow.add(e.path);
       if (g.kind === 'video' && g.main) await attempt(() => call.runHead(e.path, 'add', g.main));
       await openProject(e.path);
     }

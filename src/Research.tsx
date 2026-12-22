@@ -6,6 +6,7 @@ import {useApp} from './App';
 import {JobProblem} from './Engines';
 import {AiPick, useAi} from './Providers';
 import type {Fact, ResearchData, Story} from './story';
+import {researchNow} from './start';
 import {Bar, Button, Confirm, Icon, Note, Switch} from './ui';
 
 export type StageProps = {p: Project; set: (change: Partial<Project>) => void; story: Story; path: string; go: (stage: string) => void};
@@ -123,10 +124,10 @@ export const Research: React.FC<StageProps> = ({p, set, story, path, go}) => {
   const busy = !!story.live;
   const start = () => void story.run('research', 'main').then((ok) => ok && p.stage === 'brief' && set({stage: 'research'}));
   // Started from the start box with an idea: the research begins by itself, once.
-  const auto = !!p.start?.research && !!story.data && !r && !busy && ready;
+  const auto = researchNow.has(path) && !!story.data && !r && !busy && ready;
   useEffect(() => {
     if (!auto) return;
-    set({start: undefined});
+    researchNow.delete(path);
     start();
   }, [auto]);
   if (!story.data) return null;
