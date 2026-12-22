@@ -653,3 +653,29 @@ details.step-direction[open] > summary { margin-bottom: 6px; }
 .changed { animation: flash 1.2s ease-out both; border-radius: 8px; }
 @keyframes flash { from { background: rgb(255 122 0 / 0.18); } to { background: transparent; } }
 details.step-direction[open] > .field { animation: in 180ms ease-out both; }
+
+/* The Titles tab of the storyboard */
+.titles-tab { display: grid; gap: 36px; padding-bottom: 12px; animation: in 220ms ease-out both; }
+.titles-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+.titles-head h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.title-cards { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+.title-view { display: block; aspect-ratio: 16 / 9; width: 100%; border-radius: 14px 14px 0 0; overflow: hidden; background: #000; pointer-events: none; }
+.title-view.tall { aspect-ratio: 9 / 16; }
+.title-cards .title-view.tall { width: 62%; justify-self: center; border-radius: 10px; margin-top: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chips > button:not(.btn) { padding: 7px 16px; border-radius: 999px; border: 1px solid var(--hair); background: var(--card); color: var(--soft); font-weight: 500; transition: border-color 0.2s var(--ease), color 0.2s var(--ease); }
+.chips > button:not(.btn):hover { color: var(--text); border-color: var(--line); }
+.chips > button.on { color: var(--text); border-color: var(--text); }
+.title-rows { display: grid; gap: 10px; list-style: none; margin: 0; padding: 0; }
+.title-row { border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--hair); }
+.title-head { display: flex; gap: 16px; align-items: baseline; width: 100%; padding: 14px 18px; text-align: start; border-radius: 14px; }
+.title-head b { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; padding: 4px 18px 18px; animation: in 200ms ease-out both; }
+.title-edit > .title-view { border-radius: 12px; align-self: start; }
+.title-edit > .title-view.tall { width: min(100%, 260px); justify-self: center; }
+.title-fields { display: grid; gap: 14px; align-content: start; }
+.title-fields textarea { resize: vertical; }
+.title-fields details.more > summary { cursor: pointer; color: var(--soft); font-size: 13px; width: fit-content; }
+.title-fields details.more[open] > summary { margin-bottom: 12px; }
+.title-fields details.more > * + * { margin-top: 12px; }
+@media (max-width: 900px) { .title-edit { grid-template-columns: 1fr; } }
