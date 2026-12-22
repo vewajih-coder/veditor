@@ -653,3 +653,53 @@ details.step-direction[open] > summary { margin-bottom: 6px; }
 .changed { animation: flash 1.2s ease-out both; border-radius: 8px; }
 @keyframes flash { from { background: rgb(255 122 0 / 0.18); } to { background: transparent; } }
 details.step-direction[open] > .field { animation: in 180ms ease-out both; }
+
+/* ---------- Animation plan */
+.plan .understood { display: grid; gap: 10px; background: var(--card); border-radius: 16px; padding: 22px 24px; max-width: 860px; }
+.plan .understood ul { display: grid; gap: 6px; }
+.plan .understood li { padding-left: 16px; position: relative; }
+.plan .understood li::before { content: ''; position: absolute; left: 0; top: 0.65em; width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
+.plan .understood input { flex: 1; min-width: 220px; background: var(--raised); border: 1px solid var(--hair); border-radius: 18px; padding: 7px 14px; }
+.plan-timeline { display: grid; gap: 6px; padding: 18px 20px; background: var(--raised); border-radius: 16px; }
+.plan-timeline .lane { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 12px; animation: in 240ms var(--ease) both; }
+.plan-timeline .lane.off { opacity: 0.4; }
+.plan-timeline .lane-name { color: var(--soft); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan-timeline .lane-bar { position: relative; height: 18px; border-radius: 9px; background: rgb(247 243 237 / 0.04); }
+.plan-timeline .ticks .lane-bar { height: auto; background: none; display: flex; justify-content: space-between; color: var(--soft); font-size: 11px; font-variant-numeric: tabular-nums; }
+.plan-timeline .block { position: absolute; top: 2px; bottom: 2px; border-radius: 7px; transform-origin: left; animation: grow 300ms var(--ease) both; transition: transform 150ms var(--ease), box-shadow 150ms var(--ease); }
+.plan-timeline .block:hover { transform: scaleY(1.25); }
+.plan-timeline .block.on { box-shadow: 0 0 0 2px var(--text); }
+@keyframes grow { from { transform: scaleX(0); opacity: 0; } }
+.block.act, .swatch.act { background: #6fb3a5; }
+.block.style, .swatch.style { background: #8a8278; }
+.block.borrowed, .swatch.borrowed { background: #b49ad8; }
+.block.new, .swatch.new { background: var(--accent); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.plan-track { background: var(--card); border-radius: 16px; padding: 4px 20px; }
+.plan-track > summary { display: flex; align-items: center; gap: 12px; padding: 14px 0; cursor: pointer; list-style: none; }
+.plan-track > summary::-webkit-details-marker { display: none; }
+.plan-track > summary .hint { flex: 1; }
+.plan-track[open] > summary { border-bottom: 1px solid var(--hair); }
+.plan-track > .toolbar { padding: 10px 0 4px; }
+.plan-track .check-line { margin-top: 0; }
+.moments { display: grid; gap: 2px; padding: 6px 0 14px; }
+.moment { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: start; padding: 12px 10px; border-radius: 12px; animation: in 240ms var(--ease) both; transition: background 200ms var(--ease); }
+.moment.on { background: var(--lift); }
+.moment > div { display: grid; gap: 4px; min-width: 0; }
+.moment .line-time { padding-top: 2px; }
+.moment-head { display: flex; align-items: center; gap: 10px; }
+.kind { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 12px; background: rgb(247 243 237 / 0.08); }
+.kind.new { color: var(--accent); background: rgb(255 122 0 / 0.12); }
+.kind.act { color: #8fd0c2; }
+.kind.borrowed { color: #cdb8ee; }
+.skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.skills li { font-size: 11px; color: var(--soft); padding: 1px 9px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--hair); }
+.moment-preview { width: min(320px, 100%); border-radius: 10px; margin-top: 6px; background: #000; }
+.gate .check-line.quiet { margin: 0; color: var(--soft); font-size: 13px; }
+.plan-sum { display: grid; gap: 6px; margin: 6px 0 4px; }
+.plan-sum li { padding-left: 16px; position: relative; }
+.plan-sum li::before { content: ''; position: absolute; left: 0; top: 0.65em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+details.more > summary { cursor: pointer; color: var(--soft); padding: 6px 0; }
+details.more[open] { display: grid; gap: 12px; }

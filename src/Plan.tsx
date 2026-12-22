@@ -68,7 +68,7 @@ export const NewAnimation: React.FC<{start?: {about?: string; line?: string; sec
       <Field label="What should it show?" hint="Plain words are enough: what is seen, and how it moves."><textarea rows={3} dir="auto" value={about} onChange={(e) => setAbout(e.target.value)} placeholder="For example: an oil pump jack slowly turns into a phone, as the words say attention is the new oil" /></Field>
       <Field label="The words spoken over it" hint="Optional. A line of the script or the transcript."><textarea rows={2} dir="auto" value={line} onChange={(e) => setLine(e.target.value)} /></Field>
       {start?.id && <Field label="What to change" hint="Your notes stay with the animation, so the next version keeps them."><textarea rows={2} dir="auto" value={note} onChange={(e) => setNote(e.target.value)} /></Field>}
-      <details className="fold">
+      <details className="more">
         <summary>More options</summary>
         <div className="two">
           <Field label="Seconds"><input type="number" min={1.5} max={30} step={0.5} value={seconds} onChange={(e) => setSeconds(Number(e.target.value))} /></Field>

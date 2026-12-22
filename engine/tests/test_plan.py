@@ -72,6 +72,12 @@ class SafeCode(unittest.TestCase):
         for bad in ("fetch('x')", "new WebSocket('x')", "localStorage.x", "eval('1')", "import('x')", "document.cookie", "new Function('x')"):
             self.assertTrue(made.safe(self.OK + bad), bad)
 
+    def test_the_parser_catches_what_text_search_misses(self):
+        for bad in ('const k = (() => 0).constructor;', 'const x = ({} as any)["con" + "structor"];', 'const q = \\u0077indow;', 'const e = <iframe />;',
+                    'const t = `${"ht"}tp://x`;', 'const o = {...({} as any)};', 'const g = globalThis;'):
+            self.assertTrue(made.safe(self.OK + bad), bad)
+        self.assertEqual(made.safe(self.OK + "const s = {top: 4, left: 2};\nconst a = [1, 2][0];"), "")
+
     def test_must_export_animation(self):
         self.assertTrue(made.safe("import React from 'react';\nexport const Other = 1;"))
 

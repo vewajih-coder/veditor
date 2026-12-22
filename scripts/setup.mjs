@@ -13,7 +13,7 @@ const root = path.resolve(import.meta.dirname, '..'), mine = process.argv.includ
 const target = path.join(root, 'src-tauri', 'target', mine ? 'setup-mine' : 'setup'), stage = path.join(root, 'src-tauri', 'target', 'stage');
 const {version} = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
 const stop = (why) => { console.error(why); process.exit(1); };
-const inside = (dir) => (existsSync(dir) ? readdirSync(dir, {recursive: true}).map(String).filter((f) => statSync(path.join(dir, f)).isFile()) : []);
+const inside = (dir) => (existsSync(dir) ? readdirSync(dir, {recursive: true}).map((f) => String(f).replaceAll('\\', '/')).filter((f) => statSync(path.join(dir, f)).isFile()) : []);
 
 if (!mine) {
   const own = inside(path.join(root, 'engine', 'local')).filter((f) => empty[f] === undefined || readFileSync(path.join(root, 'engine', 'local', f), 'utf8').replace(/\r/g, '') !== empty[f]);
