@@ -140,7 +140,15 @@ def from_library(project: Path, cut: str, b: dict, looking: list[dict], old: dic
     scenes = {s["id"]: s for s in b.get("scenes", []) + b.get("layers", [])}
     empty = [x for x in looking if not (slot_at(scenes[x["id"].split("/")[0]]["props"], x["id"].partition("/")[2]) or {}).get("src")]
     step(0.02, "Looking in your media library")
-    picks = library.pick(empty, files, on=story.working(0.02, 0.3))
+    # A place the plan gave a file name from his library gets that very file; the others are picked.
+    named = {}
+    for x in empty:
+        want = str((slot_at(scenes[x["id"].split("/")[0]]["props"], x["id"].partition("/")[2]) or {}).get("file") or scenes[x["id"].split("/")[0]]["props"].get("file") or "").strip().lower()
+        hit = next((e for e in files.values() if want and Path(e.get("path", "")).name.lower() == want and Path(e["path"]).is_file()), None)
+        if hit:
+            named[x["id"]] = {**hit, "reason": "the plan named this file from your library"}
+    rest = [x for x in empty if x["id"] not in named]
+    picks = {**named, **(library.pick(rest, files, on=story.working(0.02, 0.3)) if rest else {})}
     copy = os.environ.get("STUDIO_COPY_PICKED", "1") != "0"
     done = set()
     for place, e in picks.items():
