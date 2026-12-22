@@ -25,9 +25,9 @@ LOCAL = render.APP / "local" / "made"
 CONTRACT = """import React from 'react';
 import {AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 
-type Props = {dur: number; tall: boolean; colors: {primary: string; negative: string; info: string; alt: string; text: string; muted: string; panel: string; background: string}; font: string; titleFont: string};
+type Props = {dur: number; tall: boolean; colors: {primary: string; negative: string; info: string; alt: string; text: string; muted: string; panel: string; background: string}; font: string; titleFont: string; Person?: React.FC<any>};
 
-export const Animation: React.FC<Props> = ({dur, tall, colors, font, titleFont}) => {
+export const Animation: React.FC<Props> = ({dur, tall, colors, font, titleFont, Person}) => {
   const frame = useCurrentFrame();
   const {fps, width, height} = useVideoConfig();
   ...
@@ -129,13 +129,13 @@ def sync() -> None:
         if old.stem not in ids:
             old.unlink()
     index = "import type React from 'react';\n" + "".join(f"import {{Animation as {i}}} from './{i}';\n" for i in ids)
-    index += "\nexport type MadeProps = {dur: number; tall: boolean; colors: Record<string, string>; font: string; titleFont: string};\n"
+    index += "\nexport type MadeProps = {dur: number; tall: boolean; colors: Record<string, string>; font: string; titleFont: string; Person?: React.FC<any>};\n"
     index += "export const made: Record<string, React.FC<MadeProps>> = {" + ", ".join(f"{i}: {i} as React.FC<MadeProps>" for i in ids) + "};\n"
     if not (LOCAL / "index.ts").is_file() or (LOCAL / "index.ts").read_text(encoding="utf-8") != index:
         (LOCAL / "index.ts").write_text(index, encoding="utf-8")
 
 
-def frames(aid: str, theme, tall: bool, seconds: float, out: Path, which=("start", "middle", "end")) -> str:
+def frames(aid: str, theme, tall: bool, seconds: float, out: Path, which=("start", "middle", "end"), cast: list | None = None) -> str:
     """Draws frames of one animation in the style. Returns what went wrong, or ''."""
     from .stills import FPS, SIZES
 
@@ -146,7 +146,7 @@ def frames(aid: str, theme, tall: bool, seconds: float, out: Path, which=("start
         public = Path(tmp) / "public"
         public.mkdir()
         project = render.stage_media({"mode": "story", "theme": json.loads(json.dumps(looks.saved(theme))), "width": w, "height": h, "fps": FPS, "duration": long,
-                                      "scenes": [{"id": aid, "start": 0, "end": long, "type": "made", "props": {"id": aid}}]}, public)
+                                      "scenes": [{"id": aid, "start": 0, "end": long, "type": "made", "props": {"id": aid}}], **({"cast": cast} if cast else {})}, public)
         todo = [{"composition": "Story", "props": project, "frame": max(0, at[k]), "out": str((out / f"{k}.jpg").resolve()), "scale": 0.5} for k in which]
         listing = Path(tmp) / "stills.json"
         listing.write_text(json.dumps(todo), encoding="utf-8")
@@ -157,7 +157,7 @@ def frames(aid: str, theme, tall: bool, seconds: float, out: Path, which=("start
     return ""
 
 
-def preview(aid: str, theme, tall: bool, seconds: float, out: Path) -> None:
+def preview(aid: str, theme, tall: bool, seconds: float, out: Path, cast: list | None = None) -> None:
     """A small moving preview he can watch."""
     from .stills import FPS, SIZES
 
@@ -166,7 +166,7 @@ def preview(aid: str, theme, tall: bool, seconds: float, out: Path) -> None:
         public = Path(tmp) / "public"
         public.mkdir()
         project = render.stage_media({"mode": "story", "theme": json.loads(json.dumps(looks.saved(theme))), "width": w, "height": h, "fps": FPS, "duration": seconds,
-                                      "scenes": [{"id": aid, "start": 0, "end": seconds, "type": "made", "props": {"id": aid}}]}, public)
+                                      "scenes": [{"id": aid, "start": 0, "end": seconds, "type": "made", "props": {"id": aid}}], **({"cast": cast} if cast else {})}, public)
         props = Path(tmp) / "props.json"
         props.write_text(json.dumps(project), encoding="utf-8")
         job = {"composition": "Story", "props": str(props), "public": str(public), "out": str(out.resolve()), "scale": 0.5, "span": [0.9, 1.0]}
@@ -205,6 +205,14 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     line = story.said(spec.get("line") or old.get("line"))[:600]
     skills = route({"kind": "new", "what": about, "line": line, "skills": spec.get("skills") or old.get("skills") or []}, spec.get("track") or "story", bool(spec.get("reference")))
     notes = [*old.get("notes", []), *([story.said(spec["note"])] if story.said(spec.get("note")) else [])]
+    from . import cast as casting
+    people = casting.designs(spec.get("cast") or old.get("cast"))
+    cast_text = ""
+    if people:
+        looks_of = {str(c.get("name")): str(c.get("look") or "") for c in (spec.get("cast") or old.get("cast") or [])}
+        cast_text = ("\nTHE CAST OF THIS VIDEO, the same people in every scene:\n" + "\n".join(f"- {c['name']}: {looks_of.get(c['name'], '')}" for c in people)
+                     + "\nDraw these people ONLY with the Person prop, never your own drawing of them: <Person who=\"Name\" x={centre x} y={feet y} height={pixels} pose=\"stand\" facing=\"right\" at={frame it starts} />. "
+                     + "pose is one of stand, walk, point, sit, react, talk, bow, cheer; change it over time by showing another <Person> after a frame. Move x with interpolate to walk. Their mouths follow the voice by themselves. Destructure Person from the props. Other people and things you draw yourself.\n")
     style = "\n".join(x for x in (looks.in_words(look) or "a clean, calm explainer look", looks.drawing_rules(look)) if x)
     step(at(0.02), f"{llm.name()} is designing the animation")
     with tempfile.TemporaryDirectory(prefix="studio-made-") as tmp:
@@ -219,18 +227,18 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
         notes_text = ("\nTHE ANIMATION AS IT IS NOW:\n```tsx\n" + before + "```\n" if before else "") + ("HIS NOTES (change it as they ask, keep the rest):\n" + "\n".join(f"- {n}" for n in notes) + "\n" if notes else "")
         system = MAKE.format(about=about, line=line or "(none: it stands on its own)", seconds=round(seconds, 1), frames=round(seconds * 30), shape="9:16, vertical" if tall else "16:9",
                              layer="transparent over his footage: leave the background empty" if spec.get("layer") == "alpha" else "full frame: fill the background with colors.background",
-                             skills=skill_texts(skills), files=told, style=style, contract=CONTRACT, notes=notes_text)
+                             skills=skill_texts(skills), files=told, style=style + cast_text, contract=CONTRACT, notes=notes_text)
         text = llm.ask(system, "Make it now.", effort="high", max_tokens=48000, folder=here if files else None, on=None)
     code, name = code_from(text), name_from(text) or old.get("name") or about[:40]
     if why := safe(code):
         raise SystemExit(f"The animation was not saved: {why}")
-    meta = {**old, "id": aid, "name": name, "about": about, "line": line, "seconds": seconds, "tall": tall, "look": look, "layer": spec.get("layer") or old.get("layer") or "full",
+    meta = {**old, "id": aid, "name": name, "about": about, "line": line, "seconds": seconds, "tall": tall, "look": look, "cast": spec.get("cast") or old.get("cast") or [], "layer": spec.get("layer") or old.get("layer") or "full",
             "skills": skills, "notes": notes, "made": story.now(), "ok": True, "by": llm.name(), "project": spec.get("project") or old.get("project")}
     write_version(folder, meta, code)
     sync()
     step(at(0.45), "Looking at the frames")
     for attempt in range(3):
-        broken = frames(aid, look, tall, seconds, folder)
+        broken = frames(aid, look, tall, seconds, folder, cast=people)
         if not broken:
             break
         if attempt == 2:
@@ -256,17 +264,17 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
         if not safe(fixed):
             write_version(folder, {**meta, "checked": "fixed"}, fixed)
             sync()
-            if frames(aid, look, tall, seconds, folder):
+            if frames(aid, look, tall, seconds, folder, cast=people):
                 write_version(folder, meta, code)  # the fix did not draw: keep the one that did
                 sync()
-                frames(aid, look, tall, seconds, folder)
+                frames(aid, look, tall, seconds, folder, cast=people)
             else:
                 meta["checked"] = "fixed"
     else:
         meta["checked"] = "ok"
     write(folder / "meta.json", meta)
     step(at(0.85), "Making the preview")
-    preview(aid, look, tall, seconds, folder / "preview.mp4")
+    preview(aid, look, tall, seconds, folder / "preview.mp4", cast=people)
     return aid
 
 

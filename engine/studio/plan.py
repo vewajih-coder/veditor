@@ -340,13 +340,14 @@ def make(project: Path, cut: str) -> None:
         raise SystemExit("Approve the plan first.")
     step(0.02, "Making the storyboard from the approved plan")
     story.board(project, cut)
+    cast = (read(story.path(project, "script", cut)) or {}).get("cast") or []
     todo = [(t, i) for t, v in plan["tracks"].items() if v.get("on", True) for i in v["items"] if i["kind"] == "new" and not i.get("animation")]
     for n, (t, i) in enumerate(todo):
         span = (0.5 + 0.5 * n / len(todo), 0.5 + 0.5 * (n + 1) / len(todo))
         try:
             got = made.design({"about": i["what"], "line": i["line"], "skills": i["skills"], "seconds": max(1.5, i["end"] - i["start"]),
                                "tall": "9:16" in story.load(project)["formats"] and "16:9" not in story.load(project)["formats"], "layer": plan["tracks"][t]["layer"],
-                               "project": str(project), "look": story.load(project).get("look")}, span)
+                               "project": str(project), "look": story.load(project).get("look"), "cast": cast}, span)
             i["animation"] = got
         except SystemExit as why:
             i["failed"] = str(why)

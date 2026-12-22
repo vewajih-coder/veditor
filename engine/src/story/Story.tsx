@@ -3,6 +3,7 @@ import React, {useEffect, useMemo, useState} from 'react';
 import {AbsoluteFill, Audio, Sequence, continueRender, delayRender, interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 import {URDU_FILE, ensureFonts} from '../fonts';
 import {ThemeProvider, asset, useTheme} from '../lib/context';
+import {CastProvider, SceneStart} from './Character';
 import {defaultSubtitles, inkOn, visible, type SubtitleStyle} from '../look';
 import {cleanParts} from '../styles';
 import {resolveTheme, type Theme} from '../theme';
@@ -144,7 +145,7 @@ export const Story: React.FC<StoryProject> = (p) => {
   // The opening, about the first 30 seconds, may be drawn in a style of its own (the Intro track).
   const opening = useMemo(() => (p.opening ? resolveTheme(p.opening.theme, null) : null), [p.opening]);
   return (
-    <Stage theme={theme} also={opening} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn} footage={p.footage} clear={p.clear}>
+    <Stage theme={theme} also={opening} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn} footage={p.footage} clear={p.clear}><CastProvider designs={p.cast} mouths={p.mouths}>
       {list.map((s, i) => {
         const from = Math.round(s.start * fps);
         const dur = Math.max(1, Math.round(s.end * fps) - from);
@@ -155,7 +156,7 @@ export const Story: React.FC<StoryProject> = (p) => {
         // Over footage every graphic comes and goes by itself, so nothing slides in from a scene that is not there.
         const alone = !!p.footage || !!p.clear;
         const drawn = <Scene type={s.type} props={s.props} dur={dur} turn={turn} first={alone || i === 0} last={alone || i === list.length - 1} veil={!p.clear || !!p.footage} />;
-        const scene = opening && p.opening && s.start < p.opening.until ? <ThemeProvider theme={opening}>{drawn}</ThemeProvider> : drawn;
+        const scene = <SceneStart from={from}>{opening && p.opening && s.start < p.opening.until ? <ThemeProvider theme={opening}>{drawn}</ThemeProvider> : drawn}</SceneStart>;
         return (
           <Sequence key={s.id ?? i} from={from} durationInFrames={dur} name={s.id ?? s.type}>
             {!p.footage ? scene : s.show === 'beside' ? <BesideCard face={p.footage.face} dur={dur}>{scene}</BesideCard> : <Covering dur={dur} turn={turn}>{scene}</Covering>}
@@ -166,6 +167,6 @@ export const Story: React.FC<StoryProject> = (p) => {
       {subtitles && p.words && on('captions') && <Subtitles words={p.words} look={subtitles} />}
       {p.voice && <Audio src={asset(p.voice)} />}
       <Sounds project={p} />
-    </Stage>
+    </CastProvider></Stage>
   );
 };

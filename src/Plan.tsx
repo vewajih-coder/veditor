@@ -205,6 +205,14 @@ export const PlanPage: React.FC<StageProps> = ({p, set, story, go}) => {
         {plan.corrections.length > 0 && <p className="hint">Your corrections are used when you analyze again.</p>}
       </section>
 
+      {s?.cast && s.cast.filter((c) => c.name.toLowerCase() !== 'narrator').length > 0 && (
+        <section className="cast">
+          <h2>Cast</h2>
+          <p className="hint">Each one is drawn the same way in every scene, and their mouths follow their lines. Change how they look in the script's cast list.</p>
+          <ul>{s.cast.filter((c) => c.name.toLowerCase() !== 'narrator').map((c) => <li key={c.name}><b>{c.name}</b>{c.look && <span className="hint" dir={dirOf(c.look)}>{c.look}</span>}</li>)}</ul>
+        </section>
+      )}
+
       {plan.missing.length > 0 && <div className="notes">{plan.missing.map((m, i) => <Note key={i} icon="warn"><span dir={dirOf(m.what + m.why)}><b>{m.what}</b> {m.why} {m.fix}</span></Note>)}</div>}
 
       <Timeline plan={plan} end={end} on={picked} pick={(id) => (setPicked(id), document.getElementById(`moment-${id}`)?.scrollIntoView({behavior: 'smooth', block: 'center'}))} />

@@ -1,3 +1,4 @@
+import type {Cue, Design} from './Character';
 // The storyboard as the renderer reads it. Made by studio/story.py, shown by the app.
 import type {SubtitleStyle} from '../look';
 import type {Theme} from '../theme';
@@ -16,6 +17,9 @@ export type StoryProject = {
   palette?: string | Partial<Theme> | null;
   /** The opening drawn in a style of its own, until `until` seconds: the Intro track. */
   opening?: {theme: string | Partial<Theme>; until: number} | null;
+  /** The characters of a story, designed once, and the mouth shapes of each speaker over the whole video. */
+  cast?: Design[];
+  mouths?: Record<string, Cue[]>;
   fps?: number;
   width?: number;
   height?: number;

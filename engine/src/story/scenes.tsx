@@ -11,6 +11,7 @@ import {TitleShot} from './TitleShot';
 import type {TitleAnim} from './titleset';
 import {noStop, num, places, withUnit} from './values';
 import {made} from '../../local/made';
+import {Person} from './Character';
 
 export type SceneProps<P> = {p: P; dur: number};
 type S<P> = React.FC<SceneProps<P>>;
@@ -508,7 +509,7 @@ const Made: S<{id: string}> = ({p, dur}) => {
   const t = useTheme();
   const {tall} = useShape();
   const Own = made[p.id];
-  return Own ? <Own dur={dur} tall={tall} colors={t.colors} font={t.fonts.body} titleFont={t.fonts.title || t.fonts.display} /> : null;
+  return Own ? <Own dur={dur} tall={tall} colors={t.colors} font={t.fonts.body} titleFont={t.fonts.title || t.fonts.display} Person={Person} /> : null;
 };
 
 export const scenes: Record<string, S<any>> = {

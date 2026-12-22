@@ -596,10 +596,25 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     urdu = looks.urdu_font() if stills.URDU.search(json.dumps([scenes, film["words"], film["names"]], ensure_ascii=False)) else None
     music = film.get("music")
     hook = p.get("hookLook")
-    return {"mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "opening": {"theme": looks.saved(hook), "until": opening_end(scenes)} if hook else None, "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
+    who = lip_sync(project, cut, film, small)
+    return {**who, "mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "opening": {"theme": looks.saved(hook), "until": opening_end(scenes)} if hook else None, "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
             "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") else None, "words": film["words"], "urdu": str(urdu) if urdu else None, "scenes": scenes, "names": film["names"],
             "voice": str(project / film["sound"]) if film.get("sound") else None, "footage": foot,
             "bed": {**music, "file": str(project / music["file"])} if music else None, "titles": p.get("titles") or None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
+
+
+def lip_sync(project: Path, cut: str, film: dict, small: bool) -> dict:
+    """The cast designs and every speaker's mouth shapes, for stories whose script has characters. Empty otherwise."""
+    from . import cast
+
+    script = read(story.path(project, "script", cut)) or {}
+    if not script.get("cast"):
+        return {}
+    speaker = {x["id"]: x.get("speaker") for sec in script.get("sections", []) for x in sec.get("lines", [])}
+    lines = [{**x, "speaker": speaker.get(x["id"])} for x in film["lines"] if speaker.get(x["id"])]
+    sound = project / film["sound"] if film.get("sound") and not small else None
+    urdu = story.load(project).get("language") == "Urdu"
+    return {"cast": cast.designs(script["cast"]), "mouths": cast.mouths(lines, film.get("words") or [], sound, urdu)}
 
 
 def opening_end(scenes: list[dict], about: float = 30.0) -> float:

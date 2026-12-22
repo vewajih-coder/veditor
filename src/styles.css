@@ -707,6 +707,9 @@ details.step-direction[open] > .field { animation: in 180ms ease-out both; }
 .plan .note span[dir='rtl'] { display: block; }
 .plan .understood li[dir='rtl'] { padding-left: 0; padding-right: 16px; }
 .plan .understood li[dir='rtl']::before { left: auto; right: 0; }
+.plan .cast { display: grid; gap: 8px; max-width: 860px; }
+.plan .cast ul { display: flex; flex-wrap: wrap; gap: 10px; }
+.plan .cast li { display: grid; gap: 2px; padding: 10px 16px; border-radius: 14px; background: var(--card); max-width: 380px; }
 .moment-preview { width: min(320px, 100%); border-radius: 10px; margin-top: 6px; background: #000; }
 .gate .check-line.quiet { margin: 0; color: var(--soft); font-size: 13px; }
 .plan-sum { display: grid; gap: 6px; margin: 6px 0 4px; }
