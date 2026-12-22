@@ -9,11 +9,13 @@ import {GROUPS, drawnWith} from './animations';
 import {consoleGame} from './console';
 import {paper} from './paper';
 import {space} from './space';
+import {BusyCtx, studio3d, type Busy} from './studio3d';
 
 export const STYLES: Record<string, {theme: string; name: string; scenes: Record<string, React.FC<{p: any; dur: number}>>}> = {
   vox: {theme: 'vox', name: 'Vox', scenes: {...drawnWith(paper), ...vox.scenes}},
   space: {theme: 'space', name: 'Kurzgesagt', scenes: drawnWith(space)},
   ps2: {theme: 'ps2', name: 'PS2', scenes: {...drawnWith(consoleGame), ...game.scenes}},
+  studio3d: {theme: 'studio3d', name: '3D motion', scenes: drawnWith(studio3d)},
 };
 export const SAMPLE: Record<string, any> = {
   title: {text: 'From bean to cup', accent: 'cup', thing: 'cup'},
@@ -57,8 +59,8 @@ export const SAMPLE: Record<string, any> = {
   wipe: {before: {thing: 'cherry', label: 'Picked'}, after: {thing: 'bean', label: 'Roasted'}},
   page: {url: 'https://example.com/coffee', find: 'Roasted beans stay fresh for about four weeks', caption: 'A made-up page'},
 };
-export const Sheet: React.FC<{style?: string; id?: string; frames?: number}> = ({style = 'space', id = 'title', frames = 120}) => {
-  const s = STYLES[style], shared = {vox: paper, space, ps2: consoleGame}[style]!, Drawn = id === 'image' || (id === 'list' && style === 'vox') ? drawnWith(shared)[id] : s.scenes[id]; // the styles' own picture scenes have no drawn stand-in
-  return <Stage theme={resolveTheme(s.theme)}><Drawn p={SAMPLE[id]} dur={frames} /></Stage>;
+export const Sheet: React.FC<{style?: string; id?: string; frames?: number; busy?: Busy}> = ({style = 'space', id = 'title', frames = 120, busy = 'calm'}) => {
+  const s = STYLES[style], shared = ({vox: paper, space, ps2: consoleGame, studio3d} as Record<string, typeof space>)[style]!, Drawn = id === 'image' || (id === 'list' && style === 'vox') ? drawnWith(shared)[id] : s.scenes[id]; // the styles' own picture scenes have no drawn stand-in
+  return <Stage theme={resolveTheme(s.theme)}><BusyCtx.Provider value={busy}><Drawn p={SAMPLE[id]} dur={frames} /></BusyCtx.Provider></Stage>;
 };
 export const ids = GROUPS.flatMap(([group, list]) => Object.entries(list).map(([id, [name]]) => ({group, id, name})));

@@ -47,3 +47,15 @@ class Flow(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ThreeD(unittest.TestCase):
+    def test_the_3d_style_gets_the_threejs_skill(self):
+        from studio import plan
+        self.assertTrue(made.is_3d("studio3d"))
+        self.assertFalse(made.is_3d("clean"))
+        self.assertIn("threejs", {s["id"] for s in plan.SKILLS})
+        with tempfile.TemporaryDirectory() as d:
+            names = plan.skill_files(["threejs"], Path(d))
+            self.assertEqual(names, ["skill-threejs-motion.md"])
+            self.assertIn("The frame is the only clock", (Path(d) / names[0]).read_text(encoding="utf-8"))

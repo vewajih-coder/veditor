@@ -249,7 +249,35 @@ const soil: Build = (c, wide) => {
   }};
 };
 
-export const WORLDS = {city, house, plaza, hills, voxels, lab: studio, streets, layers, soil} satisfies Record<string, Build>;
+/** 3D motion's studio: a floor that curves up into the wall, in the background colour, with soft light that drifts and a camera that glides. */
+const sweep: Build = (c, wide) => {
+  const scene = new THREE.Scene(), bg = hex(c.background); scene.background = bg; scene.fog = new THREE.Fog(bg, 18, 46);
+  const camera = new THREE.PerspectiveCamera(wide > 1 ? 30 : 46, wide, 0.1, 120);
+  scene.add(new THREE.HemisphereLight(blend(c.background, '#FFFFFF', 0.55), blend(c.background, '#000000', 0.4), 1.1));
+  const key = sun(scene, '#FFF2E2', 1.6, [-8, 14, 10], 16);
+  // The sweep: a quarter circle joins the floor to the wall, so there is no corner anywhere.
+  const r = 9, pts: THREE.Vector2[] = [new THREE.Vector2(40, 0), new THREE.Vector2(0.01, 0)];
+  many(25).forEach((i) => { const a = (i / 24) * (Math.PI / 2); pts.push(new THREE.Vector2(-Math.sin(a) * r, r - Math.cos(a) * r)); });
+  pts.push(new THREE.Vector2(-r, 40));
+  const profile = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(0, q.y, q.x)));
+  const geo = new THREE.PlaneGeometry(90, 1, 1, 160), pos = geo.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) { const along = (pos.getY(i) + 0.5), q = profile.getPointAt(along); pos.setXYZ(i, pos.getX(i), q.y, q.z); }
+  geo.computeVertexNormals();
+  const room = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color: blend(c.background, '#FFFFFF', 0.08), roughness: 0.9, side: THREE.DoubleSide})); room.receiveShadow = true; scene.add(room);
+  // A soft pool of the main colour on the floor, and a lighter halo on the wall behind the subject.
+  const glow = (color: THREE.Color, size: number, at: [number, number, number], rot: number, o: number) => {
+    const t = drawn(128, 128, (g) => { const k = g.createRadialGradient(64, 64, 0, 64, 64, 64); k.addColorStop(0, `rgba(255,255,255,${o})`); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 128, 128); });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({map: t, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending})); m.position.set(...at); m.rotation.x = rot; scene.add(m); return m;
+  };
+  const halo = glow(blend(c.info, c.background, 0.35), 26, [0, 7, -8.9], 0, 0.5), pool = glow(hex(c.primary), 18, [0, 0.02, 2], -Math.PI / 2, 0.22);
+  return {scene, camera, tick: ({s, turn}) => {
+    const drift = Math.sin(s * 0.11 + turn) * 0.6; key.position.set(-8 + drift * 3, 14, 10); halo.position.x = drift * 1.5; pool.position.x = -drift * 2;
+    const a = Math.sin(s * 0.05 + turn * 0.9) * (wide > 1 ? 0.07 : 0.05), far = wide > 1 ? 21 - Math.min(1, s / 40) * 0.6 : 25;
+    camera.position.set(Math.sin(a) * far, 4.2, Math.cos(a) * far); camera.lookAt(0, 3.4, 0);
+  }};
+};
+
+export const WORLDS = {city, house, plaza, hills, voxels, lab: studio, streets, layers, soil, sweep} satisfies Record<string, Build>;
 /** How much smaller than the frame it is drawn. Early consoles had few pixels. */
 const COARSE: Partial<Record<keyof typeof WORLDS, number>> = {city: 2.6, hills: 4.5, voxels: 1.5};
 

@@ -550,6 +550,9 @@ These graphics go over HIS RECORDING (he is talking to the camera) as FULL-SCREE
 - Every scene fills the whole frame with the style's own background and covers him completely. "show" is always "full". Never a small card or cut-out beside him, never something placed in a corner or at one side.
 - ONE IDEA PER SCREEN, big and centred: the one thing the line is about (a person, an object, a number, a sign, a simple drawn scene), using most of the frame inside safe margins. Nothing else competes with it.
 - Many short beats, cut on his words: a new screen about every 2 to 5 seconds (never under 1.5 or over 10). When he lists or builds up something, the screen builds with him (cards appear one by one, a stack grows, a road leads to a goal).
+- THE OPENING: when he names a person or thing in the first lines and his pictures (or the library) hold a photo of it, the first beat is that photo, full screen and framed, with the name on the style's tag. Never a plain title card instead of a photo he gave.
+- EVERY IDEA GETS ITS OWN BEAT: a phrase he says that is a turn of the story ("screw content", then "just run ads") is two beats, not one. No idea he says is skipped.
+- A NUMBER CARD is only for an amount he says ("80 times a week", "64%"), with its tag reading as the phrase around it ("times a week"). How many points his video has ("top four lessons") is never a number card: show the points themselves, as numbered cards that land one by one.
 - Show what he SAYS, literally and concretely: a name becomes that person with a name tag, "screw content" becomes a sign that says it, "80 times a week" becomes a wall of posts with the number, "the four lessons" becomes four numbered cards. Text on screen is only his exact words, short, in the style's tag, never a sentence of your own.
 - Calm and simple motion: things come in and settle, then hold so it can be read. No random movement, no bouncing, no decoration for its own sake.
 - Leave him on screen only for a moment at the very start and where he speaks to the viewer about himself; otherwise the cutaways carry the video.
@@ -626,11 +629,32 @@ def scenes_from(raw, lines: list[dict], types: set[str], full: bool) -> list[dic
     return [scene(s, lines, types) for s in out]
 
 
+NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+
+
+def number_reads(props: dict) -> dict:
+    """A number card reads as one phrase: '4' over 'top four' says the number twice. The repeated word is taken out of the tag."""
+    if not isinstance(props, dict) or not isinstance(props.get("label"), str):
+        return props
+    try:
+        v = float(str(props.get("value")).replace(",", ""))
+    except ValueError:
+        return props
+    words = [str(int(v))] + ([NUMBER_WORDS[int(v)]] if v.is_integer() and 0 <= v < len(NUMBER_WORDS) else [])
+    label = props["label"]
+    for w in words:
+        label = re.sub(rf"(?i)\b{re.escape(w)}\b", "", label)
+    label = re.sub(r"\s+", " ", label).strip(" -,")
+    return {**props, "label": label} if label != props["label"] else props
+
+
 def scene(s: dict, lines: list[dict], types: set[str]) -> dict:
     mine = lines[s["_first"] - 1:s["_last"]]
     start = mine[0]["start"]
     after = lines[s["_last"]]["start"] if s["_last"] < len(lines) else mine[-1]["end"] + 0.8
     kind, props = usable(s["type"], s["props"], types, mine)
+    if kind == "number":
+        props = number_reads(props)
     props = with_times(props, lines, start, max(0.0, after - start - 0.6))
     return {"id": new_id("c"), "lines": [x["id"] for x in mine], "text": " ".join(x["text"] for x in mine), "start": round(start, 2), "end": round(after, 2), "type": kind, "track": TYPES[kind]["track"],
             "props": props, **({"show": "full" if TYPES[kind]["track"] == "t4b" else s["show"]} if s.get("show") in ("full", "beside") else {}), "idea": s["idea"], "state": "open", "note": "", "warn": unknown_numbers(kind, props, mine)}

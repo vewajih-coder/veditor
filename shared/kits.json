@@ -283,6 +283,28 @@
         "image": "the picture framed in the middle, a name tag at its lower left"
       },
       "own": []
+    },
+    "studio3d": {
+      "name": "3D motion",
+      "about": "Clean 3D like a product film: a few big rounded objects in glass, satin and soft metal in a studio that curves from floor to wall, soft key light, contact shadows, a camera that glides slowly. Words are flat and crisp on top. Calm: things rise in and settle, never spin.",
+      "never": [],
+      "looks": {
+        "title": "the words big and flat, with the subject as a solid 3D object beside them",
+        "statement": "the words on a glass slab that floats in the studio",
+        "number": "a big flat number standing in front of the studio, solid objects counted behind it",
+        "list": "glass slabs that arrive one by one, the point being said lit in the main colour",
+        "bars": "rounded 3D columns that rise from the floor",
+        "share": "a thick pie whose slice lifts away",
+        "flow": "glass slabs joined by tubes with a glowing bead",
+        "image": "the picture on a slab that tilts slowly, with a soft shadow",
+        "trend": "a tube that draws the line over a soft 3D grid",
+        "count": "glossy objects in rows, the counted ones in colour",
+        "timeline": "glass slabs along a tube, each lit when it is said",
+        "versus": "two glass slabs side by side, the winner lifts forward",
+        "quote": "the words big and flat over a slow glass shape",
+        "drawing": "the thing itself as a solid rounded object that turns a little"
+      },
+      "own": []
     }
   }
 }

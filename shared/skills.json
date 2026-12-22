@@ -1,39 +1,182 @@
 {
   "about": "What the AI reads before it makes a new animation. The router picks the ones a moment needs and the card shows which were used. 'folder' is a skill folder in ~/.claude/skills that is read when it is installed; 'rule' is the short version that is always given.",
   "skills": [
-    {"id": "direction", "label": "Art direction", "folder": "motion-art-direction", "always": true,
-     "rule": "Decide the one idea the moment must land before drawing anything. One focal point. Every shape has a reason in the words."},
-    {"id": "principles", "label": "Animation principles", "folder": "animation-principles", "always": true,
-     "rule": "Anticipation, follow-through, ease in and out, overlapping action, holds before the important beat. Nothing moves linearly."},
-    {"id": "remotion", "label": "Remotion code", "folder": "remotion-video", "always": true,
-     "rule": "Everything is driven by useCurrentFrame with interpolate and spring. No CSS transitions, no timers, no random without a seed."},
-    {"id": "selfcheck", "label": "Frame self-check", "always": true,
-     "rule": "The start, middle and end frames are looked at before anyone sees it, and fixed when text overlaps, touches an edge or the idea is not clear."},
-    {"id": "style", "label": "Drawing rules of the style", "always": true,
-     "rule": "Drawn with the style's colours, fonts, line and motion, so the video stays one world."},
-    {"id": "references", "label": "Reference cards",
-     "rule": "Look at the references he liked and take their feel, never their footage."},
-    {"id": "vocabulary", "label": "Motion vocabulary", "folder": "animation-vocabulary", "when": ["new", "borrowed"],
-     "rule": "Name the move before making it: reveal, morph, match cut, build, push, orbit, draw-on."},
-    {"id": "acting", "label": "Acting it out", "folder": "video-storytelling", "when": ["act"],
-     "rule": "Show who does what and where. Poses and actions tell the line; no words on screen about it."},
-    {"id": "charts", "label": "Charts that move", "folder": "chart-animation", "words": ["percent", "%", "million", "billion", "number", "grew", "fell", "rise", "chart", "data"],
-     "rule": "One scale for a comparison, numbers count up, the highlight lands on the number that is said."},
-    {"id": "maps", "label": "Maps", "folder": "map-animation", "words": ["map", "country", "city", "border", "route", "where in the world"],
-     "rule": "A map shows only the places that are named, drawn in the style, never a real map provider's tiles."},
-    {"id": "names", "label": "Name tags", "folder": "lower-thirds", "tracks": ["titles"], "words": ["name tag", "lower third"],
-     "rule": "A name tag sits in the safe zone, comes in softly and leaves before the next idea."},
-    {"id": "lipsync", "label": "Lip sync (Rhubarb mouth shapes)", "words": ["says", "speaks", "talks", "tells", "asks", "shouts", "whispers"], "when": ["act"],
-     "rule": "A character who speaks gets mouth shapes from the voice: Rhubarb on the line, phonetic for Urdu."},
-    {"id": "lottie", "label": "Lottie files", "words": ["lottie"],
-     "rule": "A Lottie file is played through @remotion/lottie, and its licence is shown with it."},
-    {"id": "drawings", "label": "Moving a drawing (AnimatedDrawings)", "words": ["his drawing", "her drawing", "child's drawing", "drawing comes alive"],
-     "rule": "A drawing he gives is rigged and moved; without the helper, it is cut into parts and moved by hand."},
-    {"id": "sound", "label": "Sound effects", "folder": "sfxwright", "tracks": ["sfx"],
-     "rule": "A sound only where something lands, quiet under the voice, never on every cut."},
-    {"id": "listening", "label": "Listening check", "folder": "earshot", "tracks": ["sfx"],
-     "rule": "Sounds are checked against the voice: nothing covers a word."},
-    {"id": "captions", "label": "Captions", "folder": "auto-captions-skill", "tracks": ["captions"],
-     "rule": "Words in time with the voice, in short groups, in the safe zone, never small spaced capitals."}
+    {
+      "id": "direction",
+      "label": "Art direction",
+      "folder": "motion-art-direction",
+      "always": true,
+      "rule": "Decide the one idea the moment must land before drawing anything. One focal point. Every shape has a reason in the words."
+    },
+    {
+      "id": "principles",
+      "label": "Animation principles",
+      "folder": "animation-principles",
+      "always": true,
+      "rule": "Anticipation, follow-through, ease in and out, overlapping action, holds before the important beat. Nothing moves linearly."
+    },
+    {
+      "id": "remotion",
+      "label": "Remotion code",
+      "folder": "remotion-video",
+      "always": true,
+      "rule": "Everything is driven by useCurrentFrame with interpolate and spring. No CSS transitions, no timers, no random without a seed."
+    },
+    {
+      "id": "selfcheck",
+      "label": "Frame self-check",
+      "always": true,
+      "rule": "The start, middle and end frames are looked at before anyone sees it, and fixed when text overlaps, touches an edge or the idea is not clear."
+    },
+    {
+      "id": "style",
+      "label": "Drawing rules of the style",
+      "always": true,
+      "rule": "Drawn with the style's colours, fonts, line and motion, so the video stays one world."
+    },
+    {
+      "id": "references",
+      "label": "Reference cards",
+      "rule": "Look at the references he liked and take their feel, never their footage."
+    },
+    {
+      "id": "vocabulary",
+      "label": "Motion vocabulary",
+      "folder": "animation-vocabulary",
+      "when": [
+        "new",
+        "borrowed"
+      ],
+      "rule": "Name the move before making it: reveal, morph, match cut, build, push, orbit, draw-on."
+    },
+    {
+      "id": "acting",
+      "label": "Acting it out",
+      "folder": "video-storytelling",
+      "when": [
+        "act"
+      ],
+      "rule": "Show who does what and where. Poses and actions tell the line; no words on screen about it."
+    },
+    {
+      "id": "charts",
+      "label": "Charts that move",
+      "folder": "chart-animation",
+      "words": [
+        "percent",
+        "%",
+        "million",
+        "billion",
+        "number",
+        "grew",
+        "fell",
+        "rise",
+        "chart",
+        "data"
+      ],
+      "rule": "One scale for a comparison, numbers count up, the highlight lands on the number that is said."
+    },
+    {
+      "id": "maps",
+      "label": "Maps",
+      "folder": "map-animation",
+      "words": [
+        "map",
+        "country",
+        "city",
+        "border",
+        "route",
+        "where in the world"
+      ],
+      "rule": "A map shows only the places that are named, drawn in the style, never a real map provider's tiles."
+    },
+    {
+      "id": "names",
+      "label": "Name tags",
+      "folder": "lower-thirds",
+      "tracks": [
+        "titles"
+      ],
+      "words": [
+        "name tag",
+        "lower third"
+      ],
+      "rule": "A name tag sits in the safe zone, comes in softly and leaves before the next idea."
+    },
+    {
+      "id": "lipsync",
+      "label": "Lip sync (Rhubarb mouth shapes)",
+      "words": [
+        "says",
+        "speaks",
+        "talks",
+        "tells",
+        "asks",
+        "shouts",
+        "whispers"
+      ],
+      "when": [
+        "act"
+      ],
+      "rule": "A character who speaks gets mouth shapes from the voice: Rhubarb on the line, phonetic for Urdu."
+    },
+    {
+      "id": "lottie",
+      "label": "Lottie files",
+      "words": [
+        "lottie"
+      ],
+      "rule": "A Lottie file is played through @remotion/lottie, and its licence is shown with it."
+    },
+    {
+      "id": "drawings",
+      "label": "Moving a drawing (AnimatedDrawings)",
+      "words": [
+        "his drawing",
+        "her drawing",
+        "child's drawing",
+        "drawing comes alive"
+      ],
+      "rule": "A drawing he gives is rigged and moved; without the helper, it is cut into parts and moved by hand."
+    },
+    {
+      "id": "sound",
+      "label": "Sound effects",
+      "folder": "sfxwright",
+      "tracks": [
+        "sfx"
+      ],
+      "rule": "A sound only where something lands, quiet under the voice, never on every cut."
+    },
+    {
+      "id": "listening",
+      "label": "Listening check",
+      "folder": "earshot",
+      "tracks": [
+        "sfx"
+      ],
+      "rule": "Sounds are checked against the voice: nothing covers a word."
+    },
+    {
+      "id": "captions",
+      "label": "Captions",
+      "folder": "auto-captions-skill",
+      "tracks": [
+        "captions"
+      ],
+      "rule": "Words in time with the voice, in short groups, in the safe zone, never small spaced capitals."
+    },
+    {
+      "id": "threejs",
+      "label": "Three.js motion",
+      "folder": "threejs-motion",
+      "words": [
+        "3d",
+        "three.js",
+        "threejs",
+        "in 3d"
+      ],
+      "rule": "Real 3D with Three.js: the frame is the only clock, nothing random, build once and move per frame, palette colours, studio light, soft shadows, a slow eased camera, flat words on top."
+    }
   ]
 }

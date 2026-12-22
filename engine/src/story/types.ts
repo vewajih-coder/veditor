@@ -5,7 +5,7 @@ import type {Theme} from '../theme';
 import type {Effect, Music} from './sound';
 import type {TitleSet} from './titleset';
 
-export type SceneItem = {id?: string; start: number; end: number; type: string; props: Record<string, any>; /** Over his footage: on a card beside him, or covering him. */ show?: 'full' | 'beside' | null; /** Over his footage: the free box a card beside him goes in, fractions of the frame [x, y, w, h]. */ place?: [number, number, number, number] | null; track?: string};
+export type SceneItem = {id?: string; start: number; end: number; type: string; props: Record<string, any>; /** Over his footage: on a card beside him, or covering him. */ show?: 'full' | 'beside' | null; /** Over his footage: the free box a card beside him goes in, fractions of the frame [x, y, w, h]. */ place?: [number, number, number, number] | null; track?: string; /** A see-through overlay made for this moment: drawn over the scene, which stays. */ alpha?: boolean};
 /** A name title over the picture. */
 export type NameTitle = {id: string; start: number; end: number; name: string; role?: string};
 export type Word = {word: string; start: number; end: number};
@@ -33,6 +33,8 @@ export type StoryProject = {
   subtitles?: SubtitleStyle | 'default' | null;
   /** False: the subtitles show no punctuation. */
   punctuation?: boolean;
+  /** How busy the video is: the 3D style moves more, and shows more, when busier. */
+  busy?: 'calm' | 'normal' | 'busy';
   words?: Word[];
   voice?: string | null;
   /** Music under everything, and short sounds at their moments. */

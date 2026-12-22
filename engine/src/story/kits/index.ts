@@ -7,10 +7,11 @@ import {hook} from './hook';
 import {game} from './game';
 import {route} from './route';
 import {type} from './type';
+import {studio3d} from './studio3d';
 import {vox} from './vox';
 import type {Kit} from './base';
 
-export const KITS: Record<string, Kit> = {type, board, route, game, comic, vox, explainer, drawn, hook};
+export const KITS: Record<string, Kit> = {type, board, route, game, comic, vox, explainer, drawn, hook, studio3d};
 
 /** A graphic only some styles have, said with one that all of them have: for when the style of a finished storyboard changes. */
 export const plain: Record<string, (p: any) => {type: string; props: any}> = {

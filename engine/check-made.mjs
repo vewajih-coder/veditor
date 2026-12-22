@@ -13,7 +13,8 @@ const need = createRequire(createRequire(path.join(path.dirname(fileURLToPath(im
 const esbuild = need('esbuild');
 const acorn = need('acorn');
 
-const ALLOWED = new Set(['react', 'remotion']);
+// './studio3d' is the app's own 3D kit (src/story/made3d.tsx): shapes, materials, lights, no loaders.
+const ALLOWED = new Set(['react', 'remotion', './studio3d']);
 const BANNED = new Set([
   'window', 'globalThis', 'self', 'top', 'parent', 'frames', 'document', 'navigator', 'location', 'history', 'opener',
   'fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'Worker', 'SharedWorker', 'ServiceWorker', 'importScripts', 'BroadcastChannel', 'MessageChannel', 'postMessage',
@@ -59,7 +60,7 @@ export function check(text) {
       return;
     }
     switch (n.type) {
-      case 'ImportDeclaration': if (!ALLOWED.has(n.source.value)) refuse(`It imports ${n.source.value}, and only react and remotion are allowed.`); break;
+      case 'ImportDeclaration': if (!ALLOWED.has(n.source.value)) refuse(`It imports ${n.source.value}, and only react, remotion and ./studio3d are allowed.`); break;
       case 'ImportExpression': refuse('It imports at run time.'); break;
       case 'ExportAllDeclaration': refuse('It exports from another file.'); break;
       case 'ExportNamedDeclaration':

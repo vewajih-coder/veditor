@@ -11,7 +11,7 @@ const out = path.resolve(process.argv[2]), tall = process.argv.includes('--tall'
 const outDir = mkdtempSync(path.join(tmpdir(), 'veditor-bundle-'));
 const serveUrl = await bundle({entryPoint: path.join(here, 'src', 'story', 'anim', 'sheet-entry.tsx'), publicDir: path.join(here, 'public'), outDir});
 const chromiumOptions = {gl: 'angle'}, browser = await openBrowser('chrome', {chromiumOptions});
-const base = {frames: 120, tall}, first = await selectComposition({serveUrl, id: 'Sheet', inputProps: base, puppeteerInstance: browser, chromiumOptions});
+const base = {frames: 120, tall, busy: arg('busy') ?? 'calm'}, first = await selectComposition({serveUrl, id: 'Sheet', inputProps: base, puppeteerInstance: browser, chromiumOptions});
 if (process.argv.includes('--moving')) {
   for (const style of (arg('styles') ?? 'vox,space,ps2').split(',')) {
     const inputProps = {style}, composition = await selectComposition({serveUrl, id: 'Reel', inputProps, puppeteerInstance: browser, chromiumOptions});
@@ -24,7 +24,7 @@ const jobs = process.argv.includes('--moving') ? [] : (arg('styles') ?? 'vox,spa
 let failed = 0;
 const next = async () => {
   for (let j; (j = jobs.shift()); ) {
-    const inputProps = {...base, style: j.style, id: j.id}, dir = path.join(out, `${j.style}${tall ? '-tall' : ''}`);
+    const inputProps = {...base, style: j.style, id: j.id}, dir = path.join(out, `${j.style}${tall ? '-tall' : ''}${arg('busy') ? `-${arg('busy')}` : ''}`);
     mkdirSync(dir, {recursive: true});
     try {
       await renderStill({serveUrl, composition: {...first, props: inputProps}, inputProps, frame, output: path.join(dir, `${j.id}.jpg`), imageFormat: 'jpeg', jpegQuality: 88, scale: 0.5, overwrite: true, puppeteerInstance: browser, chromiumOptions});

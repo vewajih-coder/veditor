@@ -53,9 +53,9 @@ class Layers(unittest.TestCase):
         plan_file.write_text(json.dumps(p), encoding="utf-8")
         with mock.patch("studio.plan.plan_path", return_value=plan_file):
             got = plan.layers_from([{"moment": "mi", "type": "image", "props": {"search": "x"}}, {"moment": "mt", "type": "title", "props": {"text": "T"}}], self.p, "main", LINES, TYPES)
-        self.assertEqual([x["type"] for x in got], ["title", "image"])  # the title first
-        self.assertGreaterEqual(got[1]["start"], got[0]["end"])
-        self.assertLessEqual(got[1]["end"] - got[1]["start"], plan.LONGEST["images"])
+        self.assertEqual([x["type"] for x in got], ["image"])  # the title is the picture's tag: two layers would hide each other
+        self.assertEqual(got[0]["props"]["caption"], "T")
+        self.assertLessEqual(got[0]["end"] - got[0]["start"], plan.LONGEST["images"])
 
     def test_a_type_of_the_wrong_track_is_left_out(self):
         planned(self.p)

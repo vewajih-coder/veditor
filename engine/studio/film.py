@@ -74,7 +74,7 @@ def make(project: Path, cut: str, ask: dict) -> None:
                    **({k: was[x["id"]][k] for k in ("shown", "say") if was[x["id"]].get(k)} if was.get(x["id"], {}).get("text") == x["text"] else {})} for i, x in enumerate(planned)],
         "scenes": [{k: s[k] for k in ("id", "lines", "text", "start", "end", "type", "track", "props", "idea", "show", "place") if k in s} for s in b["scenes"]],
         # The plan's titles, lists and pictures, each on its own track over the scenes.
-        "layers": [{k: s[k] for k in ("id", "lines", "text", "start", "end", "type", "track", "props", "idea", "show", "place", "moment") if k in s} for s in b.get("layers", [])],
+        "layers": [{k: s[k] for k in ("id", "lines", "text", "start", "end", "type", "track", "props", "idea", "show", "place", "moment", "alpha") if k in s} for s in b.get("layers", [])],
         "names": old.get("names", []), "notes": old.get("notes", []), "approved": {}, "voice": old.get("voice"), "sound": None, "footage": None, "words": [],
         "music": old.get("music"), "effects": old.get("effects") or [],
         "board": b["approved"],
@@ -666,7 +666,7 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     hook = p.get("hookLook")
     who = lip_sync(project, cut, film, small)
     return {**who, "mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "opening": {"theme": looks.saved(hook), "until": opening_end(scenes)} if hook else None, "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
-            "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") and not p.get("noText") else None, "words": film["words"], "punctuation": p.get("punctuation", True) is not False, "urdu": str(urdu) if urdu else None, "scenes": scenes, "layers": layers, "names": [] if p.get("noText") else film["names"],
+            "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") and not p.get("noText") else None, "words": film["words"], "punctuation": p.get("punctuation", True) is not False, "busy": story.busy(p), "urdu": str(urdu) if urdu else None, "scenes": scenes, "layers": layers, "names": [] if p.get("noText") else film["names"],
             "voice": str(project / film["sound"]) if film.get("sound") else None, "footage": foot,
             "bed": {**music, "file": str(project / music["file"])} if music else None, "titles": None if p.get("noText") else p.get("titles") or None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
 

@@ -124,8 +124,8 @@ def safe(code: str) -> str:
     """The code may only import react and remotion and may not reach anything outside the frame. Returns why it is not safe, or ''.
     A quick text check first, then check-made.mjs reads it with a real parser and walks every node."""
     for src in IMPORT.findall(code):
-        if src not in ("react", "remotion"):
-            return f"It imports {src}, and only react and remotion are allowed."
+        if src not in ("react", "remotion", "./studio3d"):
+            return f"It imports {src}, and only react, remotion and ./studio3d are allowed."
     if m := BANNED.search(code):
         return f"It uses {m.group(0)}, which an animation may not use."
     if not re.search(r"export\s+const\s+Animation\b", code):
@@ -158,6 +158,9 @@ def sync() -> None:
     for old in LOCAL.glob("a*.tsx"):
         if old.stem not in ids:
             old.unlink()
+    kit3d = "// The app's 3D kit for animations in real 3D (skill threejs-motion).\nexport * from '../../src/story/made3d';\n"
+    if not (LOCAL / "studio3d.ts").is_file() or (LOCAL / "studio3d.ts").read_text(encoding="utf-8") != kit3d:
+        (LOCAL / "studio3d.ts").write_text(kit3d, encoding="utf-8")
     index = "import type React from 'react';\n" + "".join(f"import {{Animation as {i}}} from './{i}';\n" for i in ids)
     index += "\nexport type MadeProps = {dur: number; tall: boolean; colors: Record<string, string>; font: string; titleFont: string; Person?: React.FC<any>};\n"
     index += "export const made: Record<string, React.FC<MadeProps>> = {" + ", ".join(f"{i}: {i} as React.FC<MadeProps>" for i in ids) + "};\n"
@@ -234,6 +237,8 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     look = spec.get("look") or old.get("look")
     line = story.said(spec.get("line") or old.get("line"))[:600]
     skills = route({"kind": "new", "what": about, "line": line, "skills": spec.get("skills") or old.get("skills") or []}, spec.get("track") or "story", bool(spec.get("reference")))
+    if is_3d(look) and "threejs" not in skills:
+        skills.append("threejs")  # a 3D style draws every new animation in real 3D
     notes = [*old.get("notes", []), *([story.said(spec["note"])] if story.said(spec.get("note")) else [])]
     # His note on an animation also teaches the next video of the same kind.
     if story.said(spec.get("note")) and (spec.get("project") or old.get("project")):
@@ -332,6 +337,14 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     step(at(0.85), "Making the preview")
     preview(aid, look, tall, seconds, folder / "preview.mp4", cast=people)
     return aid
+
+
+def is_3d(look) -> bool:
+    """The 3D motion style, or a look made from it."""
+    try:
+        return look == "studio3d" or (looks.kit(look) or {}).get("name") == "3D motion"
+    except Exception:  # noqa: BLE001  (no style list on this PC: not 3D)
+        return False
 
 
 def checks_on() -> bool:

@@ -9,6 +9,7 @@ import {cleanParts} from '../styles';
 import {resolveTheme, type Theme} from '../theme';
 import {BUSY, Background, Finish} from './Background';
 import {BoxProvider, sceneBox} from './kit';
+import {BusyCtx, ClearCtx} from './anim/studio3d';
 import {KITS, plain} from './kits';
 import {scenes} from './scenes';
 import {Subtitles} from './Subtitles';
@@ -150,7 +151,7 @@ export const Story: React.FC<StoryProject> = (p) => {
   // The opening, about the first 30 seconds, may be drawn in a style of its own (the Intro track).
   const opening = useMemo(() => (p.opening ? resolveTheme(p.opening.theme, null) : null), [p.opening]);
   return (
-    <Stage theme={theme} also={opening} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn} footage={p.footage} clear={p.clear}><CastProvider designs={p.cast} mouths={p.mouths}>
+    <Stage theme={theme} also={opening} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn} footage={p.footage} clear={p.clear}><BusyCtx.Provider value={p.busy ?? 'calm'}><ClearCtx.Provider value={!!p.clear}><CastProvider designs={p.cast} mouths={p.mouths}>
       {list.map((s, i) => {
         const from = Math.round(s.start * fps);
         const dur = Math.max(1, Math.round(s.end * fps) - from);
@@ -175,7 +176,7 @@ export const Story: React.FC<StoryProject> = (p) => {
         // A layer on its own track. With the others it covers what is under it for its time, so nothing is drawn over anything.
         return (
           <Sequence key={`layer-${s.id ?? i}`} from={from} durationInFrames={dur} name={`layer ${s.id ?? s.type}`}>
-            {p.footage && s.show === 'beside' ? <BesideCard face={p.footage.face} place={s.place} dur={dur}>{drawn}</BesideCard> : p.clear ? drawn : <Covering dur={dur} turn={turn}>{drawn}</Covering>}
+            {p.footage && s.show === 'beside' ? <BesideCard face={p.footage.face} place={s.place} dur={dur}>{drawn}</BesideCard> : p.clear || s.alpha ? drawn : <Covering dur={dur} turn={turn}>{drawn}</Covering>}
           </Sequence>
         );
       })}
@@ -183,6 +184,6 @@ export const Story: React.FC<StoryProject> = (p) => {
       {subtitles && p.words && on('captions') && <Subtitles words={p.words} look={subtitles} />}
       {p.voice && <Audio src={asset(p.voice)} />}
       <Sounds project={p} />
-    </CastProvider></Stage>
+    </CastProvider></ClearCtx.Provider></BusyCtx.Provider></Stage>
   );
 };

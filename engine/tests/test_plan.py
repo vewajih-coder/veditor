@@ -102,9 +102,45 @@ class Sync(unittest.TestCase):
             (local / "a999999.tsx").write_text("old")
             with mock.patch.dict(os.environ, {"STUDIO_ANIMATIONS": str(root)}), mock.patch.object(made, "LOCAL", local):
                 made.sync()
-            self.assertEqual(sorted(f.name for f in local.iterdir()), ["a111111.tsx", "index.ts"])
+            self.assertEqual(sorted(f.name for f in local.iterdir()), ["a111111.tsx", "index.ts", "studio3d.ts"])  # and the 3D kit
             self.assertIn("a111111: a111111", (local / "index.ts").read_text())
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Place(unittest.TestCase):
+    def test_a_title_animation_goes_over_the_scene_not_in_its_place(self):
+        """Two moments over the same line: the story one fills the scene, the titles one stays a layer over it."""
+        board = {"scenes": [{"lines": ["l0"], "track": "t1", "type": "statement", "props": {}}],
+                 "layers": [{"moment": "mt", "type": "title", "props": {"text": "A name"}, "track": "t3", "start": 0, "end": 3}]}
+        p = {"tracks": {"titles": {"layer": "alpha", "items": [{"id": "mt", "first": 1, "last": 1, "what": "a name tag", "animation": "aname"}]},
+                        "story": {"items": [{"id": "ms", "first": 1, "last": 1, "what": "a billboard", "animation": "astory"}]}}}
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(made, "sync"), mock.patch.object(plan.story, "path", return_value=Path(d) / "board.json"), \
+                mock.patch.object(plan.story, "timed", return_value=LINES), mock.patch.object(plan.story, "pictures"):
+            (Path(d) / "board.json").write_text(json.dumps(board), encoding="utf-8")
+            plan.place(Path(d), "main", p)
+            got = json.loads((Path(d) / "board.json").read_text(encoding="utf-8"))
+        self.assertEqual(got["scenes"][0]["props"], {"id": "astory"})
+        self.assertEqual((got["layers"][0]["type"], got["layers"][0]["props"], got["layers"][0]["alpha"]), ("made", {"id": "aname"}, True))
+
+
+class Layers(unittest.TestCase):
+    def test_a_name_over_his_photo_becomes_the_photo_tag(self):
+        plan_ = {"approved": 1, "tracks": {"titles": {"items": [{"id": "mt", "first": 1, "last": 1, "what": "name"}]}, "images": {"items": [{"id": "mi", "first": 1, "last": 1, "what": "photo"}]}}}
+        raw = [{"moment": "mt", "type": "title", "props": {"text": "Alex Hormozi"}}, {"moment": "mi", "type": "image", "props": {"search": "alex", "src": "assets/images/a.png"}}]
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "project.json").write_text(json.dumps({"mode": "footage"}), encoding="utf-8")
+            with mock.patch.object(plan, "read", side_effect=lambda f: plan_ if str(f).endswith("plan.json") else {"mode": "footage"}):
+                got = plan.layers_from(raw, Path(d), "main", LINES, {"title", "image"})
+        self.assertEqual(len(got), 1)
+        self.assertEqual((got[0]["type"], got[0]["props"]["caption"]), ("image", "Alex Hormozi"))
+
+
+class Numbers(unittest.TestCase):
+    def test_a_number_card_does_not_say_its_number_twice(self):
+        from studio import story
+        self.assertEqual(story.number_reads({"value": 4, "label": "top four"})["label"], "top")
+        self.assertEqual(story.number_reads({"value": 80, "label": "times a week"})["label"], "times a week")
+        self.assertEqual(story.number_reads({"value": "80", "label": "80 posts"})["label"], "posts")

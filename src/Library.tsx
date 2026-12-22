@@ -34,7 +34,7 @@ export const Looks: React.FC = () => {
   const group = (n: string) => `${lookGroups(kind).find(([, l]) => l.includes(n))?.[0].replace(/^Your own (style|set)s$/, 'Your own $1') ?? ''}${originalLook(n) && savedLook(n) ? ', changed by you' : ''}`;
   const c = look.colors;
   const parts = look.parts ?? cleanParts;
-  const credit = styleOf(name)?.credit;
+  const credit = styleOf(name)?.credit, note = styleOf(name)?.note;
   const setDefault = (n: string) => change(kind === 'style' ? {defaultLook: n, defaultPalette: standard.palette} : {defaultLook: standard.look, defaultPalette: n});
   const remove = async () => {
     if (!(await attempt(() => call.recycleLook(name).then(() => true)))) return;
@@ -99,6 +99,7 @@ export const Looks: React.FC = () => {
             <Row key={label} label={<span className="colour"><i style={{background: hex}} />{label}</span>}><code>{hex.toUpperCase()}</code></Row>
           ))}
         </Panel>
+        {note && <p className="hint">{note}</p>}
         {credit && <p className="hint">The idea for this style comes from <button type="button" className="link" title={credit.from} onClick={() => void attempt(() => call.openLink(credit.url))}>{credit.by}</button>, {credit.licence}. It is drawn anew for VEditor.</p>}
       </MasterDetail>
       {editing && <LookEditor look={name} fresh={editing === 'fresh'} kind={kind} close={(saved) => (setEditing(undefined), saved && setOn(saved))} />}

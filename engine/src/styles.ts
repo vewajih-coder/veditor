@@ -11,7 +11,7 @@ export const PARTS = {
       board: 'Whiteboard', slate: 'Chalkboard', graph: 'Dark graph paper', aurora: 'Glow from below', blobs: 'Floating colour blobs', mesh: 'Melting colours', flat: 'Flat colour that changes',
       tunnel: 'Neon tunnel', rays: 'Comic rays', pixels: 'Pixel landscape', blueprint: 'Blueprint sheet', tape: 'Old video tape', bold: 'Loud pattern', studio: 'Soft studio', halftone: 'Printed dots', shapes: 'Big shapes',
       fans: 'Art deco fans', station: 'Station wall', terminal: 'Terminal screen', blocks: 'Wave of blocks', wire: 'Wireframe floor', particles: 'Swarm of dots',
-      city: 'Night city in 3D', house: 'Doll house in 3D', plaza: 'Block plaza in 3D', hills: 'Low-poly hills in 3D', voxels: 'Voxel meadow in 3D', lab: 'Test studio in 3D', streets: 'City from above in 3D', layers: 'Device in layers in 3D', soil: 'Cut-open earth in 3D',
+      city: 'Night city in 3D', house: 'Doll house in 3D', plaza: 'Block plaza in 3D', hills: 'Low-poly hills in 3D', voxels: 'Voxel meadow in 3D', lab: 'Test studio in 3D', streets: 'City from above in 3D', layers: 'Device in layers in 3D', sweep: 'Studio sweep in 3D', soil: 'Cut-open earth in 3D',
       horizon: 'One horizon, many worlds', map: 'Paper map with pins', scale: 'Planets in a row', tree: 'A line that becomes a tree', curve: 'One rising line', steps: 'Thin steps and a dot', deck: 'Wooden deck and sky', popup: 'Pop-up book', globe: 'Dive into a map', hall: 'Dark corridor', oneline: 'One-line landscape', wash: 'Ink and watercolour', landscape: 'Flat hills and a train', synth: 'Striped sun and grid',
     },
   },
@@ -44,7 +44,7 @@ export const PARTS = {
   },
   cast: {label: 'Characters and props', options: {none: 'None', person: 'Cartoon person', robot: 'Pixel robot', stick: 'Stick person', pen: 'Pen that writes', string: 'Red string and pins'}},
   // What a number, a list or a comparison IS in this style. 'own': the general set, drawn in the other parts. See shared/kits.json.
-  kit: {label: 'Graphics', options: {own: 'Cards and charts', type: 'Only moving words', board: 'Worked out in chalk', route: 'Routes, stops and pins', game: 'Screens of a console game', comic: 'Panels, bubbles and people', vox: 'Cut-outs, torn paper and yarn', explainer: 'Tags, framed pictures and lists', drawn: 'Drawn scenes, almost no words', hook: 'Calm beats, the picture says it'}},
+  kit: {label: 'Graphics', options: {own: 'Cards and charts', type: 'Only moving words', board: 'Worked out in chalk', route: 'Routes, stops and pins', game: 'Screens of a console game', comic: 'Panels, bubbles and people', vox: 'Cut-outs, torn paper and yarn', explainer: 'Tags, framed pictures and lists', drawn: 'Drawn scenes, almost no words', hook: 'Calm beats, the picture says it', studio3d: 'Real 3D objects in a studio'}},
   finish: {label: 'Texture on top', options: {none: 'None', grain: 'Paper grain', film: 'Fine film grain', scan: 'Screen lines', vignette: 'Darker edges'}},
 } as const;
 export type PartName = keyof typeof PARTS;
@@ -60,6 +60,8 @@ export type Style = {
   tags: string[];
   /** Whose idea it was, when it came from an open skill. */
   credit?: Credit;
+  /** What to know before choosing it, shown under its card. */
+  note?: string;
   parts: StyleParts;
   look: Pick<Theme, 'colors' | 'fonts' | 'motion' | 'titleStyle'> & Partial<Theme>;
 };
@@ -74,6 +76,9 @@ const look = (c: Colours, title: string, display: string, body: string, mono = '
   fonts: {title, display, body, mono}, titleStyle: 'plain', motion: {enterFrames: frames, exitFrames: 3, staggerFrames: 6},
 });
 const style = (id: string, name: string, about: string, parts: Partial<StyleParts>, l: Style['look'], tags: string[] = [], credit?: Credit): Style => ({id, name, about, tags, credit, parts: {...CLEAN, ...parts}, look: l});
+
+/** What the 3D style asks of the PC, and what it does differently. */
+export const STUDIO3D_NOTE = 'Real 3D takes about 2 to 3 times longer to render, on the graphics card. Words stay flat and sharp on top of the 3D, in your fonts. On a see-through track the studio is a layer of its own, and the soft shadows are drawn on the objects. Every object is built by the app: nothing is downloaded and nothing new is installed.';
 
 export const styles: Record<string, Style> = Object.fromEntries([
   style('clean', 'Clean motion', 'Flat shapes and bold type that slide in quickly, hold still and fade. The calm one that fits any topic.', {},
@@ -225,7 +230,11 @@ export const styles: Record<string, Style> = Object.fromEntries([
   style('synthwave', 'Synthwave', 'A striped sun over a glowing grid that rolls towards you. Neon outlines and wide letters.',
     {backdrop: 'synth', motion: 'glide', material: 'tube', title: 'sign', change: 'zoom'},
     look({bg: '#180A33', text: '#FFEFFB', main: '#FF4FA3', second: '#3BE8FF', third: '#FFC24D', muted: '#C6ABDC'}, 'Righteous', 'Righteous', 'Montserrat', 'JetBrains Mono', 16), ['Retro', 'Neon', 'Night'], {by: 'Vincentwei1021', from: 'Subclip community skills, mg-styles-15', url: 'https://github.com/subclip-app/community-video-editing-skills/tree/main/skills/mg-styles-15', licence: 'MIT'}),
+  style('studio3d', '3D motion', 'Clean 3D like a product film: rounded objects in glass and satin, soft studio light, a camera that glides. Every chart, list and title is built in real 3D.',
+    {backdrop: 'sweep', motion: 'glide', material: 'glass', title: 'quiet', change: 'pan', kit: 'studio3d'},
+    look({bg: '#0E1630', text: '#F6F1EA', main: '#F2643A', second: '#3F7BE8', third: '#7655E8', muted: '#A9B3CF'}, 'Inter', 'Inter', 'Inter'), ['Calm', '3D', 'Any topic']),
   style('editorial', 'Magazine', 'A printed magazine spread: huge serif headlines, one thin rule, one red word and a lot of white.',
     {backdrop: 'plain', motion: 'push', material: 'type', title: 'editorial', change: 'sheet'},
     look({bg: '#F5F1EA', text: '#151515', main: '#D2232A', second: '#3A5A78', third: '#B98A2F', muted: '#6A655D'}, 'Playfair Display', 'Playfair Display', 'Inter', 'JetBrains Mono', 9), ['Minimal', 'Elegant', 'Bright'], {by: 'nexu-io', from: 'Subclip community skills, open-design-video-templates', url: 'https://github.com/subclip-app/community-video-editing-skills/tree/main/skills/open-design-video-templates', licence: 'Apache-2.0'}),
 ].map((s) => [s.id, s]));
+styles.studio3d.note = STUDIO3D_NOTE;

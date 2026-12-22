@@ -120,6 +120,8 @@ def skill_files(ids: list[str], into: Path) -> list[str]:
     for i in ids:
         folder = by.get(i, {}).get("folder")
         src = skill_folder() / folder / "SKILL.md" if folder else None
+        if src and not src.is_file():
+            src = SHARED / "skills" / folder / "SKILL.md"  # the skills the app brings itself
         if src and src.is_file():
             name = f"skill-{folder}.md"
             (into / name).write_text(src.read_text(encoding="utf-8", errors="replace")[:24000], encoding="utf-8")
@@ -456,9 +458,17 @@ def place(project: Path, cut: str, plan: dict) -> None:
         return
     lines = story.timed(project, cut)
     changed = False
-    for v in plan["tracks"].values():
+    for t, v in plan["tracks"].items():
         for i in v["items"]:
             if not i.get("animation") or not v.get("on", True):
+                continue
+            if t in LAYERS:
+                # A title, list or picture of its own track goes over the scene, never in place of it.
+                for s in board.get("layers") or []:
+                    if s.get("moment") == i["id"]:
+                        # Made as a see-through overlay (a name tag, a label): drawn over the scene, which stays.
+                        s.update({"type": "made", "props": {"id": i["animation"]}, "alpha": v.get("layer") == "alpha"})
+                        changed = True
                 continue
             ids = {lines[n]["id"] for n in range(i["first"] - 1, min(i["last"], len(lines)))}
             for s in board["scenes"]:
@@ -518,8 +528,15 @@ def layers_from(raw, project: Path, cut: str, lines: list[dict], types: set[str]
     meta = read(project / "project.json") or {}
     gap = 0.0 if meta.get("mode") == "footage" and story.broll(meta) == "full" else story.BUSY_GAP[story.busy(meta)]
     # A picture is the subject of its idea, never clutter: it waits only for the layer before it to end. Words on top wait the calm gap.
+    # A name over a picture of that person is one beat: the picture, with the name on the style's tag. Two layers would hide each other.
+    for img in [s for s in out if s["_t"] == "images" and s.get("type") in ("image", "gallery") and isinstance(s.get("props"), dict)]:
+        for tit in [s for s in out if s["_t"] == "titles" and s["start"] < img["end"] and img["start"] < s["end"]]:
+            text = (tit.get("props") or {}).get("text") if isinstance(tit.get("props"), dict) else None
+            if text and not img["props"].get("caption") and img.get("type") == "image":
+                img["props"] = {**img["props"], "caption": str(text)[:60]}
+                out.remove(tit)
     kept, free = [], 0.0
-    for s in sorted(out, key=lambda s: (s["start"], s["_t"] != "titles")):
+    for s in sorted(out, key=lambda s: (s["start"], s["_t"] != "images")):
         t = s.pop("_t")
         start = round(max(s["start"], free if t != "images" else (kept[-1]["end"] if kept else 0.0)), 2)
         end = round(min(s["end"], start + LONGEST[t]), 2)
