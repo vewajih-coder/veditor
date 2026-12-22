@@ -494,10 +494,11 @@ def layers_from(raw, project: Path, cut: str, lines: list[dict], types: set[str]
     # Full-screen cutaways over a talking head are the beats themselves: one after another, never two at once, with no wait between.
     meta = read(project / "project.json") or {}
     gap = 0.0 if meta.get("mode") == "footage" and story.broll(meta) == "full" else story.BUSY_GAP[story.busy(meta)]
+    # A picture is the subject of its idea, never clutter: it waits only for the layer before it to end. Words on top wait the calm gap.
     kept, free = [], 0.0
     for s in sorted(out, key=lambda s: (s["start"], s["_t"] != "titles")):
         t = s.pop("_t")
-        start = round(max(s["start"], free), 2)
+        start = round(max(s["start"], free if t != "images" else (kept[-1]["end"] if kept else 0.0)), 2)
         end = round(min(s["end"], start + LONGEST[t]), 2)
         if end - start >= 1.5:
             kept.append({**s, "start": start, "end": end})

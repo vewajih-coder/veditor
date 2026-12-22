@@ -114,13 +114,14 @@ class Unfilled(unittest.TestCase):
 
 
 class Busy(unittest.TestCase):
-    def test_a_calm_video_leaves_the_scene_alone_between_layers(self):
+    def test_a_calm_video_keeps_its_pictures_and_waits_only_with_words(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d)
             (p / "project.json").write_text("{}", encoding="utf-8")
             planned(p)
             got = plan.layers_from([{"moment": "mi", "type": "image", "props": {"search": "x"}}, {"moment": "mt", "type": "title", "props": {"text": "T"}}], p, "main", LINES, TYPES)
-            self.assertEqual([x["type"] for x in got], ["title"])
+            self.assertEqual([x["type"] for x in got], ["title", "image"])
+            self.assertGreaterEqual(got[1]["start"], got[0]["end"])
 
     def test_calm_is_the_default_and_leaves_room_between_layers(self):
         from studio import story
