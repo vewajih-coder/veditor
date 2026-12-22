@@ -23,12 +23,16 @@ const BANNED = new Set([
   'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask', 'Image', 'Audio', 'open', 'alert',
   'constructor', '__proto__', 'prototype', '__defineGetter__', '__lookupGetter__', 'defineProperty',
   'dangerouslySetInnerHTML', 'innerHTML', 'outerHTML', 'srcdoc', 'staticFile', 'delayRender', 'continueRender',
+  // ways to build a name at run time, so a computed lookup can not be made to reach one of the names above
+  'String', 'atob', 'btoa', 'unescape', 'escape', 'decodeURI', 'decodeURIComponent', 'encodeURIComponent', 'JSON', 'Object', 'createElement', 'cloneElement', 'createFactory', 'jsx', 'jsxs',
 ]);
 // Elements that load or run something from elsewhere.
 const TAGS = new Set(['script', 'iframe', 'object', 'embed', 'img', 'image', 'video', 'audio', 'source', 'track', 'link', 'style', 'use', 'foreignObject', 'a', 'form', 'meta', 'base', 'Img', 'Video', 'OffthreadVideo', 'Audio', 'IFrame']);
 const PROP = /^(on[A-Z]|href|xlinkHref|src|srcSet|action|formAction|ref)$/;
 // Names that are fine as a key or after a dot (style.top), except these.
-const KEYS = new Set(['constructor', '__proto__', 'prototype', '__defineGetter__', '__lookupGetter__', 'defineProperty', 'dangerouslySetInnerHTML', 'innerHTML', 'outerHTML', 'srcdoc', 'cookie', 'contentWindow', 'contentDocument', 'ownerDocument', 'defaultView', 'getRootNode']);
+// React's ways to make an element: only the React.createElement calls that JSX becomes are allowed.
+const CREATORS = new Set(['createElement', 'cloneElement', 'createFactory', 'jsx', 'jsxs', 'jsxDEV']);
+const KEYS = new Set(['join', 'concat', 'fromCharCode', 'fromCodePoint', 'raw', 'toString', 'valueOf', 'call', 'apply', 'bind', 'constructor', '__proto__', 'prototype', '__defineGetter__', '__lookupGetter__', 'defineProperty', 'dangerouslySetInnerHTML', 'innerHTML', 'outerHTML', 'srcdoc', 'cookie', 'contentWindow', 'contentDocument', 'ownerDocument', 'defaultView', 'getRootNode']);
 
 export function check(text) {
   let js;
@@ -49,6 +53,7 @@ export function check(text) {
   const walk = (n, up, asName = false) => {
     if (why || !n || typeof n.type !== 'string') return;
     if (asName && n.type === 'Identifier') {
+      if (CREATORS.has(n.name) && !(n.name === 'createElement' && up?.type === 'MemberExpression' && up.object.type === 'Identifier' && up.object.name === 'React' && up.creating)) refuse(`It uses ${n.name} outside JSX.`);
       if (KEYS.has(n.name)) refuse(`It uses ${n.name}, which an animation may not use.`);
       return;
     }
@@ -65,16 +70,18 @@ export function check(text) {
       case 'TaggedTemplateExpression': refuse('It uses a tagged template.'); break;
       case 'Identifier': if (BANNED.has(n.name)) refuse(`It uses ${n.name}, which an animation may not use.`); break;
       case 'Literal':
-        if (typeof n.value === 'string' && (BANNED.has(n.value) || /^\s*(https?:|\/\/|data:|blob:|javascript:|file:)/i.test(n.value))) refuse(`It holds "${n.value.slice(0, 40)}", which an animation may not use.`);
+        if (typeof n.value === 'string' && (BANNED.has(n.value) || KEYS.has(n.value) || /(https?:|\/\/|data:|blob:|javascript:|file:|@import|image-set\(|url\((?!\s*#))/i.test(n.value))) refuse(`It holds "${n.value.slice(0, 40)}", which an animation may not use.`);
         break;
-      case 'TemplateElement': if (/(https?:|\/\/|data:|blob:|javascript:|file:)/i.test(n.value.cooked ?? '')) refuse('It builds an address, which an animation may not use.'); break;
+      case 'TemplateElement': if (/(https?:|\/\/|data:|blob:|javascript:|file:|@import|image-set\(|url\((?!\s*#))/i.test(n.value.cooked ?? '')) refuse('It builds an address, which an animation may not use.'); break;
       case 'MemberExpression':
         // Arrays may be read by an index; any other computed name could reach anything.
         if (n.computed && !['Literal', 'Identifier', 'BinaryExpression', 'UpdateExpression', 'ConditionalExpression'].includes(n.property.type)) refuse('It looks up a property by a computed name.');
         if (n.computed && n.property.type === 'Literal' && typeof n.property.value === 'string' && BANNED.has(n.property.value)) refuse(`It uses ${n.property.value}.`);
         break;
+      case 'ImportSpecifier': if (CREATORS.has(n.imported.name ?? n.imported.value)) refuse('It imports a way to make elements outside JSX.'); break;
       case 'CallExpression': {
         const c = n.callee;
+        if (c.type === 'MemberExpression') c.creating = true;
         const isCreate = c.type === 'MemberExpression' && c.object.name === 'React' && (c.property.name === 'createElement');
         if (isCreate) {
           const [tag, props] = n.arguments;

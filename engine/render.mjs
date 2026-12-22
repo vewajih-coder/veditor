@@ -63,7 +63,9 @@ let browser;
 const partial = job.out?.replace(/(\.[^.]+)$/, '.partial$1');
 try {
   say(0, 'Preparing the graphics');
-  const opening = openBrowser('chrome');
+  // A render reaches nothing but the page it draws and the free fonts: every other address resolves to nothing. Animations the
+  // AI wrote (engine/local/made) are checked before they are saved; this keeps them, and anything else, from going online.
+  const opening = openBrowser('chrome', {chromiumOptions: {flags: {'host-resolver-rules': 'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE fonts.googleapis.com, EXCLUDE fonts.gstatic.com'}}});
   opening.catch(() => {}); // reported below, where it is awaited
   let serveUrl = outDir;
   if (process.env.STUDIO_CACHE) {
