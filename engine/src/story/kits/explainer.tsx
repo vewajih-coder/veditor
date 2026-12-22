@@ -6,7 +6,7 @@ import {face, useTimes} from '../kit';
 import type {Slot} from '../slots';
 import {mixed} from '../style/material';
 import {noStop, num, places} from '../values';
-import {Big, Layer, Txt, clamp, ease, part, useFrame, type At, type Kit, type S} from './base';
+import {Big, Txt, clamp, ease, part, useFrame, type At, type Kit, type S} from './base';
 import {Drawn, Frame, Ground, Rise, Stack, Tag, drawingsFor, rise} from './tagged';
 
 /** Everything inside 12 to 13 percent of the edges. */
