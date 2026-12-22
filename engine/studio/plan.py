@@ -164,6 +164,12 @@ def what_is_there(project: Path, p: dict, cut: str) -> tuple[str, list[dict], li
     missing: list[dict] = []
     if not p.get("voice") and p.get("mode") != "footage":
         missing.append({"what": "No voice is chosen", "why": "The timing of every moment follows the voice.", "fix": "Pick a voice in the Brief, or record one."})
+    by_voice: dict[str, list[str]] = {}
+    for who, v in (p.get("castVoices") or {}).items():
+        if str(v).strip():
+            by_voice.setdefault(str(v), []).append(str(who))
+    for who in (x for x in by_voice.values() if len(x) > 1):
+        missing.append({"what": f"{' and '.join(who)} share a voice", "why": "The listener cannot tell them apart.", "fix": "Give each one a voice of their own in the Cast list."})
     for m in media:
         if not m["licence"]:
             missing.append({"what": f"No licence noted for {m['file']}", "why": "A picture without a known licence may not be usable in a public video.", "fix": "Add where it came from and its licence on the Images track."})
