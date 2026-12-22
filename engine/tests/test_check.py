@@ -35,6 +35,11 @@ class Flow(unittest.TestCase):
         c, asked = self.run_flow(["FAIL\nCrowded\n" + GOOD, "PASS\nNow calm."])
         self.assertEqual((c["verdict"], c["rounds"], c["why"], asked), ("fixed", 2, ["Crowded"], [False, True]))
 
+    def test_more_rounds_when_set(self):
+        with mock.patch.dict("os.environ", {"STUDIO_CHECK_ROUNDS": "3"}):
+            c, asked = self.run_flow(["FAIL\nCrowded\n" + GOOD, "FAIL\nEdge\n" + GOOD, "PASS\nGood."])
+        self.assertEqual((c["verdict"], c["rounds"], asked), ("fixed", 3, [False, False, True]))
+
     def test_never_more_than_two_checks(self):
         c, asked = self.run_flow(["FAIL\nCrowded\n" + GOOD, "FAIL\nStill crowded"])
         self.assertEqual((c["verdict"], c["why"], len(asked)), ("left", ["Still crowded"], 2))

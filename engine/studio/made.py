@@ -339,30 +339,39 @@ def look_at(aid: str, folder: Path, spec: dict, people: list, about: str, system
         return llm.ask(system, ask + f"\n\nTHE FILE:\n```tsx\n{code}```", effort="high", max_tokens=48000, folder=Path(tmp))
 
 
+def rounds() -> int:
+    """Settings, "Check and fix rounds": how many checks at most, 1 to 5. Two by default: check, fix, check again."""
+    try:
+        return max(1, min(5, int(os.environ.get("STUDIO_CHECK_ROUNDS", "2"))))
+    except ValueError:
+        return 2
+
+
 def check_and_fix(aid: str, folder: Path, meta: dict, system: str, code: str, about: str, spec: dict, people: list, look, tall: bool, seconds: float, at) -> dict:
-    """Check, fix what it found, check once more, then hand it over. What is still off is written on the card."""
-    step(at(0.72), f"{llm.name()} is checking the animation")
-    answer = look_at(aid, folder, spec, people, about, system, code, final=False)
-    ok, why = verdict(answer)
-    if ok or "```" not in answer:
-        meta["check"] = {"verdict": "pass" if ok else "left", "why": why, "rounds": 1, "at": story.now()}
-        return meta
-    fixed = code_from(answer)
-    if safe(fixed):
-        meta["check"] = {"verdict": "left", "why": why, "rounds": 1, "at": story.now()}
-        return meta
-    step(at(0.78), f"{llm.name()} is fixing what it found")
-    write_version(folder, meta, fixed)
-    sync()
-    if frames(aid, look, tall, seconds, folder, cast=people):
-        write_version(folder, meta, code)  # the fix did not draw: keep the one that did
+    """Check, fix what it found, check again, up to the rounds set; then hand it over. What is still off is written on the card."""
+    most, fixed_any, first_why = rounds(), False, []
+    for n in range(1, most + 1):
+        last = n == most
+        step(at(0.72 + 0.1 * (n - 1) / most), f"{llm.name()} is checking the animation" + (f" (check {n} of {most})" if most > 1 else ""))
+        answer = look_at(aid, folder, spec, people, about, system, code, final=last)
+        ok, why = verdict(answer)
+        first_why = first_why or why
+        if ok:
+            meta["check"] = {"verdict": "fixed" if fixed_any else "pass", "why": first_why if fixed_any else why, "rounds": n, "at": story.now()}
+            return meta
+        if last or "```" not in answer or safe(code_from(answer)):
+            break
+        fixed = code_from(answer)
+        step(at(0.75 + 0.1 * (n - 1) / most), f"{llm.name()} is fixing what it found")
+        write_version(folder, meta, fixed)
         sync()
-        frames(aid, look, tall, seconds, folder, cast=people)
-        meta["check"] = {"verdict": "left", "why": why, "rounds": 1, "at": story.now()}
-        return meta
-    step(at(0.82), f"{llm.name()} is checking it once more")
-    ok2, still = verdict(look_at(aid, folder, spec, people, about, system, fixed, final=True))
-    meta["check"] = {"verdict": "fixed" if ok2 else "left", "why": why if ok2 else still, "rounds": 2, "at": story.now()}
+        if frames(aid, look, tall, seconds, folder, cast=people):
+            write_version(folder, meta, code)  # the fix did not draw: keep the one that did
+            sync()
+            frames(aid, look, tall, seconds, folder, cast=people)
+            break
+        code, fixed_any = fixed, True
+    meta["check"] = {"verdict": "left", "why": why, "rounds": n, "at": story.now()}
     return meta
 
 

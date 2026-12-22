@@ -50,6 +50,7 @@ export type Settings = {
   keepAwake: boolean;
   makeAtOnce?: number;
   checkAnimations?: boolean;
+  checkRounds?: number;
   /** More folders of his media library, beside the media folder. Only read. */
   libraryDirs?: string[];
   /** His reference folders (notes, rules, SOPs, pictures). Only read. */

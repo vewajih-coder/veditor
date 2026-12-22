@@ -81,6 +81,8 @@ pub struct Settings {
     pub make_at_once: u8,
     /// Check and fix: every new animation is looked at, fixed and looked at once more.
     pub check_animations: bool,
+    /// How many checks at most, 1 to 5: check, fix, check again is 2.
+    pub check_rounds: u8,
     pub window: WindowBox,
     /// Confirmation dialogs he ticked "Do not show this again" on. Settings can bring them back.
     pub skip_confirm: Vec<String>,
@@ -126,6 +128,7 @@ impl Default for Settings {
             keep_awake: true,
             make_at_once: 3,
             check_animations: true,
+            check_rounds: 2,
             window: WindowBox::default(),
             skip_confirm: vec![],
             library_dirs: vec![],
