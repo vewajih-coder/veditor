@@ -290,6 +290,10 @@ def script(project: Path, name: str) -> None:
             (user, facts), system, kw = story_so_far(project, cut), SCRIPT, {}
         from . import writing
 
+        from . import references
+
+        if rules := references.for_text(f"script hook title voice humanizer pre-production engine {p.get('name', '')} {p.get('direction', '')} {p.get('scriptDirection', '')}"):
+            user += "\n\n" + rules
         key = writing.material_key(user, {"sources": p.get("sources"), "facts": [{k: f.get(k) for k in ("claim", "number", "note", "source")} for f in facts]}, kw.get("folder"))  # the memory is rebuilt when this changes
         step(0.05, f"{llm.name()} is writing the script")
         is_story = system is STORY

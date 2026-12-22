@@ -50,6 +50,8 @@ export type Settings = {
   keepAwake: boolean;
   /** More folders of his media library, beside the media folder. Only read. */
   libraryDirs?: string[];
+  /** His reference folders (notes, rules, SOPs, pictures). Only read. */
+  referenceDirs?: string[];
   /** Pictures and clips picked from the library are copied into the project. Off: used where they are. */
   copyPicked?: boolean;
 };

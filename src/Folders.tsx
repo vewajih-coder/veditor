@@ -81,6 +81,14 @@ export const FolderRows: React.FC = () => {
         {row('Sound effects folder', 'soundsDir', 'Not chosen', 'Suggested sounds are taken from here when the name says what they are, such as whoosh, click or hit. VEditor has its own for the rest.')}
       </Panel>
       <LibraryRows />
+      <Panel title="Reference folders" about="Your own notes, rules, SOPs and pictures. The ones that fit go with the plan, each new animation, the script and the social posts. They are only read, and stay on this PC except what is sent to the AI with that task.">
+        {(s.referenceDirs ?? []).map((d) => (
+          <Row key={d} label={d.split(/[\\/]/).pop() || d} help={<span className="path-text">{d}</span>}>
+            <Button look="quiet" onClick={() => void change({referenceDirs: (s.referenceDirs ?? []).filter((x) => x !== d)})}>Remove</Button>
+          </Row>
+        ))}
+        <div><Button icon="folder" onClick={() => void chooseFolder('A reference folder', s.mediaDir).then((v) => { if (v && !(s.referenceDirs ?? []).includes(v)) void change({referenceDirs: [...(s.referenceDirs ?? []), v]}); })}>Add a reference folder</Button></div>
+      </Panel>
       <Panel title="Voices and models">
         {row('Voices folder', 'voicesDir', found.voices ?? '', 'Your cloned voices.')}
         {row('Models folder', 'modelsDir', found.models, 'The speech and voice models. A new folder starts empty, so they download again.')}

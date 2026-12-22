@@ -14,7 +14,7 @@ import os
 import re
 from pathlib import Path
 
-from . import llm, looks, seen, story
+from . import llm, looks, references, seen, story
 from .head import read, write
 from .progress import result, step
 
@@ -187,6 +187,7 @@ def what_is_there(project: Path, p: dict, cut: str) -> tuple[str, list[dict], li
         "VOICE: " + (str(p.get("voice")) if p.get("voice") else "none chosen yet") + f". SOUND EFFECTS: {p.get('sfx') or 'off'}. CAPTIONS: {'on' if p.get('captions') else 'off'}.",
         seen.in_words(read(project / "storyboard" / "seen.json")) if p.get("mode") == "footage" else "",
         learned_line(p, project),
+        references.for_text(f"motion design animation plan b-roll {p.get('name', '')} {p.get('direction', '')} {p.get('animDirection', '')} " + " ".join(x["text"] for x in lines[:30])),
         story.script_text(lines),
     ]
     return "\n\n".join(x for x in parts if x), lines, missing

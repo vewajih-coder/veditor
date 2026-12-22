@@ -82,8 +82,17 @@ const Mine: React.FC = () => {
   );
 };
 
-const Reads: React.FC = () => (
-  <Panel title="Before a new animation is made" about="The plan picks what each moment needs, and the card of each animation shows which it read. A skill installed on this PC is read in full; otherwise its short rule is given.">
-    {skillsFile.skills.map((s) => <Row key={s.id} label={s.label} help={s.rule} />)}
-  </Panel>
-);
+const Reads: React.FC = () => {
+  const {found} = useApp();
+  const dirs = found.settings.referenceDirs ?? [];
+  return (
+    <>
+      <Panel title="Your references" about="The notes, rules and pictures in these folders that fit a moment go with it. Add or remove folders in Settings, Folders.">
+        {dirs.length ? dirs.map((d) => <Row key={d} label={d.split(/[\\/]/).pop() || d} help={<span className="path-text">{d}</span>} />) : <p className="hint">None yet.</p>}
+      </Panel>
+      <Panel title="Before a new animation is made" about="The plan picks what each moment needs, and the card of each animation shows which it read. A skill installed on this PC is read in full; otherwise its short rule is given.">
+        {skillsFile.skills.map((s) => <Row key={s.id} label={s.label} help={s.rule} />)}
+      </Panel>
+    </>
+  );
+};

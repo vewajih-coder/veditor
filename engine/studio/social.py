@@ -229,6 +229,10 @@ def make(project: Path, cut: str, ask: dict) -> None:
     if only:
         have = next(f["options"] for pl in old["platforms"] if pl["id"] == only[0] for f in pl["fields"] if f["id"] == only[1])
         user += "\n\nWrite new options for this one field only, different from these:\n" + "\n".join(f"- {x}" for x in have)
+    from . import references
+
+    if rules := references.for_text("captions caption structure platform specs character limits hashtags title library hook humanizer " + words[:600]):
+        user += "\n\n" + rules
     step(0.05, f"{llm.name()} is writing the posts")
     res = story.ask_in(p, system(), user, on=story.working(0.05, 0.9), effort="medium")
     posts = posts_from(res if isinstance(res, dict) else {}, times, old, only)

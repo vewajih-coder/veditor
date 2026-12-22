@@ -221,7 +221,9 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     step(at(0.02), f"{llm.name()} is designing the animation")
     with tempfile.TemporaryDirectory(prefix="studio-made-") as tmp:
         here = Path(tmp)
-        files = skill_files(skills, here)
+        from . import references
+
+        files = skill_files(skills, here) + references.for_folder(f"{about} {line}", here)
         ref = Path(spec["reference"]) if spec.get("reference") else None
         if ref and ref.is_file() and ref.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
             shutil.copy2(ref, here / f"reference{ref.suffix.lower()}")

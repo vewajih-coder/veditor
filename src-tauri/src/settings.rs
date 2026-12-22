@@ -82,6 +82,8 @@ pub struct Settings {
     pub skip_confirm: Vec<String>,
     /// More folders of his media library, beside `media_dir`. Read, never changed.
     pub library_dirs: Vec<String>,
+    /// His reference folders: notes, rules, SOPs and pictures the AI reads when it plans and makes. Only read, never changed.
+    pub reference_dirs: Vec<String>,
     /// Pictures and clips picked from the library are copied into the project. Off: used where they are.
     pub copy_picked: bool,
 }
@@ -121,6 +123,7 @@ impl Default for Settings {
             window: WindowBox::default(),
             skip_confirm: vec![],
             library_dirs: vec![],
+            reference_dirs: vec![],
             copy_picked: true,
         }
     }
