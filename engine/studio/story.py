@@ -478,10 +478,12 @@ def from_footage(project: Path) -> list[dict]:
     said_words = head.retimed(said, (cut or {}).get("pieces") or [[0, info["frames"]]], Fraction(*info["fps"]))
     out: list[dict] = []
     line: list[dict] = []
+    # Full-screen B-roll cuts on phrases, so a line is a phrase: it ends at a comma too, and after about ten words.
+    short = broll(load(project)) == "full"
     for i, w in enumerate(said_words):
         line.append(w)
         pause = said_words[i + 1]["start"] - w["end"] if i + 1 < len(said_words) else 9
-        if re.search(r"[.!?۔؟]$", w["word"].strip()) or pause > 0.7 or len(line) > 28:
+        if re.search(r"[.!?۔؟]$", w["word"].strip()) or pause > 0.7 or len(line) > (10 if short else 28) or (short and len(line) >= 4 and re.search(r"[,;:،]$", w["word"].strip())):
             out.append({"id": f"w{i}", "text": " ".join(x["word"].strip() for x in line), "start": line[0]["start"], "end": line[-1]["end"], "section": "", "facts": []})
             line = []
     if not out:
