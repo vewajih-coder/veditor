@@ -17,6 +17,7 @@ export const StartBox: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const g = guess(text, files, as);
   const empty = !text.trim() && !files.length;
+  const kept = g.links.length + g.files.length;
   const add = () => void choose({title: 'Files for this video', multiple: true}).then((l) => l && setFiles((f) => [...new Set([...f, ...(Array.isArray(l) ? l : [l])])]));
   const start = async () => {
     setBusy(true);
@@ -47,7 +48,7 @@ export const StartBox: React.FC = () => {
       {!empty && (
         <div className="start-read">
           <Segments label="Read as" options={AS.map(([, l]) => l)} on={AS.find(([k]) => k === g.kind)![1]} set={(l) => setAs(AS.find(([, x]) => x === l)![0])} />
-          <span className="hint">{g.why}{g.links.length + g.files.filter((f) => f !== g.main).length > 0 ? ` ${g.links.length + g.files.filter((f) => f !== g.main).length} kept as sources.` : ''}</span>
+          <span className="hint">{g.why}{kept ? ` ${kept === 1 ? 'One link or file is' : `${kept} links and files are`} kept as sources.` : ''}</span>
         </div>
       )}
       <div className="toolbar">
