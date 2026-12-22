@@ -17,6 +17,8 @@ const SKILL: Record<string, string> = {
   vocabulary: 'Motion vocabulary', acting: 'Acting it out', charts: 'Charts', maps: 'Maps', names: 'Name tags', lipsync: 'Lip sync', lottie: 'Lottie', drawings: 'Moving a drawing',
   sound: 'Sound effects', listening: 'Listening check', captions: 'Captions',
 };
+/** Urdu or Arabic text reads right to left, even with English words in it. */
+const dirOf = (t: string) => (/[\u0600-\u06FF]/.test(t) ? 'rtl' : 'auto');
 const PICTURES = ['jpg', 'jpeg', 'png', 'webp'];
 const CONFIRM = 'approve-plan';
 
@@ -111,15 +113,15 @@ const MomentRow: React.FC<{m: Moment; i: number; open: boolean; locked: boolean;
     <span className="line-time">{clock(m.start)}</span>
     <div>
       <div className="moment-head"><span className={`kind ${m.kind}`}>{KIND[m.kind]}</span>{m.uses && <span className="hint">{m.uses}</span>}</div>
-      <p>{m.what}</p>
-      <p className="hint">{m.reason}</p>
-      {m.reuse.length > 0 && <p className="hint">Uses: {m.reuse.join(', ')}</p>}
-      {m.needs.length > 0 && <p className="hint">Needs: {m.needs.map((n) => `${n.do === 'download' ? 'download' : n.do === 'research' ? 'research' : 'build'} ${n.what}${n.size ? ` (${n.size})` : ''}`).join('; ')}</p>}
+      <p dir={dirOf(m.what)}>{m.what}</p>
+      <p className="hint" dir={dirOf(m.reason)}>{m.reason}</p>
+      {m.reuse.length > 0 && <p className="hint" dir={dirOf(m.reuse.join(''))}>Uses: {m.reuse.join(', ')}</p>}
+      {m.needs.length > 0 && <p className="hint" dir={dirOf(m.needs.map((n) => n.what).join(''))}>Needs: {m.needs.map((n) => `${n.do === 'download' ? 'download' : n.do === 'research' ? 'research' : 'build'} ${n.what}${n.size ? ` (${n.size})` : ''}`).join('; ')}</p>}
       {m.skills.length > 0 && <ul className="skills" aria-label="Skills it uses">{m.skills.map((s) => <li key={s}>{SKILL[s] ?? s}</li>)}</ul>}
       {m.failed && <Note icon="warn">This animation could not be made: {m.failed}</Note>}
       {made?.preview && <video className="moment-preview" src={fileUrl(made.preview, made.made)} muted loop autoPlay playsInline />}
     </div>
-    {!locked && <Button look="quiet" icon="spark" onClick={remake}>{m.animation ? 'Remake this animation' : 'Make a new animation'}</Button>}
+    {!locked && <Button look="quiet" icon="spark" className="remake" onClick={remake}>{m.animation ? 'Remake' : 'Make new'}</Button>}
   </li>
 );
 
@@ -194,7 +196,7 @@ export const PlanPage: React.FC<StageProps> = ({p, set, story, go}) => {
 
       <section className="understood">
         <h2>What I understood</h2>
-        <ul>{plan.understood.map((u, i) => <li key={i}>{u}</li>)}</ul>
+        <ul>{plan.understood.map((u, i) => <li key={i} dir={dirOf(u)}>{u}</li>)}</ul>
         {plan.corrections.length > 0 && <p className="hint">Your corrections: {plan.corrections.join(' · ')}</p>}
         <div className="toolbar">
           <input type="text" dir="auto" aria-label="Correct what it understood" placeholder="Something wrong? Correct it here" value={fix} disabled={busy} onChange={(e) => setFix(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && correct()} />
@@ -203,7 +205,7 @@ export const PlanPage: React.FC<StageProps> = ({p, set, story, go}) => {
         {plan.corrections.length > 0 && <p className="hint">Your corrections are used when you analyze again.</p>}
       </section>
 
-      {plan.missing.length > 0 && <div className="notes">{plan.missing.map((m, i) => <Note key={i} icon="warn"><b>{m.what}.</b> {m.why} {m.fix}</Note>)}</div>}
+      {plan.missing.length > 0 && <div className="notes">{plan.missing.map((m, i) => <Note key={i} icon="warn"><span dir={dirOf(m.what + m.why)}><b>{m.what}</b> {m.why} {m.fix}</span></Note>)}</div>}
 
       <Timeline plan={plan} end={end} on={picked} pick={(id) => (setPicked(id), document.getElementById(`moment-${id}`)?.scrollIntoView({behavior: 'smooth', block: 'center'}))} />
       <p className="hint legend">{(Object.keys(KIND) as MomentKind[]).map((k) => <span key={k}><i className={`swatch ${k}`} />{KIND[k]}</span>)}</p>
