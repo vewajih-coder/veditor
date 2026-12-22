@@ -1,4 +1,5 @@
 import type {Sfx} from '../engine/src/story/sound';
+import type {MyTitleStyle, TitleSet} from '../engine/src/story/titleset';
 import {convertFileSrc, invoke} from '@tauri-apps/api/core';
 import {useCallback, useEffect, useState} from 'react';
 import modesFile from '../shared/modes.json';
@@ -79,6 +80,8 @@ export type Project = {
   minutes: number | null;
   /** The animation style. */
   look: string;
+  /** The Titles tab: one look and one way in for every title, and what each title changes. */
+  titles?: TitleSet | null;
   /** Other colours and fonts than the style's own. */
   palette?: string;
   voice: string;

@@ -16,6 +16,7 @@ import {Cover, sceneMove} from './style/change';
 import {BesideCard, Footage, NameTitles} from './Over';
 import {Pens} from './style/material';
 import {crossing, level, loops, speech, under} from './sound';
+import {applyTitles} from './titleset';
 import {storyEnd, type StoryProject} from './types';
 
 /** Main colours that can be told from the background. */
@@ -77,7 +78,8 @@ const Veil: React.FC<{type: string; dur: number}> = ({type, dur}) => {
 export const Scene: React.FC<{type: string; props: Record<string, any>; dur: number; turn?: number; first?: boolean; last?: boolean; veil?: boolean}> = ({type, props, dur, turn = 0, first = true, last = true, veil = true}) => {
   const frame = useCurrentFrame();
   const t = useTheme();
-  const {change, backdrop, cast, kit} = t.parts ?? cleanParts, own = KITS[kit]?.scenes[type] as React.FC<{p: any; dur: number}> | undefined;
+  // A title with a look chosen in the Titles tab is drawn in that look, not by the style's graphics.
+  const {change, backdrop, cast, kit} = t.parts ?? cleanParts, own = (type === 'title' && props.look ? undefined : KITS[kit]?.scenes[type]) as React.FC<{p: any; dur: number}> | undefined;
   // "colours" are this scene's own, asked for in a note.
   const theme = useMemo(() => {
     const base = backdrop === 'flat' ? turned(t, turn) : t;
@@ -86,7 +88,7 @@ export const Scene: React.FC<{type: string; props: Record<string, any>; dur: num
   const {fps} = useVideoConfig();
   // The style's own drawing of it. Else the general one, in the material of the style.
   const other = own || type in scenes || !plain[type] ? null : plain[type](props);
-  const Drawn = own ?? KITS[kit]?.scenes[other?.type ?? type] ?? scenes[other?.type ?? type];
+  const Drawn = own ?? (type === 'title' && props.look ? undefined : KITS[kit]?.scenes[other?.type ?? type]) ?? scenes[other?.type ?? type];
   // The whole graphic can wait. Its parts count from the start of the scene, so they come that much sooner after it.
   const wait = Math.min(Math.max(0, Math.round((Number(props.at) || 0) * fps)), Math.max(0, dur - fps));
   const p = useMemo(() => { const given = other?.props ?? props; return wait ? later(given, wait / fps) : given; }, [props, wait, fps, own]);
@@ -137,10 +139,11 @@ export const Story: React.FC<StoryProject> = (p) => {
   const on = (track?: string) => !p.only || !track || p.only.includes(track);
   // Where the graphics leave room for the subtitles stays the same when only one track is shown.
   const subtitles = useMemo(() => (p.subtitles === 'default' ? theme.subtitles ?? defaultSubtitles(theme) : p.subtitles === undefined ? theme.subtitles ?? null : p.subtitles), [p.subtitles, theme]);
-  const starts = p.scenes.map((s) => Math.round(s.start * fps));
+  const list = useMemo(() => applyTitles(p.scenes, p.titles), [p.scenes, p.titles]);
+  const starts = list.map((s) => Math.round(s.start * fps));
   return (
     <Stage theme={theme} subtitles={subtitles} urdu={p.urdu} starts={starts} turn={p.turn} footage={p.footage} clear={p.clear}>
-      {p.scenes.map((s, i) => {
+      {list.map((s, i) => {
         const from = Math.round(s.start * fps);
         const dur = Math.max(1, Math.round(s.end * fps) - from);
         // On its own, what is under the graphics keeps its calm spots, so the graphics can be laid over it again.
@@ -149,7 +152,7 @@ export const Story: React.FC<StoryProject> = (p) => {
         const turn = (p.turn ?? 0) + i;
         // Over footage every graphic comes and goes by itself, so nothing slides in from a scene that is not there.
         const alone = !!p.footage || !!p.clear;
-        const scene = <Scene type={s.type} props={s.props} dur={dur} turn={turn} first={alone || i === 0} last={alone || i === p.scenes.length - 1} veil={!p.clear || !!p.footage} />;
+        const scene = <Scene type={s.type} props={s.props} dur={dur} turn={turn} first={alone || i === 0} last={alone || i === list.length - 1} veil={!p.clear || !!p.footage} />;
         return (
           <Sequence key={s.id ?? i} from={from} durationInFrames={dur} name={s.id ?? s.type}>
             {!p.footage ? scene : s.show === 'beside' ? <BesideCard face={p.footage.face} dur={dur}>{scene}</BesideCard> : <Covering dur={dur} turn={turn}>{scene}</Covering>}

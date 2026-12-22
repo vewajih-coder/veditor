@@ -598,7 +598,7 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     return {"mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
             "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") else None, "words": film["words"], "urdu": str(urdu) if urdu else None, "scenes": scenes, "names": film["names"],
             "voice": str(project / film["sound"]) if film.get("sound") else None, "footage": foot,
-            "bed": {**music, "file": str(project / music["file"])} if music else None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
+            "bed": {**music, "file": str(project / music["file"])} if music else None, "titles": p.get("titles") or None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
 
 
 SILENT = {"voice": None, "bed": None, "effects": []}

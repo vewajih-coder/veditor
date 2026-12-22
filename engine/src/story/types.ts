@@ -2,6 +2,7 @@
 import type {SubtitleStyle} from '../look';
 import type {Theme} from '../theme';
 import type {Effect, Music} from './sound';
+import type {TitleSet} from './titleset';
 
 export type SceneItem = {id?: string; start: number; end: number; type: string; props: Record<string, any>; /** Over his footage: on a card beside him, or covering him. */ show?: 'full' | 'beside' | null; track?: string};
 /** A name title over the picture. */
@@ -36,6 +37,8 @@ export type StoryProject = {
   footage?: {src: string; face?: 'left' | 'centre' | 'right'} | null;
   /** The file of the Urdu font, when there is Urdu on screen. */
   urdu?: string | null;
+  /** The Titles tab: one look and one way in for every title, and what each title changes. */
+  titles?: TitleSet | null;
 };
 
 export const storyEnd = (p: StoryProject) => p.duration ?? Math.max(1, ...p.scenes.map((s) => s.end));

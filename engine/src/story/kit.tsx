@@ -1,5 +1,5 @@
 // What every scene is built with: the part of the frame it may use, text that always fits, and calm entrances.
-import React, {useLayoutEffect, useRef} from 'react';
+import React, {createContext, useContext, useLayoutEffect, useRef} from 'react';
 import {random, useCurrentFrame, useVideoConfig} from 'remotion';
 import {URDU_FONTS, spelled} from '../fonts';
 import {easeInOut, enter} from '../lib/anim';
@@ -32,12 +32,18 @@ export const face = (t: Theme, text: string, kind: Kind, weight?: number): React
     ? {fontFamily: URDU_FONTS, fontWeight: 400, lineHeight: 2, direction: 'rtl', letterSpacing: 'normal', textTransform: 'none'}
     : {fontFamily: `'${t.fonts[kind]}', sans-serif`, textWrap: 'balance', fontWeight: ONE_WEIGHT.has(t.fonts[kind]) ? 400 : weight ?? (kind === 'body' ? 600 : 800), lineHeight: kind === 'body' ? 1.25 : 1.04, letterSpacing: kind === 'title' ? '-0.02em' : kind === 'body' ? '-0.01em' : 0};
 
+/** What the Titles track asks of a title's words: bigger or smaller, slower word by word, a sweep under the highlight. */
+export type TitleTouch = {scale?: number; gap?: number; mark?: 'fill'};
+const TouchCtx = createContext<TitleTouch>({});
+export const TitleTouchProvider = TouchCtx.Provider;
+
 /**
  * Text and shapes sized in em. Starts at `max` pixels and gets smaller until everything is inside the box, so a long
  * line or a long word is never cut off. Movements are switched off while it measures, so every frame gets the same size.
  */
-export const Fit: React.FC<{max: number; what: unknown; children: React.ReactNode; align?: 'center' | 'left'; box?: Box; gap?: string}> = ({max, what, children, align = 'center', box: own, gap = '0.5em'}) => {
+export const Fit: React.FC<{max: number; what: unknown; children: React.ReactNode; align?: 'center' | 'left'; box?: Box; gap?: string}> = ({max: given, what, children, align = 'center', box: own, gap = '0.5em'}) => {
   const box = own ?? useBox();
+  const max = Math.round(given * (useContext(TouchCtx).scale ?? 1));
   const ref = useRef<HTMLDivElement>(null);
   const key = JSON.stringify(what);
   const rtl = isUrdu(key);
@@ -84,6 +90,7 @@ const MARK: Partial<Record<Material, 'fill' | 'ring'>> = {cutout: 'fill', clippe
 export const Words: React.FC<{text: string; accent?: string | string[]; at?: number; gap?: number; color?: string; accentColor?: string; mark?: boolean}> = ({text, accent, at = 0, gap = 2, color, accentColor, mark = true}) => {
   const t = useTheme();
   const {motion, material, cast} = useParts();
+  const touch = useContext(TouchCtx), slow = touch.gap ?? 1;
   const clean = (w: string) => w.toLowerCase().replace(/[^\p{L}\p{N}%$€£]/gu, '');
   const marked = new Set((Array.isArray(accent) ? accent : [accent ?? '']).flatMap((a) => String(a).split(/\s+/)).map(clean).filter(Boolean));
   const words = text.split(/\s+/).filter(Boolean);
@@ -93,12 +100,12 @@ export const Words: React.FC<{text: string; accent?: string | string[]; at?: num
   return (
     <>
       {words.map((w, i) => {
-        const hot = marked.has(clean(w)), from = pace ? at + letters * pace : at + i * gap;
+        const hot = marked.has(clean(w)), from = pace ? at + letters * pace : at + i * gap * slow;
         letters += w.length + 1;
         return (
           <React.Fragment key={i}>
             {i > 0 && ' '}
-            <Word w={w} at={from} long={pace ? w.length * pace : 11} motion={motion} pen={cast === 'pen'} mark={hot && mark ? MARK[material] : undefined} color={hot ? (MARK[material] === 'fill' && mark ? color ?? t.colors.text : accentColor ?? t.colors.primary) : color ?? t.colors.text} />
+            <Word w={w} at={from} long={pace ? w.length * pace : 11} motion={motion} pen={cast === 'pen'} mark={hot && mark ? touch.mark ?? MARK[material] : undefined} color={hot ? ((touch.mark ?? MARK[material]) === 'fill' && mark ? color ?? t.colors.text : accentColor ?? t.colors.primary) : color ?? t.colors.text} />
           </React.Fragment>
         );
       })}

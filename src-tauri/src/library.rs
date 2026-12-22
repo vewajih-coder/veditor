@@ -34,6 +34,37 @@ fn json_in(root: &Path, file: &str) -> Vec<(PathBuf, Value)> {
     all
 }
 
+/// Title styles he saved: `_VEditor/titles/<id>/title.json`, beside the looks. One that can not be read is left out.
+pub fn title_styles(root: &Path) -> Vec<Value> {
+    json_in(root, "title.json").into_iter().map(|(_, v)| v).filter(|v| v["id"].is_string() && v["look"].is_string() && v["anim"].is_string()).collect()
+}
+
+/// Saves a title style and returns its id. An empty id means a new one. Only the known fields are kept.
+pub fn save_title_style(root: &Path, style: Value) -> Result<String, String> {
+    let name = style["name"].as_str().unwrap_or("").trim().to_string();
+    if name.is_empty() {
+        return Err("Give the title style a name.".into());
+    }
+    let word = |k: &str| style[k].as_str().filter(|v| !v.is_empty() && v.len() <= 40 && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'));
+    let (Some(look), Some(anim)) = (word("look"), word("anim")) else {
+        return Err("Choose a look and an animation first.".into());
+    };
+    let id = match style["id"].as_str().unwrap_or("") {
+        "" => new_id(root, &name),
+        id => safe_id(id)?.to_string(),
+    };
+    let mut kept = serde_json::json!({"id": id, "name": name, "look": look, "anim": anim});
+    for k in ["colour", "size", "font", "spot"] {
+        if let Some(v) = word(k) {
+            kept[k] = v.into();
+        }
+    }
+    let dir = root.join(&id);
+    fs::create_dir_all(&dir).map_err(|e| format!("Could not save the title style: {e}"))?;
+    write_atomic(&dir.join("title.json"), &serde_json::to_string_pretty(&kept).map_err(|e| e.to_string())?)?;
+    Ok(id)
+}
+
 /// Saved looks. One that can not be read is left out, never deleted.
 pub fn looks(root: &Path) -> Vec<Value> {
     json_in(root, "look.json").into_iter().map(|(_, v)| v).filter(|v| v["theme"].is_object() && v["id"].is_string()).collect()
@@ -260,6 +291,25 @@ pub fn installed_fonts() -> Vec<String> {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn title_styles_are_saved_beside_the_looks() {
+        let root = std::env::temp_dir().join(format!("veditor-titles-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        assert!(save_title_style(&root, json!({"name": " ", "look": "card", "anim": "rise"})).is_err());
+        assert!(save_title_style(&root, json!({"name": "Calm", "look": "card"})).is_err());
+        assert!(save_title_style(&root, json!({"name": "Calm", "look": "../x", "anim": "rise"})).is_err());
+        let id = save_title_style(&root, json!({"name": "Calm card", "look": "card", "anim": "rise", "size": "large", "evil": "x"})).unwrap();
+        assert_eq!(id, "my-calm-card");
+        let all = title_styles(&root);
+        assert_eq!(all.len(), 1);
+        assert_eq!(all[0]["size"], "large");
+        assert!(all[0].get("evil").is_none());
+        // Saved again under its id, it is replaced, not doubled.
+        save_title_style(&root, json!({"id": id, "name": "Calm card", "look": "quiet", "anim": "type"})).unwrap();
+        assert_eq!(title_styles(&root)[0]["look"], "quiet");
+        let _ = fs::remove_dir_all(&root);
+    }
 
     fn look(id: &str, name: &str) -> Value {
         json!({"version": 1, "id": id, "name": name, "base": "amber-night", "colors": {"primary": "#FF7A00"}, "theme": {"name": "x", "colors": {}}})
