@@ -33,7 +33,8 @@ export const face = (t: Theme, text: string, kind: Kind, weight?: number): React
     : {fontFamily: `'${t.fonts[kind]}', sans-serif`, textWrap: 'balance', fontWeight: ONE_WEIGHT.has(t.fonts[kind]) ? 400 : weight ?? (kind === 'body' ? 600 : 800), lineHeight: kind === 'body' ? 1.25 : 1.04, letterSpacing: kind === 'title' ? '-0.02em' : kind === 'body' ? '-0.01em' : 0};
 
 /** What the Titles track asks of a title's words: bigger or smaller, slower word by word, a sweep under the highlight. */
-export type TitleTouch = {scale?: number; gap?: number; mark?: 'fill'};
+/** whole: the title comes in as one piece (its way in moves it), so its words are already there. */
+export type TitleTouch = {scale?: number; gap?: number; mark?: 'fill'; whole?: boolean};
 const TouchCtx = createContext<TitleTouch>({});
 export const TitleTouchProvider = TouchCtx.Provider;
 
@@ -100,7 +101,7 @@ export const Words: React.FC<{text: string; accent?: string | string[]; at?: num
   return (
     <>
       {words.map((w, i) => {
-        const hot = marked.has(clean(w)), from = pace ? at + letters * pace : at + i * gap * slow;
+        const hot = marked.has(clean(w)), from = touch.whole ? at - 60 : pace ? at + letters * pace : at + i * gap * slow;
         letters += w.length + 1;
         return (
           <React.Fragment key={i}>

@@ -15,6 +15,8 @@ type Chosen = TitleProps & {look?: string; anim?: TitleAnim; colour?: string; si
 /** Every way in is calm: it eases out, nothing overshoots, and only transform, opacity and clip move. */
 const IN = 16, OUT = 10;
 const ease = Easing.bezier(0.22, 1, 0.36, 1);
+/** The ways in that move the title as one piece: the style's own word by word entrance is not played under them. */
+const WHOLE = new Set<TitleAnim>(['rise', 'wipe', 'pop', 'slide']);
 const MOTION: Record<TitleAnim, string> = {rise: 'smooth', type: 'type', words: 'smooth', wipe: 'smooth', pop: 'smooth', slide: 'smooth', sweep: 'smooth'};
 
 const colourOf = (t: Theme, c?: string) => {
@@ -28,6 +30,7 @@ export const titleMove = (anim: TitleAnim | undefined, frame: number, dur: numbe
   const q = interpolate(frame, [dur - OUT, dur], [1, 0], {easing: Easing.inOut(Easing.cubic), extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
   const leave = `translateY(${(1 - q) * -1.2}%)`;
   switch (anim) {
+    case 'rise': return {opacity: Math.min(p, q), transform: `${leave} translateY(${(1 - p) * 5}%)`};
     case 'wipe': return {clipPath: `inset(-20% ${(1 - p) * 100}% -20% 0)`, opacity: q, transform: leave};
     case 'pop': return {opacity: Math.min(p, q), transform: `${leave} scale(${0.9 + 0.1 * p})`};
     case 'slide': return {opacity: Math.min(p, q), transform: `${leave} translateX(${(1 - p) * -6}%)`};
@@ -51,7 +54,7 @@ export const TitleShot: React.FC<{p: Chosen; dur: number}> = ({p, dur}) => {
       fonts: font && t.fonts[font] ? {...t.fonts, title: t.fonts[font]} : t.fonts,
     } as Theme;
   }, [t, look, anim, colour, font]);
-  const touch = useMemo<TitleTouch>(() => ({scale: sizeOf(size), ...(anim === 'words' ? {gap: 2.4} : {}), ...(anim === 'sweep' ? {mark: 'fill' as const} : {})}), [size, anim]);
+  const touch = useMemo<TitleTouch>(() => ({scale: sizeOf(size), ...(anim === 'words' ? {gap: 2.4} : {}), ...(anim === 'sweep' ? {mark: 'fill' as const} : {}), ...(anim && WHOLE.has(anim) ? {whole: true} : {})}), [size, anim]);
   const shown: TitleProps = anim === 'sweep' ? {...p, accent: sweepWord(p.text, p.accent)} : p;
   const where = useMemo(() => (spot ? spotBox(box, spot, tall) : box), [box, spot, tall]);
   return (
