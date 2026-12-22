@@ -75,8 +75,10 @@ LOOK_REFERENCE = "look references"  # in the app's data folder: <style id>.jpg, 
 
 
 def look_reference(look) -> Path | None:
-    f = animations_dir().parent / LOOK_REFERENCE / f"{look}.jpg" if isinstance(look, str) else None
-    return f if f and f.is_file() else None
+    if not isinstance(look, str) or not re.fullmatch(r"[a-z0-9-]+", look):
+        return None  # a style id only, never a path
+    f = animations_dir().parent / LOOK_REFERENCE / f"{look}.jpg"
+    return f if f.is_file() else None
 
 
 CHECK_FIX = """If it is right, reply with the first line: PASS, then one short line saying why.
