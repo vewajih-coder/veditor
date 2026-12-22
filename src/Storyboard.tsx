@@ -73,6 +73,9 @@ const LinkFiles: React.FC<{asked: Asked; path: string; close: () => void; done: 
 };
 
 /** Free pictures and clips as links to open, beside what is already on this PC. Nothing here is downloaded. */
+/** The drop place for pictures of the whole video. */
+const GIVEN = 'given';
+
 const Finder: React.FC<{slot: Slot; name: string; camera?: () => void; found?: {search: string; found: Suggestion[]; library?: LibraryPick}; mine: {file: string; url: string; kind: string}[]; folder: FoundMedia[]; busy: boolean; look: () => void; link: (files: string[], from?: Suggestion) => void; use: (file: string) => void; fromLibrary: (f: LibraryFile) => void}> = ({slot, name, camera, found, mine, folder, busy, look, link, use, fromLibrary}) => {
   const {attempt} = useApp();
   const [last, setLast] = useState<Suggestion>();
@@ -103,7 +106,7 @@ const Finder: React.FC<{slot: Slot; name: string; camera?: () => void; found?: {
           {here.map((m) => <li key={m.path}><button type="button" title={m.path} onClick={() => link([m.path])}>{m.kind === 'image' ? <img src={fileUrl(m.path, m.modified)} alt="" loading="lazy" /> : <video src={fileUrl(m.path, m.modified)} muted preload="metadata" />}<span className="hint">From your media folder</span></button></li>)}
         </ul>
       )}
-      <div className="drop"><Icon name="download" /><span>Drop a file here</span><Button look="quiet" icon="folder" onClick={pick}>Link files</Button></div>
+      <div className="drop"><Icon name="download" /><span>Drop pictures or clips here</span><Button look="quiet" icon="folder" onClick={pick}>Add my own pictures or clips</Button></div>
     </div>
   );
 };
@@ -196,6 +199,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
   // Windows hands dropped files to the app, not to the page, so the card under the mouse is looked up.
   const busy = !!story.live;
   const open = useRef(false);
+  const give = useRef<(files: string[]) => void>(() => {});
   open.current = !busy && !asked;
   useEffect(() => {
     const at = (x: number, y: number) => document.elementFromPoint(x / devicePixelRatio, y / devicePixelRatio)?.closest<HTMLElement>('[data-place], [data-scene]');
@@ -207,7 +211,8 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
       if (e.type !== 'drop' || !open.current) return;
       const files = e.paths.filter(usable);
       if (!files.length) say('Only pictures and videos can be linked here.');
-      else if (!to) say('Drop it on a scene that asks for a picture.');
+      else if (!to) say('Drop them on a scene that asks for a picture, or on "Add pictures for this video".');
+      else if (to === GIVEN) give.current(files);
       else setAsked({place: to, files});
     });
     return () => void stop.then((off) => off());
@@ -275,6 +280,14 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
     set({stage: 'animate'});
     say('The storyboard is approved.');
   };
+  // Pictures and clips he gives for the whole video: each is looked at and put in the empty place it shows.
+  give.current = (files: string[]) => void story.run('match', on, {files});
+  const empty = (() => {
+    const out: string[] = [];
+    for (const x of every) if (x.track === 't4b' && x.type !== 'page') for (const {slot} of slots(x.props)) if (!slot.src) out.push(slot.search || x.text);
+    return out;
+  })();
+  const placesAll = every.filter((x) => x.track === 't4b' && x.type !== 'page').reduce((n, x) => n + slots(x.props).length, 0);
   const mine = story.data.media.map((m) => ({file: m.file, kind: m.kind, url: fileUrl(onDisk(path, m.file), m.at)}));
   return (
     <div className="story">
@@ -295,6 +308,15 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
         {moved && <Note icon="warn">The script changed after this was made. Make the storyboard again so it fits.</Note>}
         {!busy && (old || missing) && <Note icon="palette">{old ? 'The style, subtitles or format changed since these pictures were drawn.' : 'Some pictures are not drawn yet.'} <button type="button" className="link" onClick={() => void story.run('pictures', on)}>Draw them again</button></Note>}
       </div>
+      {!board.approved && placesAll > 0 && (
+        <section className={`give ${over === GIVEN ? 'over' : ''}`} data-place={GIVEN}>
+          <div>
+            <h2>Add pictures for this video</h2>
+            <p className="hint">Drop as many pictures and clips as you have, or choose them. Each is looked at and put in the empty place it shows, before your media library and free suggestions. {empty.length ? `${empty.length} of ${placesAll} picture places ${empty.length === 1 ? 'is' : 'are'} still empty: ${empty.slice(0, 6).join(', ')}${empty.length > 6 ? ' and more' : ''}.` : 'Every picture place is filled.'}</p>
+          </div>
+          <Button look="quiet" icon="folder" disabled={busy} onClick={() => void choose({title: 'Pictures and clips for this video', multiple: true, filters: [{name: 'Pictures and videos', extensions: [...PICTURES, ...VIDEOS]}]}).then((f) => f && give.current(Array.isArray(f) ? f : [f]))}>Add pictures or clips</Button>
+        </section>
+      )}
       {titling ? <Titles p={p} set={set} scenes={board.scenes} tall={formats[0] === '9:16'} locked={busy} /> : <ul className={`scenes ${formats[0] === '9:16' ? 'tall' : ''}`}>
         {every.map((x, i) => (<React.Fragment key={x.id}>
           {i === board.scenes.length && <li className="scenes-split"><h2>On their own tracks</h2><p className="hint">Titles, lists and pictures from the plan. Each is its own track in the export, and over the scenes for its time.</p></li>}

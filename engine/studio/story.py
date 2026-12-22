@@ -950,6 +950,10 @@ def run(project: Path, name: str, cut: str) -> None:
         from . import suggest
 
         return suggest.run(project, cut)
+    if name == "match":
+        from . import given
+
+        return given.match(project, cut, ask)
     if name in ("analyze", "approve", "make"):
         from . import plan
 

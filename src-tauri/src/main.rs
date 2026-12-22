@@ -651,6 +651,7 @@ fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value
         "newanim" => "Make a new animation",
         "pictures" => "Draw the pictures",
         "suggest" => "Look for pictures and videos",
+        "match" => "Put your pictures in their places",
         "page" => "Take a picture of the page",
         "film" => "Make the moving tracks",
         "voice" => "Change the voice",

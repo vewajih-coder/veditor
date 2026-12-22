@@ -61,7 +61,7 @@ export type FilmVersion = Pick<Film, 'version' | 'parent' | 'made' | 'why'> & {a
 /** One finished export in a folder of its own. Written by studio/export.py, newest first. */
 export type Exported = {at: number; cut: CutName; version: number; why: string; folder: string; files: {file: string; what: string; shape: string; bytes: number}[]; flashes: {shape: string; start: number; end: number}[]; credits: boolean};
 export type StoryFile = 'research' | 'script' | 'script-vertical' | 'board' | 'board-vertical' | 'plan' | 'plan-vertical' | 'film' | 'film-vertical';
-export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'change' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'sounds' | 'revise' | 'look' | 'flash' | 'export' | 'social' | 'analyze' | 'approve' | 'make' | 'newanim';
+export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'change' | 'pictures' | 'suggest' | 'match' | 'page' | 'film' | 'voice' | 'sounds' | 'revise' | 'look' | 'flash' | 'export' | 'social' | 'analyze' | 'approve' | 'make' | 'newanim';
 export type StoryData = {
   research: ResearchData | null; script: ScriptData | null; 'script-vertical': ScriptData | null; board: Board | null; 'board-vertical': Board | null; plan: Plan | null; 'plan-vertical': Plan | null;
   check: {made: number; lines: Checked[]} | null; suggestions: Record<string, {search: string; kind: string; found: Suggestion[]; library?: LibraryPick}> | null;

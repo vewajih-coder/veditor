@@ -825,3 +825,8 @@ html[data-motion='reduced'] .door:hover { transform: none; }
 /* The storyboard's layers start on a row of their own. */
 .scenes > .scenes-split { grid-column: 1 / -1; list-style: none; margin-top: 12px; }
 .scenes > .scenes-split p { margin-top: 2px; }
+
+/* Pictures for the whole video: a drop place above the scenes. */
+.give { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 10px; margin: 12px 0; }
+.give h2 { font-size: 15px; }
+.give.over { border-color: var(--accent); background: rgb(255 122 0 / 0.06); }
