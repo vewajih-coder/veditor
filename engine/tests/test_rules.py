@@ -51,3 +51,13 @@ class EarlyBrace(unittest.TestCase):
         from studio import llm
 
         self.assertEqual(llm.find_json('{"sections": [1]}, "notes": ["a"], "memory": {}}'), {"sections": [1], "notes": ["a"], "memory": {}})
+
+
+class StrictCause(unittest.TestCase):
+    def test_time_words_and_the_editors_own_doubts_are_not_causes(self):
+        from studio import writing
+
+        spine = {k: "x" for k in writing.SPINE}
+        self.assertIn("B", writing.loose({"spine": spine, "sections": [{"name": "A"}, {"name": "B", "because": "Then he walks out"}]}))
+        self.assertIn("C", writing.loose({"spine": spine, "sections": [{"name": "A"}, {"name": "C", "because": "the butler says he is late"}], "loose": ["C"]}))
+        self.assertIn("swap test", writing.review_prompt(True))

@@ -124,8 +124,20 @@ Return JSON only: {{"sections": <as in the draft>, "memory": {{"characters": [{{
 All three keys are required, also when you changed nothing: "memory" lists every character, and "notes" are at most five short sentences on what you changed and why (or why nothing needed changing)."""
 
 
+STORY_CHECK = """
+
+THIS IS A STORY. Before you return it, do the swap test on YOUR version: for each scene after the first, ask whether it would still make
+sense if it came before the scene in front of it, or if that scene were left out. "Then", "after that", "next" and "later" are not causes;
+a cause is something a character did, said or wanted in the scene before that makes this scene happen. Rewrite the middle until no scene
+passes the swap test. Keep each scene's "because" and update it. Also return "loose": the names of scenes that still could move (an empty
+list when none can)."""
+
+
 def review_prompt(story: bool = False) -> str:
-    return REVIEW.format(rules=rules("critique", "reader-reaction", "continuity", *(["story-structure"] if story else [])))
+    return REVIEW.format(rules=rules("critique", "reader-reaction", "continuity", *(["story-structure"] if story else []))) + (STORY_CHECK if story else "")
+
+
+TIME_ONLY = re.compile(r"^(and )?(then|after( that)?|next|later|afterwards|the next (scene|moment)|so the day goes on)\b", re.I)
 
 
 SPINE = ("want", "hook", "middle", "turn", "ending")
@@ -142,7 +154,9 @@ def loose(res: dict) -> str:
     if not spine_of(res):
         return "it has no spine (want, hook, middle, turn and ending)."
     scenes = [x for x in res.get("sections") or [] if isinstance(x, dict)]
-    unjoined = [_text(x.get("name")) or str(i + 1) for i, x in enumerate(scenes[1:], 1) if not _text(x.get("because"))]
+    unjoined = [_text(x.get("name")) or str(i + 1) for i, x in enumerate(scenes[1:], 1) if not _text(x.get("because")) or TIME_ONLY.match(_text(x.get("because")))]
+    if isinstance(res.get("loose"), list) and [x for x in res["loose"] if _text(x)]:
+        unjoined += [_text(x) for x in res["loose"] if _text(x) and _text(x) not in unjoined]
     return f"these scenes are not caused by the one before: {', '.join(unjoined)}." if unjoined else ""
 
 

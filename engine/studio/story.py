@@ -295,7 +295,12 @@ def script(project: Path, name: str) -> None:
             try:
                 # Without the folder: with files to read, the answer came back as the sections alone, and the notes and memory were lost.
                 again = ask_in(p, writing.review_prompt(is_story), writing.review_user(user, res, memory), on=working(0.6, 0.95), effort="medium")
-                if sections_from(again.get("sections"), facts) and not (is_story and writing.loose({**res, "sections": again["sections"]})):
+                if is_story and sections_from(again.get("sections"), facts) and (why := writing.loose({**res, "sections": again["sections"], "loose": again.get("loose")})):
+                    # The editor itself says scenes can still move: once more, told which.
+                    step(0.8, f"{llm.name()} is joining the scenes once more")
+                    draft = {**res, "sections": again["sections"]}
+                    again = {**again, **ask_in(p, writing.review_prompt(True), writing.review_user(user, draft, memory) + f"\n\nNot one story yet: {why}", on=working(0.8, 0.95), effort="medium")}
+                if sections_from(again.get("sections"), facts) and not (is_story and writing.loose({**res, "sections": again["sections"], "loose": again.get("loose")})):
                     res = {**res, "sections": again["sections"]}
                 notes, memory = writing.notes_from(again.get("notes")), writing.merge(memory, again.get("memory"))
                 if not notes:
