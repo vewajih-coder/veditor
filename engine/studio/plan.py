@@ -294,6 +294,16 @@ def items_from(raw, track: str, lines: list[dict], p: dict, has_refs: bool) -> l
     return sorted(out, key=lambda i: i["start"])
 
 
+def beats_wanted(project: Path, cut: str) -> int:
+    """About one full-screen beat every 3 seconds of his recording."""
+    timed = story.timed(project, cut)
+    return round(timed[-1]["end"] / 3) if timed else 0
+
+
+def beats_in(tracks: dict) -> int:
+    return sum(len(v["items"]) for t, v in tracks.items() if t not in ("captions", "sfx") and v.get("on", True))
+
+
 def summary(tracks: dict) -> dict:
     """What approving starts: how much is built, and every download with its size."""
     items = [i for t in tracks.values() for i in t["items"]]
@@ -331,6 +341,18 @@ def analyze(project: Path, cut: str, ask: dict | None = None) -> None:
         before = (old.get("tracks") or {}).get(t) or {}
         tracks[t] = {"label": TRACKS[t].split(":")[0], "layer": layer_of(p, t), "items": items_from(got.get(t), t, lines, p, has_refs),
                      "approved": None, "on": before.get("on", True)}
+    # Full-screen B-roll lives on its beats: one for every idea he says, about one every 3 seconds. Too few, and it is asked once more.
+    if p.get("mode") == "footage" and story.broll(p) == "full" and not note:
+        want, have = beats_wanted(project, cut), beats_in(tracks)
+        if want and have < want * 0.7:
+            step(0.5, f"{llm.name()} is adding beats: {have} is too few for this recording")
+            more = story.ask_in(p, ANALYZE.format(skills=skills_listing()), f"KIND OF VIDEO: {story.KINDS[story.kind_of(p)]}\n\n{told}{extra}\n\nYOUR LAST PLAN HAD ONLY {have} BEATS. "
+                                f"This recording needs about {want}: a new full-screen beat for every idea he says (a name, a phrase he says that can be a sign, a number, each item he lists, each image he uses). "
+                                "Split long moments into several, each showing its own words literally. Send the whole plan again.", on=story.working(0.5, 0.9), effort="high", max_tokens=64000)
+            if isinstance(more, dict) and isinstance(more.get("tracks"), dict):
+                again = {t: {**tracks[t], "items": items_from(more["tracks"].get(t), t, lines, p, has_refs)} for t in on}
+                if beats_in(again) > have:
+                    tracks, res = again, {**res, **{k: v for k, v in more.items() if k != "tracks"}}
     if not any(v["items"] for v in tracks.values()):
         raise SystemExit(f"{llm.name()} sent back an empty plan. Nothing was changed.")
     ai_missing = [{"what": story.said(m.get("what"))[:200], "why": story.said(m.get("why"))[:300], "fix": story.said(m.get("fix"))[:300]}

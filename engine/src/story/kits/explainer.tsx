@@ -92,8 +92,11 @@ const Versus: S<{title?: string; left: {title: string; points?: string[]}; right
         return (
           <Rise key={k} at={k * 10}>
             <div style={{position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, boxSizing: 'border-box', border: `${3 * u}px solid ${k ? c.primary : mixed(c.info, 70, c.background)}`, borderRadius: 14 * u, background: mixed(c.info, 10, c.background), boxShadow: `0 ${18 * u}px ${44 * u}px ${mixed('#000000', 70, c.background)}`}} />
-            <Tag text={x.title} x={b.x + b.w / 2} y={b.y + g * 0.6} at={k * 10 + 2} max={b.w * 0.9} />
-            <Txt text={(x.points ?? []).join(' · ')} box={part(b, 0.1, 0.36, 0.8, 0.52)} max={44 * u} kind="body" weight={700} color="#FFFFFF" at={k * 10 + 6} />
+            {(x.points?.length || drawingSaid(x.title)) && <Tag text={x.title} x={b.x + b.w / 2} y={b.y + g * 0.6} at={k * 10 + 2} max={b.w * 0.9} />}
+            {x.points?.length ? <Txt text={x.points.join(' · ')} box={part(b, 0.1, 0.36, 0.8, 0.52)} max={44 * u} kind="body" weight={700} color="#FFFFFF" at={k * 10 + 6} />
+              // No points: the side is never an empty box. It shows the drawing its words name, or the words themselves, big.
+              : drawingSaid(x.title) ? <Drawn name={drawingSaid(x.title)!} b={part(b, 0.15, 0.3, 0.7, 0.6)} at={k * 10 + 6} long={14} />
+              : <Txt text={x.title} box={part(b, 0.08, 0.32, 0.84, 0.5)} max={64 * u} kind="title" color="#FFFFFF" at={k * 10 + 6} />}
           </Rise>
         );
       })}

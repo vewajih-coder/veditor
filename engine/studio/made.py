@@ -66,6 +66,19 @@ CONTRACT:
 {notes}
 Reply with one short name for it on the first line as `NAME: ...`, then the whole file in one ```tsx block."""
 
+BROLL_LOOK = """FULL-SCREEN B-ROLL OVER HIS RECORDING: this screen covers him completely, so it must carry the moment on its own.
+- One big subject, centred, filling most of the safe area. Draw it FILLED, not as a thin outline: solid shapes in the style's colours with soft gradients, a gentle glow or soft shadow behind the main subject, and a little depth (a lit edge, a soft highlight). Thin line art alone reads as empty.
+- What you draw must mean the words literally: a sign with his exact phrase, a wall of posts with the number on it, numbered cards, a building, a road to a trophy, an iceberg with the phrase on it, a head with gears. Never an icon that only decorates (a chart for "lesson", a bulb for everything).
+- His exact short phrase on a tag or sign, no full stop. Calm motion: fade and rise in, settle, hold."""
+
+LOOK_REFERENCE = "look references"  # in the app's data folder: <style id>.jpg, a picture of the finished look he wants for that style
+
+
+def look_reference(look) -> Path | None:
+    f = animations_dir().parent / LOOK_REFERENCE / f"{look}.jpg" if isinstance(look, str) else None
+    return f if f and f.is_file() else None
+
+
 CHECK_FIX = """If it is right, reply with the first line: PASS, then one short line saying why.
 If not, reply with the first line: FAIL, then each problem on its own short line (under 12 words, plain English), then the whole fixed file in one ```tsx block, under the same rules as before."""
 CHECK_LAST = """This is the last look, after a fix. Reply with the first line PASS or FAIL, then each problem still there on its own short line (under 12 words). Send no file."""
@@ -243,7 +256,11 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     style = "\n".join(x for x in (looks.in_words(look) or "a clean, calm explainer look", looks.drawing_rules(look)) if x)
     style += ENTER
     try:
-        style += "\n" + story.busy_rule(story.load(Path(spec["project"]))) if spec.get("project") else ""
+        if spec.get("project"):
+            pp = story.load(Path(spec["project"]))
+            style += "\n" + story.busy_rule(pp)
+            if pp.get("mode") == "footage" and story.broll(pp) == "full":
+                style += "\n" + BROLL_LOOK
     except Exception:  # noqa: BLE001  an animation made outside a project has no such rule
         pass
     if spec.get("noText"):
@@ -264,6 +281,9 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
             if (root / spec["borrow"] / "middle.jpg").is_file():
                 shutil.copy2(root / spec["borrow"] / "middle.jpg", here / "borrowed.jpg")
                 files.append("borrowed.jpg (a frame of it)")
+        if (lr := look_reference(look)):
+            shutil.copy2(lr, here / "look-reference.jpg")
+            files.append("look-reference.jpg (finished screens in the look he wants for this style: match its finish, fill, glow and level of detail, never copy its content)")
         told = ("\nFILES IN THIS FOLDER, read them first with Read:\n" + "\n".join(f"- {f}" for f in files) + "\n") if files else ""
         before = (folder / "Animation.tsx").read_text(encoding="utf-8") if redo and (folder / "Animation.tsx").is_file() else ""
         notes_text = ("\nTHE ANIMATION AS IT IS NOW:\n```tsx\n" + before + "```\n" if before else "") + ("HIS NOTES (change it as they ask, keep the rest):\n" + "\n".join(f"- {n}" for n in notes) + "\n" if notes else "")
@@ -333,7 +353,9 @@ def look_at(aid: str, folder: Path, spec: dict, people: list, about: str, system
                 shutil.copy2(folder / f"{k}.jpg", Path(tmp) / f"{k}.jpg")
         bare = [k for k in ("early", "start", "middle", "end") if (folder / f"{k}.jpg").is_file() and filled(folder / f"{k}.jpg") < EMPTY]
         crowded = [k for k in ("start", "middle", "end") if (folder / f"{k}.jpg").is_file() and filled(folder / f"{k}.jpg") > CROWDED]
-        measured = (f" Measured: {', '.join(f'{k}.jpg' for k in bare)} {'is' if len(bare) == 1 else 'are'} almost empty." if bare else "") + \
+        if (lr := look_reference(spec.get("look"))):
+            shutil.copy2(lr, Path(tmp) / "look-reference.jpg")
+        measured = (" Also compare with look-reference.jpg, finished screens in the look he wants: is this as filled, finished and clear as those? Thin, empty-looking line art or a meaningless icon is a problem." if lr else "") + (f" Measured: {', '.join(f'{k}.jpg' for k in bare)} {'is' if len(bare) == 1 else 'are'} almost empty." if bare else "") + \
                    (f" Measured: {', '.join(f'{k}.jpg' for k in crowded)} {'is' if len(crowded) == 1 else 'are'} very full, so look hard at crowding." if crowded else "")
         ask = CHECK.format(about=about, speakers=speaking_check(spec, people), empty=measured, then=CHECK_LAST if final else CHECK_FIX)
         return llm.ask(system, ask + f"\n\nTHE FILE:\n```tsx\n{code}```", effort="high", max_tokens=48000, folder=Path(tmp))
@@ -353,7 +375,7 @@ def check_and_fix(aid: str, folder: Path, meta: dict, system: str, code: str, ab
     for n in range(1, most + 1):
         last = n == most
         step(at(0.72 + 0.1 * (n - 1) / most), f"{llm.name()} is checking the animation" + (f" (check {n} of {most})" if most > 1 else ""))
-        answer = look_at(aid, folder, spec, people, about, system, code, final=last)
+        answer = look_at(aid, folder, {**spec, "look": look}, people, about, system, code, final=last)
         ok, why = verdict(answer)
         first_why = first_why or why
         if ok:
