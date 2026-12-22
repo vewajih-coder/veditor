@@ -811,6 +811,11 @@ def timed_script(project: Path, got: dict, media: str) -> None:
     said = got["words"]
     if got["kind"] == "blocks" and media:
         said, got = words.refine(got["cues"], Path(media), ""), {**got, "kind": "words"}
+    from . import transcribe
+
+    # A name heard almost right in his transcript is spelled as the project, its brief or the recording's name write it.
+    p = load(project)
+    said = transcribe.fix_names(said, ", ".join(x for x in (p.get("names") or "", transcribe.proper_names(p.get("name") or "", p.get("direction") or "", Path(media).stem if media else "")) if x))
     lines = [{"id": new_id("l"), "facts": [], **x} for x in words.lines_of(said)]
     write(path(project, "script", "main"), {"made": now(), "title": "", "sections": [{"id": new_id("s"), "name": "", "lines": lines}], "locked": None,
                                             "timed": {"kind": got["kind"], "words": len(said), "end": said[-1]["end"], "frames": bool(got.get("frames")), "media": media}})
