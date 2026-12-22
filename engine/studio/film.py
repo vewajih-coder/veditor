@@ -268,14 +268,32 @@ def tight(x, sr: int):
     return x[max(0, on[0] - 4) * hop:(on[-1] + 9) * hop] if len(on) else x
 
 
+def line_voices(project: Path, cut: str, film: dict) -> dict[str, str]:
+    """The voice of every line: the one the Brief gives each character in castVoices ("Narrator" for the telling), else the video's voice."""
+    given = {str(k).strip().lower(): str(v) for k, v in (story.load(project).get("castVoices") or {}).items() if str(v).strip()}
+    if not given:
+        return {}
+    script = read(story.path(project, "script", cut)) or {}
+    speaker = {x["id"]: x.get("speaker") or "narrator" for sec in script.get("sections", []) for x in sec.get("lines", [])}
+    return {x["id"]: given[speaker.get(x["id"], "narrator").lower()] for x in film["lines"] if speaker.get(x["id"], "narrator").lower() in given}
+
+
 def speak(project: Path, cut: str, film: dict, again: list[str], span=(0.02, 0.9)) -> None:
-    """Records what is missing and what he wants again, then joins the chosen takes and moves everything to the new times."""
+    """Records what is missing and what he wants again, then joins the chosen takes and moves everything to the new times.
+    Each character can have a voice of their own; the lines are recorded voice by voice."""
     v = film["voice"]
-    want = {key(v["name"], x["text"], way): (x["text"], way) for x in film["lines"] for way in [way_of(film, x)] if x["id"] in again or not takes_of(project, v["name"], x["text"], way)}
-    if want:
-        record(project, v["name"], list(want.values()), span)
+    per = line_voices(project, cut, film)
+    vo = lambda x: per.get(x["id"], v["name"])  # noqa: E731
+    by: dict[str, dict] = {}
     for x in film["lines"]:
-        have = takes_of(project, v["name"], x["text"], way_of(film, x))
+        way = way_of(film, x)
+        if x["id"] in again or not takes_of(project, vo(x), x["text"], way):
+            by.setdefault(vo(x), {})[key(vo(x), x["text"], way)] = (x["text"], way)
+    a, b = span
+    for i, (name, want) in enumerate(by.items()):
+        record(project, name, list(want.values()), (a + (b - a) * i / len(by), a + (b - a) * (i + 1) / len(by)))
+    for x in film["lines"]:
+        have = takes_of(project, vo(x), x["text"], way_of(film, x))
         if x["id"] in again or x.get("take") not in have:
             x["take"] = have[-1]
             x.pop("trim", None)
@@ -598,9 +616,9 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     hook = p.get("hookLook")
     who = lip_sync(project, cut, film, small)
     return {**who, "mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "opening": {"theme": looks.saved(hook), "until": opening_end(scenes)} if hook else None, "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
-            "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") else None, "words": film["words"], "urdu": str(urdu) if urdu else None, "scenes": scenes, "names": film["names"],
+            "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") and not p.get("noText") else None, "words": film["words"], "urdu": str(urdu) if urdu else None, "scenes": scenes, "names": [] if p.get("noText") else film["names"],
             "voice": str(project / film["sound"]) if film.get("sound") else None, "footage": foot,
-            "bed": {**music, "file": str(project / music["file"])} if music else None, "titles": p.get("titles") or None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
+            "bed": {**music, "file": str(project / music["file"])} if music else None, "titles": None if p.get("noText") else p.get("titles") or None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
 
 
 def lip_sync(project: Path, cut: str, film: dict, small: bool) -> dict:

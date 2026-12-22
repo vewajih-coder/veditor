@@ -182,6 +182,24 @@ def clone(request: Path) -> None:
     result(final / "test.wav")
 
 
+class Resampled:
+    """An engine whose sound is brought to the rate the other voices of a video use, so lines of different voices join."""
+
+    sr = RATE
+
+    def __init__(self, engine):
+        self.engine = engine
+
+    def say(self, text: str, way: dict | None = None):
+        from math import gcd
+
+        from scipy.signal import resample_poly
+
+        x = self.engine.say(text, way) if way else self.engine.say(text)
+        g = gcd(RATE, self.engine.sr)
+        return x if self.engine.sr == RATE else resample_poly(x, RATE // g, self.engine.sr // g).astype("float32")
+
+
 class Own:
     """One cloned voice in both its languages: Qwen3-TTS reads English, and OmniVoice reads the lines in Urdu script. Only one of
     them is on the graphics card at a time, because both do not fit."""
@@ -307,6 +325,9 @@ def engine_for(voice: str):
 
     if voice.startswith("cpu-"):
         return tts.load("kokoro-cpu", voice=voice[4:])
+    if voice.startswith("design:"):
+        words, _, seed = voice[7:].partition("#")
+        return Resampled(tts.Designed(words.strip(), int(seed or 1)))
     if (VOICES / voice / "ref.wav").is_file():
         return Own(voice)
     if voice.startswith("my-"):

@@ -47,13 +47,14 @@ def tracks_on(p: dict) -> list[str]:
         on.append("intro")
     if "t1" in ticked or p.get("mode") == "footage":
         on.append("story")
-    if "t2" in ticked:
+    quiet = bool(p.get("noText"))  # no words on screen: no lists, titles or captions
+    if "t2" in ticked and not quiet:
         on.append("lists")
-    if "t3" in ticked:
+    if "t3" in ticked and not quiet:
         on.append("titles")
     if {"t4a", "t4b"} & ticked:
         on.append("images")
-    if p.get("captions"):
+    if p.get("captions") and not quiet:
         on.append("captions")
     if p.get("sfx") not in (None, "off"):
         on.append("sfx")
@@ -169,6 +170,7 @@ def what_is_there(project: Path, p: dict, cut: str) -> tuple[str, list[dict], li
     parts = [
         story.brief(p, story.cuts(p)[cut] if cut in story.cuts(p) else {"minutes": p.get("minutes"), "formats": p["formats"]}),
         story.directions(p, "direction", "scriptDirection", "animDirection"),
+        *([NO_TEXT] if p.get("noText") else []),
         f"STYLE: {p.get('look') or 'the default'}" + (f"\nHOOK STYLE (intro track only, the first 30 seconds or so): {looks.in_words(p['hookLook']) or p['hookLook']}\n{looks.drawing_rules(p['hookLook'])}" if p.get("hookLook") else ""),
         story.look_words(p),
         "TRACKS OF THIS VIDEO (plan only these): " + ", ".join(TRACKS[t] for t in tracks_on(p)),
@@ -347,13 +349,17 @@ def make(project: Path, cut: str) -> None:
         try:
             got = made.design({"about": i["what"], "line": i["line"], "skills": i["skills"], "seconds": max(1.5, i["end"] - i["start"]),
                                "tall": "9:16" in story.load(project)["formats"] and "16:9" not in story.load(project)["formats"], "layer": plan["tracks"][t]["layer"],
-                               "project": str(project), "look": story.load(project).get("look"), "cast": cast}, span)
+                               "project": str(project), "look": story.load(project).get("look"), "cast": cast, "noText": bool(story.load(project).get("noText"))}, span)
             i["animation"] = got
         except SystemExit as why:
             i["failed"] = str(why)
         write(plan_path(project, cut), plan)
     place(project, cut, plan)
     result(plan_path(project, cut))
+
+
+NO_TEXT = ("NO TEXT ON SCREEN: this is a purely animated video. Nothing is written anywhere: no captions, titles, labels, signs, speech bubbles with "
+           "words, name tags or numbers. Plan only moments that are acted out, and leave out lists, charts, title cards and word trees.")
 
 
 def place(project: Path, cut: str, plan: dict) -> None:

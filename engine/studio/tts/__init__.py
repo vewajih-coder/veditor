@@ -2,6 +2,7 @@
 Synthesising per sentence gives exact timings for every line, which the planner uses."""
 from __future__ import annotations
 
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -109,6 +110,25 @@ class OmniVoice(Engine):
         with tempfile.TemporaryDirectory() as t:
             out = str(Path(t) / "line.wav")
             self.w.ask(text=urdu.spoken(text) if self.lang == "Urdu" else text, language=self.lang, ref=self.ref, ref_text=urdu.english(self.ref_text or ""), seed=self.seed + int(time.time()) % 100000, out=out, **ways.omni(way))
+            x, self.sr = sf.read(out, dtype="float32")
+            return x
+
+
+class Designed(OmniVoice):
+    """A voice made from a few words, such as "male, elderly, low pitch", for a character who is not one of his clones.
+    The same seed every time, so the character keeps one voice from line to line. Also from OmniVoice: never for paid work."""
+
+    def __init__(self, instruct: str, seed: int = 1):
+        super().__init__(ref="", ref_text="", language="Urdu")
+        self.instruct, self.fixed = instruct, seed
+
+    def say(self, text, way=None):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as t:
+            out = str(Path(t) / "line.wav")
+            u = bool(re.search(r"[\u0600-\u06FF]", text))
+            self.w.ask(text=urdu.spoken(text) if u else text, language="Urdu" if u else "English", instruct=self.instruct, seed=self.fixed, out=out, **ways.omni(way))
             x, self.sr = sf.read(out, dtype="float32")
             return x
 

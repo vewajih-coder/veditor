@@ -214,6 +214,8 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
                      + "\nDraw these people ONLY with the Person prop, never your own drawing of them: <Person who=\"Name\" x={centre x} y={feet y} height={pixels} pose=\"stand\" facing=\"right\" at={frame it starts} />. "
                      + "pose is one of stand, walk, point, sit, react, talk, bow, cheer; change it over time by showing another <Person> after a frame. Move x with interpolate to walk. Their mouths follow the voice by themselves. Destructure Person from the props. Other people and things you draw yourself.\n")
     style = "\n".join(x for x in (looks.in_words(look) or "a clean, calm explainer look", looks.drawing_rules(look)) if x)
+    if spec.get("noText"):
+        style += "\nNO TEXT ON SCREEN: draw no letters, words, numbers, labels, signs or speech bubbles with words anywhere. Tell it all with acting, objects and movement."
     step(at(0.02), f"{llm.name()} is designing the animation")
     with tempfile.TemporaryDirectory(prefix="studio-made-") as tmp:
         here = Path(tmp)
