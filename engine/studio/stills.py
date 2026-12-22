@@ -37,7 +37,16 @@ def inside(root: Path, src) -> str:
     if str(src).startswith("art:"):  # a picture a style draws itself, not a file
         return str(src)
     f = (root / str(src)).resolve()
-    return str(f) if f.is_relative_to(root.resolve()) and f.is_file() else ""
+    if f.is_relative_to(root.resolve()) and f.is_file():
+        return str(f)
+    # A file of his media library, used where it is because he chose so. Only one the project listed as such.
+    listed = root / "assets" / "media.json"
+    try:
+        kept = json.loads(listed.read_text(encoding="utf-8")) if listed.is_file() else []
+    except ValueError:
+        kept = []
+    mine = any(isinstance(m, dict) and m.get("where") == "library" and m.get("file") == str(src) for m in kept)
+    return str(f) if mine and Path(str(src)).is_absolute() and f.is_file() else ""
 
 
 def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out: Path, *, media_root: Path | None = None, span=(0.0, 1.0), footage: dict | None = None) -> dict[str, dict[str, str]]:
