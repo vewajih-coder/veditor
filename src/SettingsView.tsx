@@ -1,7 +1,7 @@
 import {open as pick} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
 import {defaultSubtitles} from '../engine/src/look';
-import {call, dressedLook, lookAbout, lookName, splitLook, voiceOf, type Check, type Settings} from './api';
+import {call, dressedLook, lookAbout, lookName, splitLook, voiceOf, type AppMotion, type Check, type Settings} from './api';
 import {useApp} from './App';
 import {CleanupPanel} from './Cleanup';
 import {Engines, ModelSizes} from './Engines';
@@ -14,7 +14,8 @@ import {SubtitleEditor, UrduFont} from './Subtitles';
 import {VoiceList} from './Voice';
 import {Button, Dialog, Icon, Panel, Row, Segments, Switch, type IconName} from './ui';
 
-const PARTS: [string, IconName][] = [['General', 'generalPanel'], ['Folders', 'folderPaths'], ['Storage', 'storage'], ['Tools', 'tools'], ['Voices', 'voiceDefault'], ['Models', 'models'], ['Optional engines', 'engines'], ['AI provider', 'aiProvider'], ['Rendering', 'rendering'], ['Updates', 'updates']];
+const MOTION: [AppMotion, string][] = [['system', 'Follow Windows'], ['full', 'Full'], ['reduced', 'Reduced (fades only)'], ['off', 'Off']];
+const PARTS: [string, IconName][] = [['General', 'generalPanel'], ['Appearance', 'palette'], ['Folders', 'folderPaths'], ['Storage', 'storage'], ['Tools', 'tools'], ['Voices', 'voiceDefault'], ['Models', 'models'], ['Optional engines', 'engines'], ['AI provider', 'aiProvider'], ['Rendering', 'rendering'], ['Updates', 'updates']];
 
 /** Live answers from the same checks as System check, with the way there when something is missing. */
 const CheckRows: React.FC<{rows: [string, string][]}> = ({rows}) => {
@@ -92,6 +93,13 @@ export const SettingsView: React.FC = () => {
                 <Row label="App data" help={<span className="path-text">{found.home}</span>}><Button onClick={() => void attempt(() => call.reveal(found.home))}>Show folder</Button></Row>
               </Panel>
             </>
+          )}
+          {part === 'Appearance' && (
+            <Panel title="Appearance">
+              <Row label="App animations" help="Reduces animations in the app's own screens (menus, pages, buttons). It does not change the animations in your videos.">
+                <Segments label="App animations" options={MOTION.map(([, l]) => l)} on={MOTION.find(([id]) => id === (s.appMotion || 'system'))![1]} set={(l) => set({appMotion: MOTION.find(([, x]) => x === l)![0]})} />
+              </Row>
+            </Panel>
           )}
           {part === 'Folders' && <FolderRows />}
           {part === 'Storage' && <div className="storage"><ModelSizes /><CleanupPanel /></div>}

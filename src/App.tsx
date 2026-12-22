@@ -3,7 +3,7 @@ import {getCurrentWindow} from '@tauri-apps/api/window';
 import React, {createContext, lazy, Suspense, useCallback, useContext, useEffect, useRef, useState} from 'react';
 import mark from './assets/veditor/logo.svg';
 import wordmark from './assets/veditor/wordmark.svg';
-import {call, loadLibrary, modeOf, stageOf, stagesFor, type Entry, type Found, type Job, type Settings} from './api';
+import {call, loadLibrary, modeOf, stageOf, stagesFor, type AppMotion, type Entry, type Found, type Job, type Settings} from './api';
 import {Welcome} from './Folders';
 import {Home} from './Home';
 import {ProviderCards} from './Providers';
@@ -77,6 +77,20 @@ const TitleBar: React.FC<{page: string}> = ({page}) => {
   );
 };
 
+/** The app's own motion on <html data-motion>, which the CSS reads. "Follow Windows" listens for changes there. */
+const useAppMotion = (chosen: AppMotion | undefined) => {
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!chosen) return void root.removeAttribute('data-motion');
+    if (chosen !== 'system') return void root.setAttribute('data-motion', chosen);
+    const os = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const follow = () => root.setAttribute('data-motion', os.matches ? 'reduced' : 'full');
+    follow();
+    os.addEventListener('change', follow);
+    return () => os.removeEventListener('change', follow);
+  }, [chosen]);
+};
+
 export const App: React.FC = () => {
   const [found, setFound] = useState<Found>();
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -90,6 +104,8 @@ export const App: React.FC = () => {
   const [connecting, setConnecting] = useState(false);
   // Typed changes to the open project are saved before anything else is shown.
   const leave = useRef<() => Promise<boolean>>(async () => true);
+
+  useAppMotion(found ? found.settings.appMotion || 'system' : undefined);
 
   const say = useCallback((text: string) => setToast({text, bad: false}), []);
   const attempt = useCallback(async <T,>(work: () => Promise<T>) => {

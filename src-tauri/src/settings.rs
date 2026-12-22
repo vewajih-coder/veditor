@@ -72,6 +72,9 @@ pub struct Settings {
     pub last_project: String,
     pub checked_once: bool,
     pub sidebar_collapsed: bool,
+    /// The app's own motion: "system" (follow Windows), "full", "reduced" (fades only) or "off".
+    /// It never changes the animations in his videos.
+    pub app_motion: String,
     pub window: WindowBox,
     /// Confirmation dialogs he ticked "Do not show this again" on. Settings can bring them back.
     pub skip_confirm: Vec<String>,
@@ -107,6 +110,7 @@ impl Default for Settings {
             last_project: String::new(),
             checked_once: false,
             sidebar_collapsed: false,
+            app_motion: "system".into(),
             window: WindowBox::default(),
             skip_confirm: vec![],
         }
@@ -294,6 +298,7 @@ mod tests {
         let s = load(d.path());
         assert_eq!(s.default_look, "mint-lab");
         assert!(s.use_gpu);
+        assert_eq!(s.app_motion, "system");
     }
 
     #[test]
