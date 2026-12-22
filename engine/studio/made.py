@@ -220,6 +220,15 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     line = story.said(spec.get("line") or old.get("line"))[:600]
     skills = route({"kind": "new", "what": about, "line": line, "skills": spec.get("skills") or old.get("skills") or []}, spec.get("track") or "story", bool(spec.get("reference")))
     notes = [*old.get("notes", []), *([story.said(spec["note"])] if story.said(spec.get("note")) else [])]
+    # His note on an animation also teaches the next video of the same kind.
+    if story.said(spec.get("note")) and (spec.get("project") or old.get("project")):
+        try:
+            from . import plan as plan_
+
+            where = Path(spec.get("project") or old.get("project"))
+            plan_.learn(story.load(where), where, f"On an animation ({about[:80]}): {story.said(spec['note'])}")
+        except Exception:  # noqa: BLE001  a project that is gone does not stop the remake
+            pass
     from . import cast as casting
     people = casting.designs(spec.get("cast") or old.get("cast"))
     cast_text = ""

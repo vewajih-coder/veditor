@@ -109,18 +109,26 @@ const Timeline: React.FC<{plan: Plan; end: number; pick: (id: string) => void; o
 );
 
 /** What Check and fix found: passed, passed after a fix, or what is still off. "Check again" runs it once more. */
-export const CheckVerdict: React.FC<{a: MadeAnimation; again?: () => void; busy?: boolean}> = ({a, again, busy}) => {
+export const CheckVerdict: React.FC<{a: MadeAnimation; again?: () => void; change?: (note: string) => void; busy?: boolean}> = ({a, again, change, busy}) => {
   const c = a.check;
+  const [note, setNote] = useState('');
   const said = !c ? 'Not checked yet' : c.verdict === 'pass' ? 'Checked: good' : c.verdict === 'fixed' ? 'Checked and fixed' : 'Checked: still something off';
   return (
     <div className={`check-verdict ${c?.verdict ?? 'none'}`}>
       <span className="check-head"><Pill tone={c && c.verdict !== 'left' ? 'on' : undefined}>{said}</Pill>{again && <Button look="quiet" icon="refresh" disabled={busy} onClick={again}>Check again</Button>}</span>
       {c && c.why.length > 0 && <ul className="hint">{c.why.map((w) => <li key={w}>{c.verdict === 'fixed' ? `Fixed: ${w}` : w}</li>)}</ul>}
+      {change && (
+        <div className="check-change">
+          <textarea rows={2} dir="auto" aria-label="Tell it what to change" placeholder="Tell it what to change" value={note} onChange={(e) => setNote(e.target.value)} />
+          <Button icon="spark" disabled={busy || !note.trim()} onClick={() => { change(note.trim()); setNote(''); }}>Remake with this note</Button>
+        </div>
+      )}
+      {a.notes.length > 0 && change && <p className="hint">Your notes so far: {a.notes.join(' · ')}</p>}
     </div>
   );
 };
 
-const MomentRow: React.FC<{m: Moment; i: number; open: boolean; locked: boolean; remake: () => void; check: () => void; made?: MadeAnimation}> = ({m, i, open, locked, remake, check, made}) => (
+const MomentRow: React.FC<{m: Moment; i: number; open: boolean; locked: boolean; remake: () => void; check: () => void; change: (note: string) => void; made?: MadeAnimation}> = ({m, i, open, locked, remake, check, change, made}) => (
   <li id={`moment-${m.id}`} className={`moment ${open ? 'on' : ''}`} style={{animationDelay: `${Math.min(i, 12) * 30}ms`}}>
     <span className="line-time">{clock(m.start)}</span>
     <div>
@@ -132,7 +140,7 @@ const MomentRow: React.FC<{m: Moment; i: number; open: boolean; locked: boolean;
       {m.skills.length > 0 && <ul className="skills" aria-label="Skills it uses">{m.skills.map((s) => <li key={s}>{SKILL[s] ?? s}</li>)}</ul>}
       {m.failed && <Note icon="warn">This animation could not be made: {m.failed}</Note>}
       {made?.preview && <video className="moment-preview" src={fileUrl(made.preview, made.made)} muted loop autoPlay playsInline />}
-      {made && <CheckVerdict a={made} again={locked ? undefined : check} busy={locked} />}
+      {made && <CheckVerdict a={made} again={locked ? undefined : check} change={locked ? undefined : change} busy={locked} />}
     </div>
     {!locked && <Button look="quiet" icon="spark" className="remake" onClick={remake}>{m.animation ? 'Remake' : 'Make new'}</Button>}
   </li>
@@ -256,7 +264,7 @@ export const PlanPage: React.FC<StageProps> = ({p, set, story, go}) => {
               <label className="check-line"><Switch label={`Use the ${track.label}`} on={track.on !== false} set={(v) => setTrack(t, {on: v, approved: null})} />Use this track</label>
               {!track.approved && track.on !== false && <Button look="quiet" icon="check" disabled={busy} onClick={() => ask([t])}>Approve this track</Button>}
             </div>
-            <ul className="moments">{track.items.map((m, i) => <MomentRow key={m.id} m={m} i={i} open={picked === m.id} locked={busy} remake={() => setRemaking(m)} check={() => void story.run('newanim', on, {id: m.animation, check: true, moment: m.id, look: p.look})} made={madeOf(m)} />)}</ul>
+            <ul className="moments">{track.items.map((m, i) => <MomentRow key={m.id} m={m} i={i} open={picked === m.id} locked={busy} remake={() => setRemaking(m)} check={() => void story.run('newanim', on, {id: m.animation, check: true, moment: m.id, look: p.look})} change={(note) => void story.run('newanim', on, {id: m.animation, note, about: m.what, line: m.line, seconds: m.end - m.start, moment: m.id, look: p.look})} made={madeOf(m)} />)}</ul>
           </details>
         );
       })}

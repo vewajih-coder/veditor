@@ -836,3 +836,5 @@ html[data-motion='reduced'] .door:hover { transform: none; }
 .check-verdict .check-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .check-verdict ul { margin: 0; padding-left: 18px; }
 .check-verdict.left ul { color: var(--warn, inherit); }
+.check-verdict .check-change { display: grid; gap: 6px; }
+.check-verdict .check-change textarea { width: 100%; resize: vertical; }
