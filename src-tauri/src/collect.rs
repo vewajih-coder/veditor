@@ -104,6 +104,11 @@ pub fn collect(dir: &Path, index: Option<&Path>) -> Result<Collected, String> {
             if !real.is_file() || crate::story::kind(&real).is_none() {
                 continue;
             }
+            // Only the project's own files, and files of his library that the app's index knows. The board is written by the AI.
+            let own = dir.canonicalize().is_ok_and(|d| real.starts_with(d));
+            if !own && !index.and_then(Path::parent).is_some_and(|data| indexed(data, &path)) {
+                continue;
+            }
             let m = media.iter().find(|m| m["file"].as_str() == Some(src));
             let from = m.and_then(|m| m["from"].as_str()).unwrap_or(src);
             let new = match named.get(&real) {
@@ -224,7 +229,8 @@ mod tests {
             {"file": abs("clip.mov"), "from": abs("clip.mov"), "where": "library", "licence": "Your own library"},
         ]).to_string()).unwrap();
         let index = d.path().join("index.json");
-        fs::write(&index, json!({"files": {abs("IMG_2041.JPG"): {"name": "Oil pump jack"}}}).to_string()).unwrap();
+        fs::write(&index, json!({"files": {abs("IMG_2041.JPG"): {"name": "Oil pump jack"}, abs("clip.mov"): {"name": "Smoke"}}}).to_string()).unwrap();
+        fs::write(d.path().join("secret.png"), "not his library").unwrap();
         fs::create_dir_all(p.join("storyboard")).unwrap();
         fs::write(p.join("storyboard/board.json"), json!({"scenes": [
             {"id": "c2", "start": 75.5, "text": "Then a man, sitting.", "props": {"pictures": [{"search": "man on a bench", "src": "assets/images/b.png"}, {"search": "man on a bench", "src": "assets/images/b2.png"}]}},
@@ -232,6 +238,8 @@ mod tests {
             {"id": "c3", "start": 80.0, "text": "Smoke, again \"twice\".", "props": {"search": "factory smoke", "src": abs("clip.mov")}},
             {"id": "c4", "start": 90.0, "text": "The man again.", "props": {"search": "anything", "src": "assets/images/b.png"}},
             {"id": "c5", "start": 95.0, "text": "Drawn.", "props": {"src": "art:map"}},
+            {"id": "c6", "start": 96.0, "text": "Not allowed.", "props": {"src": d.path().join("secret.png").to_string_lossy()}},
+            {"id": "c7", "start": 97.0, "text": "Not allowed.", "props": {"src": "../secret.png"}},
         ]}).to_string()).unwrap();
         let before: Vec<_> = fs::read_dir(&lib).unwrap().flatten().map(|e| (e.file_name(), fs::read(e.path()).unwrap())).collect();
         let got = collect(&p, Some(&index)).unwrap();
