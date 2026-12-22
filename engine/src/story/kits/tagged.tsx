@@ -83,7 +83,7 @@ const DRAWINGS: Record<string, Drawing> = {
 const WORDS: [RegExp, string][] = [
   [/\boil|petrol|fuel|drop|water/i, 'drop'], [/coin|cent|price|cost|cheap|pay|paid|dollar|rupee|\$|profit/i, 'coin'], [/money|cash|income|salary|revenue|budget/i, 'money'],
   [/attention|look|see|watch|view|eye|notice/i, 'eye'], [/day|week|month|year|calendar|daily|schedule/i, 'calendar'], [/time|hour|minute|second|clock|late|wait/i, 'clock'],
-  [/team|people|customers|audience|crowd|friends|everyone/i, 'people'], [/he |she |man|woman|person|owner|boss|founder|i am|i'm|me\b/i, 'person'],
+  [/team|people|customers|audience|crowd|friends|everyone/i, 'people'], [/\b(he|she|man|woman|person|owner|boss|founder|i am|i'm|me)\b/i, 'person'],
   [/factory|industry|make|produce|build|built/i, 'factory'], [/phone|app|scroll|social|tiktok|instagram|feed/i, 'phone'], [/video|youtube|content|post|reel|short/i, 'play'],
   [/camera|film|record|shoot/i, 'camera'], [/grow|rise|more|up\b|increase|better|double/i, 'chart'], [/fall|less|drop|down|lose|decline|worse/i, 'down'],
   [/idea|think|learn|know|understand|why/i, 'bulb'], [/home|house|live|family/i, 'house'], [/shop|store|business|sell|brand|company/i, 'shop'],
@@ -100,6 +100,8 @@ export const drawingsFor = (text: string, n = 1): string[] => {
   return all.slice(0, n);
 };
 export const known = (name?: string) => !!name && name in DRAWINGS;
+/** Only a drawing that the words ask for: none rather than a stand-in. */
+export const drawingSaid = (text: string): string | undefined => WORDS.find(([r]) => r.test(` ${text} `))?.[1];
 
 /** A line drawing that traces itself in, then its one coloured part fills. */
 export const Drawn: React.FC<{name: string; b: Box; at?: number; long?: number; light?: boolean}> = ({name, b, at = 0, long = 16, light}) => {

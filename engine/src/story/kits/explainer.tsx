@@ -7,7 +7,7 @@ import type {Slot} from '../slots';
 import {mixed} from '../style/material';
 import {noStop, num, places} from '../values';
 import {Big, Txt, clamp, ease, part, useFrame, type At, type Kit, type S} from './base';
-import {Drawn, Frame, Ground, Rise, Stack, Tag, drawingsFor, rise} from './tagged';
+import {Drawn, Frame, Ground, Rise, Stack, Tag, drawingSaid, drawingsFor, rise} from './tagged';
 
 /** Everything inside 12 to 13 percent of the edges. */
 const useSafe = () => { const {W, H, tall} = useFrame(); return {x: W * 0.125, y: H * (tall ? 0.14 : 0.12), w: W * 0.75, h: H * (tall ? 0.72 : 0.76)}; };
@@ -31,7 +31,9 @@ const Title: S<{text: string; accent?: string; kicker?: string; number?: number}
 const Statement: S<{text: string; accent?: string | string[]; picture?: Slot}> = ({p, dur}) => {
   const {W} = useFrame(), s = useSafe();
   if (p.picture) return <><Ground /><TagAndPicture text={p.text} pic={p.picture} dur={dur} /></>;
-  const [one] = drawingsFor(p.text);
+  // A drawing only when the words name one; otherwise the sentence alone, big and centred, never a stand-in figure.
+  const one = drawingSaid(p.text);
+  if (!one) return <><Ground /><Stack text={p.text} accent={p.accent} b={part(s, 0.04, 0.22, 0.92, 0.56)} at={0} max={(W * 6.2) / 100} /></>;
   return <><Ground /><Tag text={p.text} x={W / 2} y={s.y} at={0} max={s.w} /><Drawn name={one} b={part(s, 0.25, 0.26, 0.5, 0.66)} at={6} long={14} /></>;
 };
 
