@@ -276,7 +276,17 @@ def even(line: list[dict], most: int = 7) -> list[list[dict]]:
     return [line[len(line) * i // n:len(line) * (i + 1) // n] for i in range(n)]
 
 
-def written(folder: Path, name: str, said: list[dict]) -> list[str]:
+PUNCT = re.compile(r"[.,!?;:\"“”‘’«»…()\[\]{}۔،؟]|(?<![\w])['’-]+|['’-]+(?![\w])|^[—–-]+$")
+
+
+def unpunctuated(word: str) -> str:
+    """The word without its punctuation, as the subtitles show it when punctuation is off. Apostrophes and hyphens inside a word stay."""
+    return PUNCT.sub("", word)
+
+
+def written(folder: Path, name: str, said: list[dict], punctuation: bool = True) -> list[str]:
+    if not punctuation:
+        said = [w2 for w2 in ({**w, "word": unpunctuated(w["word"])} for w in said) if w2["word"]]
     blocks = [b for ln in lines_of(said) for b in even(ln["words"])]
     for suffix, groups in (("", blocks), (".words", [[w] for w in said])):
         cue = lambda g, comma: f"{clock(g[0]['start'], comma)} --> {clock(g[-1]['end'], comma)}\n{' '.join(w['word'] for w in g)}\n"  # noqa: E731

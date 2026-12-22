@@ -31,6 +31,8 @@ export type StoryProject = {
   turn?: number;
   /** Null: no subtitles. Left out: the look's own, if it has any. 'default': the look's own, or ones made from its font and colours. */
   subtitles?: SubtitleStyle | 'default' | null;
+  /** False: the subtitles show no punctuation. */
+  punctuation?: boolean;
   words?: Word[];
   voice?: string | null;
   /** Music under everything, and short sounds at their moments. */

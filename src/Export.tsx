@@ -6,6 +6,7 @@ import {isUrdu} from '../engine/src/story/words';
 import {UrduRule} from './Engines';
 import {mb} from './Cleanup';
 import {StoryTask, type StageProps} from './Research';
+import {SubtitleChoice} from './Subtitles';
 import {SocialPosts} from './Social';
 import {clock, cutsOf, fileOf, type CutName, type Exported} from './story';
 import {CollectMedia} from './MediaLibrary';
@@ -65,7 +66,7 @@ const Made: React.FC<{e: Exported; first: boolean}> = ({e, first}) => {
   );
 };
 
-export const Export: React.FC<StageProps & {talking: string | null}> = ({p, story, path, go, talking}) => {
+export const Export: React.FC<StageProps & {talking: string | null}> = ({p, set, story, path, go, talking}) => {
   const {attempt} = useApp();
   const cuts = cutsOf(p);
   const [cut, setCut] = useState<CutName>('main');
@@ -114,6 +115,7 @@ export const Export: React.FC<StageProps & {talking: string | null}> = ({p, stor
           {film.version !== chosen.version && <Note icon="info">The newest version is not approved yet, so this is version {chosen.version}.</Note>}
           {formats.length > 1 && <Pills label="Shapes" options={formats.map((f) => ({id: f, label: f}))} on={shapes} toggle={(f) => setShapes(toggle(shapes, f))} />}
           {urdu && <UrduRule />}
+          <SubtitleChoice p={p} set={set} disabled={busy} />
           <Panel>
             <Row label="The whole video" help="An MP4 in full quality, ready to upload."><Switch label="The whole video" on={whole} set={setWhole} /></Row>
             {whole && p.captions && <Row label="Subtitles in the picture" help="Off when you upload the SRT file instead."><Switch label="Subtitles in the picture" on={captions} set={setCaptions} /></Row>}

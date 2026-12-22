@@ -68,7 +68,12 @@ export type SubtitleStyle = {
   edge: {kind: 'none' | 'outline' | 'box'; color: Hex};
   /** `y` is the centre of the subtitle, 0 at the top and 1 at the bottom, used when place is "custom". */
   position: {place: 'bottom' | 'lower-third' | 'middle' | 'top' | 'custom'; y?: number};
+  /** False: no full stops, commas, question marks or quotes on screen. Apostrophes and hyphens inside a word stay. */
+  punctuation?: boolean;
 };
+
+/** A word without its punctuation: "world," "(yes)" and "end." lose the marks; "don't" and "well-known" keep theirs. */
+export const unpunctuated = (w: string): string => w.replace(/[.,!?;:"“”‘’«»…()[\]{}۔،؟]|(?<![\p{L}\p{N}])['’-]+|['’-]+(?![\p{L}\p{N}])|^[—–-]+$/gu, '');
 
 /** Parts of the frame the apps cover with their own buttons and captions, as a share of the height. */
 export const SAFE = {'16:9': {top: 0.06, bottom: 0.06}, '9:16': {top: 0.13, bottom: 0.21}} as const;

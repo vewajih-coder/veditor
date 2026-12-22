@@ -1,7 +1,7 @@
 // node --test src/look.test.ts
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {contrast, fontFor, lookFromTheme, parseHex, parseHexList, SAFE, subtitleY, themeFromLook, type Look} from './look.ts';
+import {contrast, fontFor, lookFromTheme, parseHex, parseHexList, SAFE, subtitleY, themeFromLook, type Look, unpunctuated} from './look.ts';
 
 test('pasted hex codes', () => {
   for (const ok of ['#ff7a00', 'FF7A00', ' ff7a00 ']) assert.equal(parseHex(ok), '#FF7A00');
@@ -57,4 +57,8 @@ test('subtitles stay in the safe zone wherever he puts them', () => {
       const y = subtitleY(position, format, 0.1);
       assert.ok(y - 0.05 >= SAFE[format].top - 1e-9 && y + 0.05 <= 1 - SAFE[format].bottom + 1e-9, `${format} ${position.place}`);
     }
+});
+
+test('subtitles without punctuation keep the words whole', () => {
+  assert.deepEqual(['world,', '(yes)', 'end.', "don't", 'well-known', '"quoted"', '—', 'Hormozi\'s', 'why?'].map(unpunctuated), ['world', 'yes', 'end', "don't", 'well-known', 'quoted', '', "Hormozi's", 'why']);
 });

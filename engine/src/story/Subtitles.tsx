@@ -3,7 +3,7 @@ import React, {useMemo} from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
 import {URDU_FONTS, spelled} from '../fonts';
 import {enter} from '../lib/anim';
-import {SUBTITLE_HEIGHT, captionOf, readableOn, subtitleY, type SubtitleStyle} from '../look';
+import {SUBTITLE_HEIGHT, captionOf, readableOn, subtitleY, unpunctuated, type SubtitleStyle} from '../look';
 import type {Word} from './types';
 import {group, isUrdu, showing} from './words';
 
@@ -19,7 +19,8 @@ export const Subtitles: React.FC<{words: Word[]; look: SubtitleStyle}> = ({words
   if (!now) return null;
   const urdu = now.some((w) => isUrdu(w.word));
   const room = W * (tall ? 0.648 : 0.8);
-  const shown = (w: string) => (urdu ? w : c.caps ? w.toUpperCase() : c.lower ? w.toLowerCase() : w);
+  const plain = (w: string) => (look.punctuation === false ? unpunctuated(w) : w);
+  const shown = (w: string) => plain(urdu ? w : c.caps ? w.toUpperCase() : c.lower ? w.toLowerCase() : w);
   // Long words get smaller instead of leaving the safe zone, and two lines never become three.
   const letters = Math.max(...now.map((w) => w.word.length)), all = now.reduce((n, w) => n + w.word.length + 1, 0);
   const wide = /anton|bebas|oswald|condensed/i.test(look.font.family) ? 0.46 : 0.6;

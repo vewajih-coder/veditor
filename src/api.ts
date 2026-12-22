@@ -105,6 +105,8 @@ export type Project = {
   captions: boolean;
   /** Left out: as the style has them. */
   subtitles?: SubtitleStyle | null;
+  /** False: subtitles without punctuation. */
+  punctuation?: boolean;
   /** What to read before the research. */
   sources?: Source[];
   /** Names and words the transcript often gets wrong. */

@@ -1,10 +1,10 @@
 import {open as choose} from '@tauri-apps/plugin-dialog';
 import React, {useEffect, useState} from 'react';
-import {CAPTIONS, type CaptionName, type SubtitleStyle} from '../engine/src/look';
-import {call} from './api';
+import {CAPTIONS, defaultSubtitles, type CaptionName, type SubtitleStyle} from '../engine/src/look';
+import {call, dressedLook, splitLook, type Project} from './api';
 import {useApp} from './App';
 import {Colour, FontPick, LookView} from './Looks';
-import {Field, Note, Segments} from './ui';
+import {Field, Note, Panel, Row, Segments, Switch} from './ui';
 
 const PLACES = [['bottom', 'Bottom'], ['lower-third', 'Lower third'], ['middle', 'Middle'], ['top', 'Top'], ['custom', 'My own height']] as const;
 const EDGES = [['none', 'None'], ['outline', 'Outline'], ['box', 'Box']] as const;
@@ -83,4 +83,27 @@ export const UrduFont: React.FC = () => {
   return font
     ? <p className="hint">Urdu text is written right to left in {font.replace(/\.[^.]+$/, '')}. <button type="button" className="link" onClick={() => void pick()}>Pick another font file</button></p>
     : <Note icon="warn">Urdu text needs the font Jameel Noori Nastaleeq Kasheeda, which is not on this PC. <button type="button" className="link" onClick={() => void pick()}>Pick font file</button></Note>;
+};
+
+/** The three choices about subtitles, where he makes and exports the video: on or off, which kind, and punctuation. */
+export const SubtitleChoice: React.FC<{p: Project; set: (c: Partial<Project>) => void; disabled?: boolean}> = ({p, set, disabled}) => {
+  const {look, palette} = splitLook(p);
+  const theme = dressedLook(look || 'clean', palette);
+  const now = p.subtitles ?? theme.subtitles ?? defaultSubtitles(theme);
+  const kinds = Object.entries(CAPTIONS) as [CaptionName, (typeof CAPTIONS)[CaptionName]][];
+  return (
+    <Panel title="Subtitles">
+      <Row label="Subtitles" help="Every spoken word on screen, in time with the voice. The SRT file comes with the export either way."><Switch label="Subtitles" on={p.captions} disabled={disabled} set={(captions) => set({captions})} /></Row>
+      {p.captions && (
+        <>
+          <Row label="Which kind" help={CAPTIONS[now.style]?.about}>
+            <select aria-label="Which kind of subtitles" value={now.style} disabled={disabled} onChange={(e) => set({subtitles: worn(now, e.target.value as CaptionName)})}>
+              {kinds.map(([id, c]) => <option key={id} value={id}>{c.label}</option>)}
+            </select>
+          </Row>
+          <Row label="Punctuation" help="Off: no full stops, commas or question marks on screen or in the SRT file. Apostrophes stay."><Switch label="Punctuation" on={p.punctuation !== false} disabled={disabled} set={(on) => set({punctuation: on})} /></Row>
+        </>
+      )}
+    </Panel>
+  );
 };

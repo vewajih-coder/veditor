@@ -125,8 +125,8 @@ export const Segments: React.FC<{label: string; options: string[]; on: string; s
   </div>
 );
 
-export const Switch: React.FC<{label: string; on: boolean; set: (v: boolean) => void}> = ({label, on, set}) => (
-  <button type="button" role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? 'on' : ''}`} onClick={() => set(!on)}><i /></button>
+export const Switch: React.FC<{label: string; on: boolean; set: (v: boolean) => void; disabled?: boolean}> = ({label, on, set, disabled}) => (
+  <button type="button" role="switch" aria-checked={on} aria-label={label} className={`switch ${on ? 'on' : ''}`} disabled={disabled} onClick={() => set(!on)}><i /></button>
 );
 
 /** A rounded group of setting rows. */

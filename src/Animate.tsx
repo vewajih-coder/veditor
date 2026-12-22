@@ -14,6 +14,7 @@ import {StepAi, StoryTask, type StageProps} from './Research';
 import {clock, cutsOf, fileOf, type CutName, type Film, type FilmLine, type FilmScene, type Say, type Word} from './story';
 import {SoundsTab} from './Sounds';
 import {TextLine} from './Transcribe';
+import {SubtitleChoice} from './Subtitles';
 import {sameWay, WayPick} from './Ways';
 import {Button, Confirm, Dialog, Field, Icon, Note, Segments, type IconName} from './ui';
 
@@ -38,7 +39,7 @@ const projectOf = (film: Film, p: Project, path: string, small: boolean, urdu: s
     mode: 'story', fps: FPS, duration: film.duration, theme: withFontFiles(theme), palette: null, words: film.words, names: film.names, only: only ? [only] : null,
     scenes: film.scenes.map((s) => (s.track === 't4b' ? {...s, props: mapSrc(s.props, (f) => here(f, stamps.get(f)))} : s)),
     layers: (film.layers ?? []).map((s) => (s.track === 't4b' ? {...s, props: mapSrc(s.props, (f) => here(f, stamps.get(f)))} : s)),
-    subtitles: p.captions ? withFontFile(p.subtitles ?? theme.subtitles ?? defaultSubtitles(theme)) : null,
+    subtitles: p.captions ? withFontFile(p.subtitles ?? theme.subtitles ?? defaultSubtitles(theme)) : null, punctuation: p.punctuation !== false,
     voice: film.sound ? here(film.sound) : null,
     bed: film.music ? {...film.music, file: here(film.music.file)} : null, effects: heard(film.effects ?? [], film.scenes, p.sfx || 'track').map((e) => ({...e, file: here(e.file)})),
     footage: film.footage ? {src: here(small ? '.cache/film/footage.mp4' : film.footage.file, film.made), face: film.footage.face} : null,
@@ -241,9 +242,10 @@ const CaptionsTab: React.FC<{film: Film; p: Project; locked: boolean; setWords: 
   const odd = rows.flatMap((r) => r.words.flatMap((w) => { const right = asNamed(w.word); return right ? [{...r, w, right}] : []; }));
   const shown = only ? rows.filter((r) => odd.some((o) => o.l === r.l)) : rows;
   const fix = (o: (typeof odd)[number]) => setWords(o.l, o.words.map((w) => (w === o.w ? {...w, word: w.word.replace(/[\p{L}\p{N}'’-]+/u, o.right)} : w)));
-  if (!p.captions) return <p className="soft">Subtitles are off for this video. <button type="button" className="link" onClick={() => set({captions: true})}>Switch them on</button></p>;
+  if (!p.captions) return <SubtitleChoice p={p} set={set} disabled={locked} />;
   return (
     <>
+      <SubtitleChoice p={p} set={set} disabled={locked} />
       <p className="soft">Read them once before they go on the video. Click a line to correct it. The voice and the times stay.</p>
       <Field label="Names and special words" hint="With commas between them. Words that look like one of these are pointed out below."><input value={p.names ?? ''} maxLength={400} onChange={(e) => set({names: e.target.value})} /></Field>
       {odd.length > 0 && (

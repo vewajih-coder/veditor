@@ -155,7 +155,7 @@ def make(project: Path, cut: str, ask: dict) -> None:
             step(0.92 + 0.02 * i, "Measuring it for flashes again")
             flashes += [{"shape": f["shape"], "start": a, "end": b} for a, b in films.flashes(out / f["file"])]
         if film["words"] and not p.get("noText"):  # no text on screen: no subtitle files either
-            for f in words.written(out, name, film["words"]):
+            for f in words.written(out, name, film["words"], p.get("punctuation", True) is not False):
                 files.append({"file": f, "what": "words", "shape": ""})
         owed = credits(project, p, cut, film)
         if films.unpaid(film):

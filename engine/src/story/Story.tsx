@@ -139,7 +139,10 @@ export const Story: React.FC<StoryProject> = (p) => {
   const {fps} = useVideoConfig();
   const on = (track?: string) => !p.only || !track || p.only.includes(track);
   // Where the graphics leave room for the subtitles stays the same when only one track is shown.
-  const subtitles = useMemo(() => (p.subtitles === 'default' ? theme.subtitles ?? defaultSubtitles(theme) : p.subtitles === undefined ? theme.subtitles ?? null : p.subtitles), [p.subtitles, theme]);
+  const subtitles = useMemo(() => {
+    const s = p.subtitles === 'default' ? theme.subtitles ?? defaultSubtitles(theme) : p.subtitles === undefined ? theme.subtitles ?? null : p.subtitles;
+    return s && p.punctuation === false ? {...s, punctuation: false} : s;
+  }, [p.subtitles, p.punctuation, theme]);
   const list = useMemo(() => applyTitles(p.scenes, p.titles), [p.scenes, p.titles]);
   const starts = list.map((s) => Math.round(s.start * fps));
   // The opening, about the first 30 seconds, may be drawn in a style of its own (the Intro track).

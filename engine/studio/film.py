@@ -653,7 +653,7 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     hook = p.get("hookLook")
     who = lip_sync(project, cut, film, small)
     return {**who, "mode": "story", "theme": looks.saved(look), "palette": looks.saved(p.get("palette") or None), "opening": {"theme": looks.saved(hook), "until": opening_end(scenes)} if hook else None, "width": w, "height": h, "fps": stills.FPS, "duration": film["duration"],
-            "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") and not p.get("noText") else None, "words": film["words"], "urdu": str(urdu) if urdu else None, "scenes": scenes, "layers": layers, "names": [] if p.get("noText") else film["names"],
+            "subtitles": looks.subtitles(look, p.get("subtitles")) if p.get("captions") and not p.get("noText") else None, "words": film["words"], "punctuation": p.get("punctuation", True) is not False, "urdu": str(urdu) if urdu else None, "scenes": scenes, "layers": layers, "names": [] if p.get("noText") else film["names"],
             "voice": str(project / film["sound"]) if film.get("sound") else None, "footage": foot,
             "bed": {**music, "file": str(project / music["file"])} if music else None, "titles": None if p.get("noText") else p.get("titles") or None, "effects": [{**e, "file": str(project / e["file"])} for e in sounds.heard(p, film)]}
 
