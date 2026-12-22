@@ -74,7 +74,29 @@ fn clock(sec: f64) -> String {
     format!("{}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
 }
 
+/// A network or device path (`\\server\share`, `//x`, `\\?\`). Touching one can send his Windows sign-in to that machine, so
+/// such a path is used only when it is, by its letters alone, under a folder his media library indexes.
+pub fn remote(raw: &str) -> bool {
+    let r = raw.trim_start();
+    r.starts_with("\\\\") || r.starts_with("//") || r.starts_with("\\/") || r.starts_with("/\\")
+}
+
+/// `raw` is under one of the indexed folders, compared as text before anything on disk is touched.
+pub fn under_roots(data: &Path, raw: &str) -> bool {
+    let low = |s: &str| s.replace('/', "\\").trim_end_matches('\\').to_lowercase();
+    let file = low(raw);
+    if file.split('\\').any(|p| p == "..") {
+        return false;
+    }
+    json_file(&data.join("index.json"))["roots"].as_array().into_iter().flatten().filter_map(|r| r.as_str()).any(|r| {
+        let root = low(r);
+        !root.is_empty() && file.starts_with(&format!("{root}\\"))
+    })
+}
+
 fn csv(cells: &[String]) -> String {
+    // A cell that starts like a formula is read by Excel as text, so a script line can not run as a formula.
+    let cells: Vec<String> = cells.iter().map(|c| if c.starts_with(['=', '+', '-', '@', '\t', '\r']) { format!("'{c}") } else { c.clone() }).collect();
     cells.iter().map(|c| if c.contains([',', '"', '\n', '\r']) { format!("\"{}\"", c.replace('"', "\"\"")) } else { c.clone() }).collect::<Vec<_>>().join(",")
 }
 
@@ -99,6 +121,9 @@ pub fn collect(dir: &Path, index: Option<&Path>) -> Result<Collected, String> {
         pictures(&s["props"], &mut found);
         for slot in found {
             let src = slot["src"].as_str().unwrap_or_default();
+            if remote(src) && !index.and_then(Path::parent).is_some_and(|data| under_roots(data, src)) {
+                continue;
+            }
             let path = if Path::new(src).is_absolute() { PathBuf::from(src) } else { dir.join(src.replace('/', "\\")) };
             let Ok(real) = path.canonicalize() else { continue };
             if !real.is_file() || crate::story::kind(&real).is_none() {
@@ -145,6 +170,11 @@ pub fn collect(dir: &Path, index: Option<&Path>) -> Result<Collected, String> {
 
 /// A file the media library index knows, or one under a folder it indexes.
 pub fn indexed(data: &Path, file: &Path) -> bool {
+    let raw = file.to_string_lossy();
+    // A network or device path only under an indexed folder, checked before the disk is touched.
+    if remote(&raw) && !under_roots(data, &raw) {
+        return false;
+    }
     let idx = json_file(&data.join("index.json"));
     let Ok(real) = file.canonicalize() else { return false };
     if crate::story::kind(&real).is_none() || !real.is_file() {
@@ -154,9 +184,7 @@ pub fn indexed(data: &Path, file: &Path) -> bool {
     if under {
         return true;
     }
-    // A network or device path only under an indexed folder.
-    let raw = file.to_string_lossy();
-    if raw.starts_with("\\\\") || raw.starts_with("//") {
+    if remote(&raw) {
         return false;
     }
     idx["files"].as_object().into_iter().flatten().any(|(k, _)| Path::new(k).canonicalize().is_ok_and(|p| p == real))
@@ -176,6 +204,25 @@ pub fn library(data: &Path) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn network_paths_only_under_an_indexed_folder_and_no_formulas_in_the_list() {
+        for r in ["\\\\pc\\share\\a.png", "//pc/share/a.png", "\\\\?\\C:\\a.png", " \\\\pc\\a.png", "\\/pc/a.png"] {
+            assert!(remote(r), "{r}");
+        }
+        assert!(!remote("C:\\a.png") && !remote("assets/images/a.png"));
+        let data = std::env::temp_dir().join(format!("veditor-roots-{}", std::process::id()));
+        fs::create_dir_all(&data).unwrap();
+        fs::write(data.join("index.json"), json!({"roots": ["\\\\NAS\\Pictures\\"], "files": {}}).to_string()).unwrap();
+        assert!(under_roots(&data, "\\\\nas\\pictures\\trip\\a.png"));
+        assert!(under_roots(&data, "//nas/pictures/a.png"));
+        assert!(!under_roots(&data, "\\\\nas\\pictures2\\a.png"));
+        assert!(!under_roots(&data, "\\\\nas\\pictures\\..\\x\\a.png"));
+        assert!(!under_roots(&data, "\\\\evil\\a.png"));
+        assert!(!indexed(&data, Path::new("\\\\evil\\share\\a.png")));
+        let _ = fs::remove_dir_all(&data);
+        assert_eq!(csv(&["=HYPERLINK(1)".into(), "-2".into(), "a, b".into(), "ok".into()]), "'=HYPERLINK(1),'-2,\"a, b\",ok");
+    }
 
     fn project(d: &Path) -> PathBuf {
         let new: crate::projects::NewProject = serde_json::from_value(json!({"name": "A", "mode": "topic", "formats": ["16:9"], "look": "", "voice": ""})).unwrap();

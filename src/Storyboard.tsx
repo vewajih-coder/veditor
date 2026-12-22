@@ -25,7 +25,8 @@ const keyOf = (place: string) => place.split('/')[1] ?? '';
 const placeOf = (scene: string, key: string) => (key ? `${scene}/${key}` : scene);
 const isVideo = (f: string) => VIDEOS.includes(f.split('.').pop()!.toLowerCase());
 /** Where a linked file is: in the project, or a file of his library used where it is. */
-const onDisk = (path: string, file: string) => (/^([a-zA-Z]:[\\/]|\\\\)/.test(file) ? file : `${path}\\${file.replaceAll('/', '\\')}`);
+// A network path (\\server or //server) is never shown: opening one can send his Windows sign-in to that machine.
+const onDisk = (path: string, file: string) => (/^\s*[\\/][\\/]/.test(file) ? '' : /^[a-zA-Z]:[\\/]/.test(file) ? file : `${path}\\${file.replaceAll('/', '\\')}`);
 
 /** Width and height of a picture or a clip, read by the window itself. */
 const sizeOf = (url: string, video: boolean) => new Promise<[number, number] | undefined>((ok) => {

@@ -253,6 +253,9 @@ pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
 /// Use a file of his media library where it is, without a copy. Listed so the renderer accepts it; nothing is copied or changed.
 pub fn link_in_place(dir: &Path, file: &str, scene: &str, reason: &str) -> Result<Value, String> {
     projects::read(dir)?;
+    if crate::collect::remote(file) {
+        return Err("Files on another computer can not be used in place. Copy them into the project instead.".into());
+    }
     let from = Path::new(file);
     let kind = kind(from).ok_or(format!("{} is not a picture or a video VEditor can use.", name(from)))?;
     if !from.is_absolute() || !from.is_file() {
