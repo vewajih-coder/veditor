@@ -19,18 +19,26 @@ export const Footage: React.FC<{src: string; face?: Side}> = ({src, face: at = '
 const WIDE = 1080;
 
 /** A graphic beside him in 16:9, on the side he is not. In 9:16 it stands centred in the lower half, clear of his face. */
-export const BesideCard: React.FC<{face?: Side; dur: number; children: React.ReactNode}> = ({face: at = 'centre', dur, children}) => {
+export const BesideCard: React.FC<{face?: Side; place?: [number, number, number, number] | null; dur: number; children: React.ReactNode}> = ({face: at = 'centre', place, dur, children}) => {
   const {width: W, height: H} = useVideoConfig();
   const frame = useCurrentFrame();
   const t = useTheme();
   const box = useBox(), tall = H > W;
   const w = tall ? box.w : W * 0.31, h = tall ? box.h * 0.4 : Math.min(box.h, H * 0.74);
-  const left = tall ? box.x : at === 'right' ? W * 0.05 : W * 0.95 - w, top = tall ? box.y + box.h - h : box.y + (box.h - h) / 2;
-  const scale = w / WIDE, high = h / scale;
+  let left = tall ? box.x : at === 'right' ? W * 0.05 : W * 0.95 - w, top = tall ? box.y + box.h - h : box.y + (box.h - h) / 2;
+  // The free space found in his video: the card is as big as fits there, at most the usual size, centred in it.
+  let cw = w, ch = h;
+  if (place) {
+    const [px, py, pw, ph] = place, room = {x: px * W, y: py * H, w: pw * W, h: ph * H};
+    const fit = Math.min(1, room.w / w, room.h / h);
+    cw = w * fit; ch = h * fit;
+    left = room.x + (room.w - cw) / 2; top = room.y + (room.h - ch) / 2;
+  }
+  const scale = cw / WIDE, high = ch / scale;
   const come = enter(frame, 0, 13), go = enter(dur - frame, 0, 9), shown = Math.min(come, go);
   const way = tall ? `translateY(${(1 - come) * 46}px)` : `translateX(${(1 - come) * (at === 'right' ? -60 : 60)}px)`;
   return (
-    <div style={{position: 'absolute', left, top, width: w, height: h, opacity: shown, transform: way, borderRadius: 26, overflow: 'hidden', background: t.colors.background, boxShadow: '0 24px 70px rgba(0,0,0,0.38), 0 4px 14px rgba(0,0,0,0.22)'}}>
+    <div style={{position: 'absolute', left, top, width: cw, height: ch, opacity: shown, transform: way, borderRadius: 26, overflow: 'hidden', background: t.colors.background, boxShadow: '0 24px 70px rgba(0,0,0,0.38), 0 4px 14px rgba(0,0,0,0.22)'}}>
       <div style={{position: 'absolute', left: 0, top: 0, width: WIDE, height: high, transform: `scale(${scale})`, transformOrigin: '0 0'}}>
         <ShapeProvider value={{W: WIDE, H: high, tall: true}}><BoxProvider value={{x: 84, y: 84, w: WIDE - 168, h: high - 168}}>{children}</BoxProvider></ShapeProvider>
       </div>

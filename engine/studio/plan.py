@@ -14,7 +14,7 @@ import os
 import re
 from pathlib import Path
 
-from . import llm, looks, story
+from . import llm, looks, seen, story
 from .head import read, write
 from .progress import result, step
 
@@ -185,17 +185,37 @@ def what_is_there(project: Path, p: dict, cut: str) -> tuple[str, list[dict], li
         "PICTURES AND CLIPS ALREADY IN THE PROJECT (reuse before anything new):\n" + ("\n".join(f"- {m['file']} ({m['kind']})" for m in media) or "none"),
         "FACTS (only these numbers, names and dates may be on screen):\n" + ("\n".join(f"- {f.get('text', '')}" for f in facts[:80]) or "none"),
         "VOICE: " + (str(p.get("voice")) if p.get("voice") else "none chosen yet") + f". SOUND EFFECTS: {p.get('sfx') or 'off'}. CAPTIONS: {'on' if p.get('captions') else 'off'}.",
-        learned_line(p),
+        seen.in_words(read(project / "storyboard" / "seen.json")) if p.get("mode") == "footage" else "",
+        learned_line(p, project),
         story.script_text(lines),
     ]
     return "\n\n".join(x for x in parts if x), lines, missing
 
 
-def learned_line(p: dict) -> str:
+def learned_key(p: dict, project: Path | None = None) -> str:
+    """Over his own recording, what it learns belongs to the kind of recording (a tutorial, a podcast...); else to the kind of video."""
+    got = read(project / "storyboard" / "seen.json") if project and p.get("mode") == "footage" else None
+    return f"video: {got['kind']}" if got and got.get("kind") else story.kind_of(p)
+
+
+def learn(p: dict, project: Path, what: str) -> None:
+    """Keeps one thing he taught it, for the next video of the same kind. Only on this PC; the newest 40 per kind."""
+    what = story.said(what)[:300]
+    if not what:
+        return
+    root = animations_dir().parent / "learned.json"
+    data = read(root) or {}
+    key = learned_key(p, project)
+    data[key] = [n for n in data.get(key, []) if n != what][-39:] + [what]
+    root.parent.mkdir(parents=True, exist_ok=True)
+    write(root, data)
+
+
+def learned_line(p: dict, project: Path | None = None) -> str:
     """What he taught it on earlier videos of the same kind: his notes, approvals and rejections, kept on this PC."""
     root = animations_dir().parent / "learned.json"
     data = read(root) or {}
-    notes = data.get(story.kind_of(p)) or []
+    notes = data.get(learned_key(p, project)) or []
     if not notes:
         return ""
     return "LEARNED FROM HIS PAST NOTES on this kind of video (follow them unless a direction says otherwise):\n" + "\n".join(f"- {n}" for n in notes[-12:])
@@ -280,6 +300,7 @@ def analyze(project: Path, cut: str, ask: dict | None = None) -> None:
     """Reads everything and writes the plan. `ask.note` is a change he wrote in the box under the plan."""
     p = story.load(project)
     note = story.said((ask or {}).get("note"))
+    looked = seen.look(project) if p.get("mode") == "footage" else None
     step(0.03, "Reading everything the project has")
     told, lines, missing = what_is_there(project, p, cut)
     old = read(plan_path(project, cut)) or {}
@@ -307,11 +328,14 @@ def analyze(project: Path, cut: str, ask: dict | None = None) -> None:
         raise SystemExit(f"{llm.name()} sent back an empty plan. Nothing was changed.")
     ai_missing = [{"what": story.said(m.get("what"))[:200], "why": story.said(m.get("why"))[:300], "fix": story.said(m.get("fix"))[:300]}
                   for m in (res.get("missing") or []) if isinstance(m, dict) and story.said(m.get("what"))]
-    plan = {"made": story.now(), "approved": None, "understood": [story.said(u)[:300] for u in (res.get("understood") or []) if story.said(u)][:6],
+    first = [f"It looks like a {looked['kind']}. {looked.get('why', '')}".strip()] if looked else []
+    plan = {"made": story.now(), "approved": None, "understood": first + [story.said(u)[:300] for u in (res.get("understood") or []) if story.said(u)][:6 - len(first)],
             "corrections": corrections, "missing": (missing + ai_missing)[:20], "tracks": tracks, "summary": summary(tracks),
             "minutes": res.get("minutes") if isinstance(res.get("minutes"), (int, float)) else None,
-            "from": story.made_from(p, "direction", "scriptDirection", "animDirection"), "autoApprove": bool(old.get("autoApprove"))}
+            "from": story.made_from(p, "direction", "scriptDirection", "animDirection"), "autoApprove": bool(old.get("autoApprove")),
+            "learned": {"kind": learned_key(p, project).removeprefix("video: "), "count": len((read(animations_dir().parent / "learned.json") or {}).get(learned_key(p, project)) or [])}}
     if note:
+        learn(p, project, f"He asked: {note}")
         plan["before"] = old.get("tracks")
         story.changed_note(project, "plan", note, res.get("changed"))
     write(plan_path(project, cut), plan)
@@ -418,6 +442,9 @@ def understood(project: Path, cut: str, ask: dict) -> None:
     fixes = [story.said(c)[:300] for c in ask.get("corrections") or [] if story.said(c)]
     plan["corrections"] = list(dict.fromkeys([*plan.get("corrections", []), *fixes]))[-12:]
     write(plan_path(project, cut), plan)
+    p = story.load(project)
+    for f in fixes:
+        learn(p, project, f"He corrected: {f}")
 
 
 STEPS = {"analyze": lambda p, c, a: analyze(p, c, a), "approve": lambda p, c, a: approve(p, c, a), "make": lambda p, c, a: make(p, c)}

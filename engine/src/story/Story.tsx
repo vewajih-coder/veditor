@@ -159,7 +159,7 @@ export const Story: React.FC<StoryProject> = (p) => {
         const scene = <SceneStart from={from}>{opening && p.opening && s.start < p.opening.until ? <ThemeProvider theme={opening}>{drawn}</ThemeProvider> : drawn}</SceneStart>;
         return (
           <Sequence key={s.id ?? i} from={from} durationInFrames={dur} name={s.id ?? s.type}>
-            {!p.footage ? scene : s.show === 'beside' ? <BesideCard face={p.footage.face} dur={dur}>{scene}</BesideCard> : <Covering dur={dur} turn={turn}>{scene}</Covering>}
+            {!p.footage ? scene : s.show === 'beside' ? <BesideCard face={p.footage.face} place={s.place} dur={dur}>{scene}</BesideCard> : <Covering dur={dur} turn={turn}>{scene}</Covering>}
           </Sequence>
         );
       })}

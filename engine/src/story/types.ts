@@ -5,7 +5,7 @@ import type {Theme} from '../theme';
 import type {Effect, Music} from './sound';
 import type {TitleSet} from './titleset';
 
-export type SceneItem = {id?: string; start: number; end: number; type: string; props: Record<string, any>; /** Over his footage: on a card beside him, or covering him. */ show?: 'full' | 'beside' | null; track?: string};
+export type SceneItem = {id?: string; start: number; end: number; type: string; props: Record<string, any>; /** Over his footage: on a card beside him, or covering him. */ show?: 'full' | 'beside' | null; /** Over his footage: the free box a card beside him goes in, fractions of the frame [x, y, w, h]. */ place?: [number, number, number, number] | null; track?: string};
 /** A name title over the picture. */
 export type NameTitle = {id: string; start: number; end: number; name: string; role?: string};
 export type Word = {word: string; start: number; end: number};

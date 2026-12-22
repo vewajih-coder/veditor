@@ -505,6 +505,17 @@ def board(project: Path, name: str) -> None:
     if not scenes:
         raise SystemExit(f"{llm.name()} sent back no usable scenes. Try again.")
     face = {"face": res["face"] if res.get("face") in ("left", "right") else "centre"} if p["mode"] == "footage" else {}
+    if p["mode"] == "footage":
+        from . import seen
+
+        looked = read(project / "storyboard" / "seen.json")
+        if looked and looked.get("faces"):
+            face["face"] = seen.face_side(looked)
+        # A card beside him goes in the free space that was found, never over a face or text on screen.
+        if space := seen.room(looked):
+            for s in scenes:
+                if s.get("show") == "beside":
+                    s["place"] = space
     write(path(project, "board", name), {"made": now(), "scenes": scenes, "approved": None, "from": made_from(p, "direction", "animDirection"), **face})
     pictures(project, name, (0.75, 1.0))
 

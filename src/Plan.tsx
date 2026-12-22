@@ -198,6 +198,7 @@ export const PlanPage: React.FC<StageProps> = ({p, set, story, go}) => {
       <section className="understood">
         <h2>What I understood</h2>
         <ul>{plan.understood.map((u, i) => <li key={i} dir={dirOf(u)}>{u}</li>)}</ul>
+        {!!plan.learned?.count && <p className="hint">It used {plan.learned.count === 1 ? 'one thing' : `${plan.learned.count} things`} you taught it on earlier {plan.learned.kind} videos. They stay on this PC.</p>}
         {plan.corrections.length > 0 && <p className="hint">Your corrections: {plan.corrections.join(' · ')}</p>}
         <div className="toolbar">
           <input type="text" dir="auto" aria-label="Correct what it understood" placeholder="Something wrong? Correct it here" value={fix} disabled={busy} onChange={(e) => setFix(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && correct()} />

@@ -30,7 +30,7 @@ export type Moment = {id: string; first: number; last: number; start: number; en
 export type TrackId = 'intro' | 'story' | 'lists' | 'titles' | 'images' | 'captions' | 'sfx';
 export type PlanTrack = {label: string; layer: 'alpha' | 'full'; items: Moment[]; approved: number | null; on: boolean};
 export type Plan = {
-  made: number; approved: number | null; understood: string[]; corrections: string[]; missing: {what: string; why: string; fix: string}[];
+  made: number; approved: number | null; understood: string[]; corrections: string[]; /** How many of his past notes on this kind of video it used. */ learned?: {kind: string; count: number}; missing: {what: string; why: string; fix: string}[];
   tracks: Partial<Record<TrackId, PlanTrack>>; summary: {moments: number; new: number; build: number; research: number; downloads: {what: string; size: string}[]};
   minutes: number | null; from?: MadeFrom; autoApprove: boolean; before?: Plan['tracks'];
 };

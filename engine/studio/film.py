@@ -72,7 +72,7 @@ def make(project: Path, cut: str, ask: dict) -> None:
     film = {
         "lines": [{"id": x["id"], "text": x["text"], "start": x["start"], "end": x["end"], "new": bool(x["section"]) and i > 0,
                    **({k: was[x["id"]][k] for k in ("shown", "say") if was[x["id"]].get(k)} if was.get(x["id"], {}).get("text") == x["text"] else {})} for i, x in enumerate(planned)],
-        "scenes": [{k: s[k] for k in ("id", "lines", "text", "start", "end", "type", "track", "props", "idea", "show") if k in s} for s in b["scenes"]],
+        "scenes": [{k: s[k] for k in ("id", "lines", "text", "start", "end", "type", "track", "props", "idea", "show", "place") if k in s} for s in b["scenes"]],
         "names": old.get("names", []), "notes": old.get("notes", []), "approved": {}, "voice": old.get("voice"), "sound": None, "footage": None, "words": [],
         "music": old.get("music"), "effects": old.get("effects") or [],
         "board": b["approved"],

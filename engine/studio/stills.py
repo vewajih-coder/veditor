@@ -90,7 +90,7 @@ def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out:
                 x["src"] = inside(media_root, x["src"])
             said = s.get("text", "")
             long = max(1.0, s["end"] - s["start"])
-            key = json.dumps([engine, theme, palette, subtitles, s["type"], props, " ".join(file_stamp(x["src"]) for x in shown), said, round(long, 2), turn % 12, *([footage, file_stamp(footage["src"]), s.get("show")] if footage else [])], sort_keys=True)
+            key = json.dumps([engine, theme, palette, subtitles, s["type"], props, " ".join(file_stamp(x["src"]) for x in shown), said, round(long, 2), turn % 12, *([footage, file_stamp(footage["src"]), s.get("show"), s.get("place")] if footage else [])], sort_keys=True)
             for fmt in formats:
                 name = f"{s['id']}-{fmt.replace(':', 'x')}-{hashlib.sha256((key + fmt).encode()).hexdigest()[:12]}.jpg"
                 names.setdefault(s["id"], {})[fmt] = name
@@ -101,7 +101,7 @@ def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out:
                 words = spread(said, 0, long) if said and subtitles else []
                 project = render.stage_media({"mode": "story", "theme": json.loads(json.dumps(theme)), "palette": json.loads(json.dumps(palette)), "width": w, "height": h, "fps": FPS, "duration": long, "turn": turn % 12,
                                               "subtitles": json.loads(json.dumps(subtitles)), "words": words, "urdu": str(urdu) if urdu else None, "footage": dict(footage) if footage else None,
-                                              "scenes": [{"id": s["id"], "start": 0, "end": long, "type": s["type"], "props": props, "show": s.get("show")}]}, public)
+                                              "scenes": [{"id": s["id"], "start": 0, "end": long, "type": s["type"], "props": props, "show": s.get("show"), "place": s.get("place")}]}, public)
                 # Late enough that everything has come in, before the fade at the end.
                 todo.append({"composition": "Story", "props": project, "frame": round((long - 0.5) * FPS) if long > 1.6 else round(long * FPS * 0.7), "out": str((out / name).resolve()), "scale": 0.5})
         if todo:
