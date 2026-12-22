@@ -10,12 +10,14 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// What the screens may save, and what must be in it.
-const FILES: [(&str, &str, &str); 7] = [
+const FILES: [(&str, &str, &str); 9] = [
     ("research", "research/research.json", "facts"),
     ("script", "script/script.json", "sections"),
     ("script-vertical", "script/script-vertical.json", "sections"),
     ("board", "storyboard/board.json", "scenes"),
     ("board-vertical", "storyboard/board-vertical.json", "scenes"),
+    ("plan", "storyboard/plan.json", "tracks"),
+    ("plan-vertical", "storyboard/plan-vertical.json", "tracks"),
     ("film", "tracks/film.json", "scenes"),
     ("film-vertical", "tracks/film-vertical.json", "scenes"),
 ];
@@ -50,7 +52,7 @@ pub fn read(dir: &Path) -> Result<Value, String> {
 pub fn save(dir: &Path, name: &str, data: &Value) -> Result<(), String> {
     projects::read(dir)?;
     let (_, rel, needs) = FILES.iter().find(|(n, ..)| *n == name).ok_or("There is no such file.")?;
-    if !data[needs].is_array() {
+    if !data[needs].is_array() && !(*needs == "tracks" && data[needs].is_object()) {
         return Err("This could not be saved: it is not complete.".into());
     }
     let file = dir.join(rel);

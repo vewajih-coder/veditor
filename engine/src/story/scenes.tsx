@@ -9,6 +9,7 @@ import {Gallery, ImageScene, PageScene, Wipe} from './Pictures';
 import {Bar, Bullet, Card, Link, Unit, cardFill, cardInk, coat, drawn, faint, hand, mixed, ring, useParts} from './style/material';
 import {StyledTitle} from './style/titles';
 import {noStop, num, places, withUnit} from './values';
+import {made} from '../../local/made';
 
 export type SceneProps<P> = {p: P; dur: number};
 type S<P> = React.FC<SceneProps<P>>;
@@ -500,7 +501,15 @@ const Drawing: S<{title?: string; parts: Part[]}> = ({p, dur}) => {
 
 // ---------- images and clips (T4)
 
+// ---------- a new animation he made in the app (engine/local/made). Drawn with the colours and fonts of the video's style
+const Made: S<{id: string}> = ({p, dur}) => {
+  const t = useTheme();
+  const {tall} = useShape();
+  const Own = made[p.id];
+  return Own ? <Own dur={dur} tall={tall} colors={t.colors} font={t.fonts.body} titleFont={t.fonts.title || t.fonts.display} /> : null;
+};
+
 export const scenes: Record<string, S<any>> = {
   title: Title, list: List, number: NumberScene, change: Change, bars: Bars, trend: Trend, share: Share, count: Count, flow: Flow, timeline: Timeline,
-  versus: Versus, quote: Quote, statement: Statement, drawing: Drawing, image: ImageScene, gallery: Gallery, wipe: Wipe, page: PageScene,
+  versus: Versus, quote: Quote, statement: Statement, drawing: Drawing, image: ImageScene, gallery: Gallery, wipe: Wipe, page: PageScene, made: Made,
 };

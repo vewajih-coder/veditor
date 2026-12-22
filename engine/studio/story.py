@@ -30,7 +30,7 @@ from .progress import notice, result, step
 
 CATALOG = json.loads((Path(__file__).resolve().parents[2] / "shared" / "scenes.json").read_text(encoding="utf-8"))["types"]
 OWN = {t["id"]: t for k in looks.kits().values() for t in k["own"]}  # graphics only some styles have
-TYPES = {**{t["id"]: t for t in CATALOG}, **OWN}
+TYPES = {**{t["id"]: t for t in CATALOG}, **OWN, "made": {"id": "made", "track": "t1", "about": "A new animation designed for this moment (My animations)."}}
 WPM = 150
 
 
@@ -451,7 +451,9 @@ def board(project: Path, name: str) -> None:
     step(0.05, f"{llm.name()} is planning the scenes")
     with tempfile.TemporaryDirectory(prefix="studio-board-") as tmp:
         seen = p["mode"] == "footage" and frame_of(project, Path(tmp) / "frame.jpg")
-        told_ = f"KIND OF VIDEO: {KINDS[kind_of(p)]}\n{directions(p, 'animDirection')}\n\n"
+        from .plan import guided
+
+        told_ = f"KIND OF VIDEO: {KINDS[kind_of(p)]}\n{directions(p, 'animDirection')}\n\n{guided(project, name)}"
         res = ask_in(p, prompt(p, types, full), told_ + script_text(lines) + ("\n\nfile in this folder: frame.jpg, a frame of his recording. Open it to see where he is." if seen else ""),
                            folder=Path(tmp) if seen else None, on=working(0.05, 0.75), effort="high", max_tokens=64000)
     scenes = scenes_from(res.get("scenes"), lines, {t["id"] for t in types}, full)
@@ -885,6 +887,14 @@ def run(project: Path, name: str, cut: str) -> None:
         from . import suggest
 
         return suggest.run(project, cut)
+    if name in ("analyze", "approve", "make"):
+        from . import plan
+
+        return plan.STEPS[name](project, cut, ask)
+    if name == "newanim":
+        from . import made
+
+        return made.run({**ask, "project": str(project), "cut": cut, "look": ask.get("look") or load(project).get("look")})
     if name not in STEPS:
         from . import export, film
 

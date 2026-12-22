@@ -332,6 +332,42 @@ fn look_answer(st: State<App>, id: u64) -> Res<Value> {
     serde_json::from_str(&std::fs::read_to_string(file).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
 }
 
+/// "Make a new animation": the AI designs one from his description, a script line or a reference picture, and keeps it in My animations.
+/// With `id` it makes that one again with his note. `delete` moves one out to a folder beside them, so it can come back.
+#[tauri::command(async)]
+fn make_animation(st: State<App>, ask: Value) -> Res<Job> {
+    let deleting = ask["delete"].is_string();
+    if !deleting && ask["about"].as_str().map_or(true, |a| a.trim().is_empty()) && ask["id"].as_str().is_none() {
+        return Err("Say what the animation should show first.".into());
+    }
+    let s = st.settings();
+    let temp = s.own()?.join("temp");
+    std::fs::create_dir_all(&temp).map_err(|e| e.to_string())?;
+    let file = temp.join(format!("made-{}.json", projects::now()));
+    settings::write_atomic(&file, &ask.to_string())?;
+    let title = if deleting { "Remove an animation" } else if ask["id"].is_string() { "Make an animation again" } else { "Make a new animation" };
+    Ok(st.queue.add(pipeline(&s, "made", title, if deleting { Lane::Light } else { Lane::Gpu }, None, &["made", &file.to_string_lossy()])?))
+}
+
+/// Every animation in My animations, newest first, with the paths of its preview and frames.
+#[tauri::command(async)]
+fn list_animations(app: AppHandle, st: State<App>) -> Res<Vec<Value>> {
+    let root = st.settings().own()?.join("animations");
+    allow(&app, &root);
+    let mut out: Vec<Value> = std::fs::read_dir(&root).into_iter().flatten().flatten().filter(|e| e.path().join("meta.json").is_file()).filter_map(|e| {
+        let dir = e.path();
+        let mut m: Value = serde_json::from_str(&std::fs::read_to_string(dir.join("meta.json")).ok()?).ok()?;
+        for (k, f) in [("preview", "preview.mp4"), ("still", "middle.jpg")] {
+            let p = dir.join(f);
+            m[k] = if p.is_file() { p.to_string_lossy().into_owned().into() } else { Value::Null };
+        }
+        m["folder"] = dir.to_string_lossy().into_owned().into();
+        Some(m)
+    }).collect();
+    out.sort_by_key(|m| std::cmp::Reverse(m["made"].as_u64()));
+    Ok(out)
+}
+
 /// The file name of the Urdu font VEditor will use, or nothing when this PC has none.
 #[tauri::command(async)]
 fn urdu_font(st: State<App>) -> Res<Option<String>> {
@@ -587,6 +623,10 @@ fn run_story(st: State<App>, path: String, step: String, cut: String, ask: Value
         "board" => "Make the storyboard",
         "redo" => "Change scenes",
         "change" => "Make your change",
+        "analyze" => "Analyze everything",
+        "approve" => "Approve the plan",
+        "make" => "Make it from the plan",
+        "newanim" => "Make a new animation",
         "pictures" => "Draw the pictures",
         "suggest" => "Look for pictures and videos",
         "page" => "Take a picture of the page",
@@ -1036,7 +1076,7 @@ fn main() {
             save_transcript,
             recycle_transcript,
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, hear_way, record_way, forget_way, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, sound_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, make_animation, list_animations, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, hear_way, record_way, forget_way, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, sound_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

@@ -34,6 +34,15 @@
       "changes": "The transcript and the storyboard follow the new cut."
     },
     {
+      "id": "plan",
+      "label": "Animation plan",
+      "phase": 3,
+      "gate": true,
+      "about": "Analyze everything: one plan of B-roll on a timeline, track by track. Nothing is made until you approve it.",
+      "does": "Reads everything the project has and plans what is seen at every moment, on every track.",
+      "changes": "The storyboard is made from the approved plan. Change the plan, and the storyboard is made again."
+    },
+    {
       "id": "storyboard",
       "label": "Storyboard",
       "phase": 3,
@@ -99,6 +108,7 @@
         "brief",
         "research",
         "script",
+        "plan",
         "storyboard",
         "animate",
         "export"
@@ -119,6 +129,7 @@
       "stages": [
         "brief",
         "script",
+        "plan",
         "storyboard",
         "animate",
         "export"
@@ -140,6 +151,7 @@
         "brief",
         "cleanup",
         "script",
+        "plan",
         "storyboard",
         "animate",
         "export"

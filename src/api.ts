@@ -41,6 +41,8 @@ export type Settings = {
   lastProject: string;
   checkedOnce: boolean;
   sidebarCollapsed: boolean;
+  /** Confirmation dialogs he asked not to see again. */
+  skipConfirm?: string[];
 };
 
 export type ProviderId = 'claude' | 'codex';
@@ -275,6 +277,11 @@ export const voiceOf = (id: string) => voices().find((v) => v.id === id);
 /** A project whose kind lost the stage it was at, such as research for a script of his own, goes on at the next one. */
 const atStage = (e: Entry): Entry => (stagesFor(e.project).includes(e.project.stage) ? e : {...e, project: {...e.project, stage: stagesFor(e.project)[1]}});
 
+/** "Make a new animation": what it shows, and optionally a script line, a reference picture, a note to make it again (`id`). */
+export type AnimationAsk = {about?: string; line?: string; seconds?: number; tall?: boolean; look?: string; reference?: string; note?: string; id?: string; delete?: string};
+/** One of My animations, written by studio/made.py. */
+export type MadeAnimation = {id: string; name: string; about: string; line: string; seconds: number; tall: boolean; look?: string; skills: string[]; notes: string[]; made: number; ok: boolean; by?: string; checked?: 'ok' | 'fixed'; preview: string | null; still: string | null; folder: string};
+
 export const call = {
   settings: () => invoke<Found>('get_settings'),
   saveSettings: (settings: Settings) => invoke<Found>('save_settings', {settings}),
@@ -296,6 +303,8 @@ export const call = {
   lookVersions: (id: string) => invoke<{at: number; look: SavedLook}[]>('look_versions', {id}),
   askLook: (look: Look, fonts: string[], text: string) => invoke<Job>('ask_look', {look, bases: {fonts}, text}),
   lookAnswer: (id: number) => invoke<unknown>('look_answer', {id}),
+  makeAnimation: (ask: AnimationAsk) => invoke<Job>('make_animation', {ask}),
+  listAnimations: () => invoke<MadeAnimation[]>('list_animations'),
   urduFont: () => invoke<string | null>('urdu_font'),
   setUrduFont: (path: string) => invoke<void>('set_urdu_font', {path}),
   updateVoice: (id: string, name: string, notes: string) => invoke<void>('update_voice', {id, name, notes}),

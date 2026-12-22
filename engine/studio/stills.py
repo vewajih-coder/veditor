@@ -21,7 +21,7 @@ def engine_stamp() -> str:
     """Changes when the code that draws the scenes changes."""
     h = hashlib.sha256()
     src = render.APP / "src"
-    for f in sorted([*(src / "story").rglob("*.ts*"), src / "look.ts", src / "styles.ts", src / "theme.ts", src / "fonts.ts", src / "lib" / "anim.ts"]):
+    for f in sorted([*(src / "story").rglob("*.ts*"), src / "look.ts", src / "styles.ts", src / "theme.ts", src / "fonts.ts", src / "lib" / "anim.ts", *(render.APP / "local" / "made").glob("*.ts*")]):
         if not f.name.endswith(".test.ts"):
             h.update(f.read_bytes())
     return h.hexdigest()

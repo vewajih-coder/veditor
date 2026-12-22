@@ -6,7 +6,7 @@ import {call, videoKind, type Transcript} from './api';
 import {useApp} from './App';
 import {useAi} from './Providers';
 import {Marks, StepAi, StoryTask, type StageProps} from './Research';
-import {changedSince, clock, cutsOf, fileOf, type Checked, type CutName, type Fact, type Line, type ScriptData, type Section, type Story} from './story';
+import {changedSince, clock, cutsOf, fileOf, type Checked, type CutName, type Fact, type Line, type ScriptData, type Section, type Story, type StoryStep} from './story';
 import {Button, Confirm, Field, Icon, Note, Pill, Segments} from './ui';
 
 const WPM = 150;
@@ -75,7 +75,7 @@ export const OutOfDate: React.FC<{what: string[]; step: string; again: () => voi
     </div>
   ) : null;
 /** "Want changes? Write them here": a change in his own words for this whole step. Shows what the last one did. */
-export const ChangeBox: React.FC<{tab: string; hint: string; story: Story; cut?: CutName; disabled?: boolean}> = ({tab, hint, story, cut = 'main', disabled}) => {
+export const ChangeBox: React.FC<{tab: string; hint: string; story: Story; cut?: CutName; disabled?: boolean; /** The step that makes the change. */ step?: StoryStep}> = ({tab, hint, story, cut = 'main', disabled, step = 'change'}) => {
   const [note, setNote] = useState('');
   const last = story.data?.changed?.tab === tab ? story.data.changed : null;
   const busy = !!story.live;
@@ -88,7 +88,7 @@ export const ChangeBox: React.FC<{tab: string; hint: string; story: Story; cut?:
       </label>
       <div className="toolbar spread">
         {last ? <p className="changed"><b>What changed:</b> {last.changed}</p> : <span />}
-        <Button disabled={busy || disabled || !note.trim()} onClick={() => void story.run('change', cut, {tab, note}).then((ok) => ok && setNote(''))}>Make the change</Button>
+        <Button disabled={busy || disabled || !note.trim()} onClick={() => void story.run(step, cut, {tab, note}).then((ok) => ok && setNote(''))}>Make the change</Button>
       </div>
     </section>
   );

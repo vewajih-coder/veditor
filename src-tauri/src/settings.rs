@@ -73,6 +73,8 @@ pub struct Settings {
     pub checked_once: bool,
     pub sidebar_collapsed: bool,
     pub window: WindowBox,
+    /// Confirmation dialogs he ticked "Do not show this again" on. Settings can bring them back.
+    pub skip_confirm: Vec<String>,
 }
 
 impl Default for Settings {
@@ -106,6 +108,7 @@ impl Default for Settings {
             checked_once: false,
             sidebar_collapsed: false,
             window: WindowBox::default(),
+            skip_confirm: vec![],
         }
     }
 }

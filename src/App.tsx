@@ -56,7 +56,7 @@ export const useApp = () => useContext(AppCtx);
 
 const stageIcons = new Map<string, IconName>([
   ['brief', 'brief'], ['research', 'research'], ['script', 'script'], ['cleanup', 'talkingHead'],
-  ['storyboard', 'storyboard'], ['animate', 'animate'], ['export', 'exportVideo'],
+  ['plan', 'timeline'], ['storyboard', 'storyboard'], ['animate', 'animate'], ['export', 'exportVideo'],
 ]);
 
 const TitleBar: React.FC<{page: string}> = ({page}) => {

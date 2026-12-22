@@ -23,6 +23,17 @@ export type Scene = {
   state: 'open' | 'approved'; note: string; warn: string; asked?: string; before?: Pick<Scene, 'type' | 'props' | 'idea' | 'track'>; stills?: Record<string, string>;
 };
 export type Board = {made: number; scenes: Scene[]; approved: number | null; from?: MadeFrom; drawn?: {look: string; palette?: string | null; captions: boolean; subtitles?: unknown; formats: string[]}};
+/** The Animation plan, written by studio/plan.py. */
+export type MomentKind = 'act' | 'style' | 'borrowed' | 'new';
+export type Need = {do: 'build' | 'research' | 'download'; what: string; size: string};
+export type Moment = {id: string; first: number; last: number; start: number; end: number; line: string; what: string; kind: MomentKind; uses: string | null; reason: string; reuse: string[]; needs: Need[]; skills: string[]; animation?: string; failed?: string};
+export type TrackId = 'intro' | 'story' | 'lists' | 'titles' | 'images' | 'captions' | 'sfx';
+export type PlanTrack = {label: string; layer: 'alpha' | 'full'; items: Moment[]; approved: number | null; on: boolean};
+export type Plan = {
+  made: number; approved: number | null; understood: string[]; corrections: string[]; missing: {what: string; why: string; fix: string}[];
+  tracks: Partial<Record<TrackId, PlanTrack>>; summary: {moments: number; new: number; build: number; research: number; downloads: {what: string; size: string}[]};
+  minutes: number | null; from?: MadeFrom; autoApprove: boolean; before?: Plan['tracks'];
+};
 /** What a step was made from, as made_from() in studio/story.py writes it. */
 export type MadeFrom = {kind: string; direction?: string; scriptDirection?: string; animDirection?: string};
 const said = (x?: string) => (x ?? '').split(/\s+/).filter(Boolean).join(' ');
@@ -47,10 +58,10 @@ export type Film = {
 export type FilmVersion = Pick<Film, 'version' | 'parent' | 'made' | 'why'> & {approved: string[]; tracks?: string[]};
 /** One finished export in a folder of its own. Written by studio/export.py, newest first. */
 export type Exported = {at: number; cut: CutName; version: number; why: string; folder: string; files: {file: string; what: string; shape: string; bytes: number}[]; flashes: {shape: string; start: number; end: number}[]; credits: boolean};
-export type StoryFile = 'research' | 'script' | 'script-vertical' | 'board' | 'board-vertical' | 'film' | 'film-vertical';
-export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'change' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'sounds' | 'revise' | 'look' | 'flash' | 'export';
+export type StoryFile = 'research' | 'script' | 'script-vertical' | 'board' | 'board-vertical' | 'plan' | 'plan-vertical' | 'film' | 'film-vertical';
+export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'change' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'sounds' | 'revise' | 'look' | 'flash' | 'export' | 'analyze' | 'approve' | 'make' | 'newanim';
 export type StoryData = {
-  research: ResearchData | null; script: ScriptData | null; 'script-vertical': ScriptData | null; board: Board | null; 'board-vertical': Board | null;
+  research: ResearchData | null; script: ScriptData | null; 'script-vertical': ScriptData | null; board: Board | null; 'board-vertical': Board | null; plan: Plan | null; 'plan-vertical': Plan | null;
   check: {made: number; lines: Checked[]} | null; suggestions: Record<string, {search: string; kind: string; found: Suggestion[]}> | null;
   transcript: {words: Word[]}[] | Word[] | Record<string, unknown> | null; head: unknown; media: Media[];
   /** What the last "Want changes?" box did. */
@@ -60,7 +71,7 @@ export type StoryData = {
 
 /** The versions with a script of their own. The same rule as cuts() in studio/story.py. */
 export const cutsOf = (p: Project): CutName[] => (p.mode === 'topic' && p.formats.length === 2 && p.vertical?.minutes && p.vertical.minutes !== p.minutes ? ['main', 'vertical'] : ['main']);
-export const fileOf = <T extends 'script' | 'board' | 'film'>(what: T, cut: CutName) => (cut === 'vertical' ? `${what}-vertical` : what) as T;
+export const fileOf = <T extends 'script' | 'board' | 'plan' | 'film'>(what: T, cut: CutName) => (cut === 'vertical' ? `${what}-vertical` : what) as T;
 
 export type Story = {
   data?: StoryData;

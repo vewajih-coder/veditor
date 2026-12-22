@@ -13,6 +13,7 @@ import {AiPick, useAi} from './Providers';
 import {Research} from './Research';
 import {ChangeBox, Script} from './Script';
 import {useStory, type Story} from './story';
+import {PlanPage} from './Plan';
 import {Storyboard} from './Storyboard';
 import {SubtitleEditor, UrduFont} from './Subtitles';
 import {Button, Field, Icon, Panel, Pills, Row, Segments, Switch} from './ui';
@@ -180,6 +181,7 @@ export const ProjectView: React.FC<{entry: Entry; setEntry: (e: Entry) => void; 
             <Head key={entry.path} project={entry.path} started={() => p.stage === 'brief' && set({stage: 'cleanup'})} />
           ) : stage === 'research' ? <Research {...part} />
           : stage === 'script' ? <Script {...part} />
+          : stage === 'plan' ? <PlanPage {...part} />
           : stage === 'storyboard' ? <Storyboard {...part} />
           : stage === 'animate' ? <Animate {...part} />
           : <Export {...part} talking={entry.video ?? entry.vertical} />}
