@@ -124,6 +124,8 @@ export type Project = {
   castVoices?: Record<string, string>;
   /** A purely animated video: no captions, titles, labels or any words on screen. */
   noText?: boolean;
+  /** What he gave the start box for a script: the words or the file. The Script page fills itself in with it. */
+  start?: {text?: string; file?: string};
   /** When the last change from the brief's change box was put in. */
   changedAt?: number;
   /** The vertical version has its own length, chosen for one platform. */

@@ -15,11 +15,11 @@ const fresh = (kind: string) => `${kind}${Date.now().toString(36)}${Math.random(
 const FPS = ['23.976', '24', '25', '29.97', '30', '50', '59.94', '60'];
 
 /** His own words: a script, or a transcript whose time codes are kept. */
-export const TakeScript: React.FC<{story: Story; done?: () => void}> = ({story, done}) => {
+export const TakeScript: React.FC<{story: Story; done?: () => void; first?: {text?: string; file?: string}}> = ({story, done, first}) => {
   const {attempt, go} = useApp();
-  const [how, setHow] = useState('Paste');
-  const [text, setText] = useState('');
-  const [file, setFile] = useState('');
+  const [how, setHow] = useState(first?.file ? 'File' : 'Paste');
+  const [text, setText] = useState(first?.text ?? '');
+  const [file, setFile] = useState(first?.file ?? '');
   const [media, setMedia] = useState('');
   const [fps, setFps] = useState('30');
   const [made, setMade] = useState<Transcript[]>();
@@ -191,7 +191,7 @@ export const Script: React.FC<StageProps> = ({p, set, story, path, go}) => {
         <StoryTask story={story} />
         {!topic ? (
           <>
-            <TakeScript story={story} done={() => (setReplacing(false), p.stage === 'brief' && set({stage: 'script'}))} />
+            <TakeScript story={story} first={p.start} done={() => (setReplacing(false), set({start: undefined, ...(p.stage === 'brief' ? {stage: 'script'} : {})}))} />
             {replacing && <div><Button look="quiet" onClick={() => setReplacing(false)}>Keep the script I have</Button></div>}
           </>
         ) : (

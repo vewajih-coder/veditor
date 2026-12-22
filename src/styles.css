@@ -790,3 +790,12 @@ html[data-motion='reduced'] :is(.btn, .pill, .segments button, .choice):active {
 html[data-motion='reduced'] .icon-btn[aria-busy='true'] .icon { animation: none; }
 /* Off: everything appears at once. */
 html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='off'] *::after, html[data-motion='off'] ::backdrop { animation: none !important; transition: none !important; }
+
+/* The start box on Home */
+.start-box { display: grid; gap: 10px; width: min(560px, 100%); margin-top: 10px; }
+.start-box textarea { width: 100%; resize: vertical; min-height: 96px; }
+.start-read { display: grid; gap: 6px; }
+.start-files { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+.start-files li { display: flex; gap: 6px; align-items: center; }
+.start-box .toolbar { align-items: center; }
+.start-box .btn { margin-top: 0; }

@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import hero from './assets/veditor/home-hero.svg';
 import {ago, call, lookAbout, lookName, lookOf, namesOf, useProjects, type Check} from './api';
 import {useApp} from './App';
+import {StartBox} from './StartBox';
 import {ProviderCards, useProviders} from './Providers';
 import {Bar, Button, Icon, type IconName} from './ui';
 
@@ -12,7 +13,7 @@ const NEXT: [IconName, string][] = [
 ];
 
 export const Home: React.FC = () => {
-  const {jobs, go, newVideo, showTasks, openProject, attempt} = useApp();
+  const {jobs, go, showTasks, openProject, attempt} = useApp();
   const [list] = useProjects();
   const {list: ais} = useProviders();
   const [system, setSystem] = useState<Check[]>([]);
@@ -27,8 +28,8 @@ export const Home: React.FC = () => {
           <img src={hero} alt="" />
           <div className="hero-words">
             <h1>Quick start</h1>
-            <p>Bring a topic, a script or your own footage. Nothing renders until you approve it.</p>
-            <Button look="main" className="big" onClick={newVideo}>New video</Button>
+            <p>Paste an idea, a script, a transcript or links, or add a video. Nothing renders until you approve it.</p>
+            <StartBox />
           </div>
         </section>
         <h2>Pick up where you left off</h2>
