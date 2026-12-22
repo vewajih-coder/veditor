@@ -134,17 +134,18 @@ class Program(unittest.TestCase):
                 z.writestr(n, "x")
         return b.getvalue()
 
-    def get(self, data, size=None, starts=0):
+    def get(self, data, size=None, starts=0, digest=None):
+        import hashlib
         import io
 
         r = mock.MagicMock()
         r.__enter__.return_value = io.BytesIO(data)
-        with mock.patch.dict(optional.ENGINES, {"rhubarb": {"zip": ("https://example.org/r.zip", size or len(data), "")}}), \
+        with mock.patch.dict(optional.ENGINES, {"rhubarb": {"zip": ("https://example.org/r.zip", size or len(data), hashlib.sha256(data).hexdigest() if digest is None else digest)}}), \
                 mock.patch("urllib.request.urlopen", return_value=r), mock.patch.object(optional.subprocess, "run", return_value=mock.Mock(returncode=starts)):
             optional.install("rhubarb", 0.09)
 
     def test_unpacked_into_its_folder_and_ready(self):
-        self.get(self.zip_of(["Rhubarb-1/rhubarb.exe", "Rhubarb-1/res/sphinx/x.dict", "Rhubarb-1/../evil.txt"]))
+        self.get(self.zip_of(["Rhubarb-1/rhubarb.exe", "Rhubarb-1/res/sphinx/x.dict", "Rhubarb-1/../evil.txt", "Rhubarb-1/C:/evil2.txt"]))
         d = self.root / "rhubarb"
         self.assertTrue((d / "app" / "rhubarb.exe").is_file() and (d / "app" / "res" / "sphinx" / "x.dict").is_file())
         self.assertTrue((d / "ready.json").is_file())
@@ -157,6 +158,16 @@ class Program(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.get(self.zip_of(["R/rhubarb.exe"]), size=5)
         self.assertEqual(list((self.root / "rhubarb").iterdir()), [])
+
+    def test_the_wrong_checksum_is_deleted(self):
+        with self.assertRaises(SystemExit):
+            self.get(self.zip_of(["R/rhubarb.exe"]), digest="0" * 64)
+        self.assertEqual(list((self.root / "rhubarb").iterdir()), [])
+
+    def test_no_checksum_installs_nothing(self):
+        with self.assertRaises(SystemExit):
+            self.get(self.zip_of(["R/rhubarb.exe"]), digest="")
+        self.assertFalse((self.root / "rhubarb" / "app").exists())
 
     def test_one_that_does_not_start_is_not_ready(self):
         with self.assertRaises(SystemExit):
