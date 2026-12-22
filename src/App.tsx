@@ -10,6 +10,7 @@ import {ProviderCards} from './Providers';
 import {Bar, Button, Confirm, Icon, type IconName} from './ui';
 
 // Home opens first; every other page is loaded when it is first shown.
+const Animations = lazy(() => import('./Animations').then((m) => ({default: m.Animations})));
 const Looks = lazy(() => import('./Library').then((m) => ({default: m.Looks})));
 const Media = lazy(() => import('./Library').then((m) => ({default: m.Media})));
 const Voices = lazy(() => import('./Library').then((m) => ({default: m.Voices})));
@@ -26,6 +27,7 @@ const PAGES = {
   projects: ['Projects', 'projectShelf'],
   transcribe: ['Transcribe', 'transcribe'],
   looks: ['Styles', 'stylesPanel'],
+  animations: ['Animations', 'animate'],
   voices: ['Voices', 'voiceLibrary'],
   media: ['Media', 'mediaLibrary'],
   check: ['System check', 'systemCheck'],
@@ -252,6 +254,7 @@ export const App: React.FC = () => {
             {nav('transcribe')}
             <h3>Library</h3>
             {nav('looks')}
+            {nav('animations')}
             {nav('voices')}
             {nav('media')}
             <h3 className="more">More</h3>
@@ -279,6 +282,7 @@ export const App: React.FC = () => {
             : page === 'projects' ? <Projects />
             : page === 'transcribe' ? <Transcribe />
             : page === 'looks' ? <Looks />
+            : page === 'animations' ? <Animations />
             : page === 'voices' ? <Voices />
             : page === 'media' ? <Media />
             : page === 'check' ? <SystemCheck />

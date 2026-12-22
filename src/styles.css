@@ -489,6 +489,7 @@ dialog audio { width: 100%; }
 .facts .off textarea { color: var(--soft); }
 .facts .hint { display: flex; flex-wrap: wrap; gap: 2px 12px; padding-left: 9px; }
 .facts .hint b.claimed { color: var(--accent); }
+.facts .hint b.weak { color: var(--text); border: 1px solid var(--accent); border-radius: 999px; padding: 0 6px; font-size: 11px; }
 .facts textarea, .script-lines textarea { display: block; padding: 3px 8px; border-color: transparent; border-radius: 8px; background: transparent; resize: none; field-sizing: content; line-height: 1.5; }
 .facts textarea:hover:enabled, .script-lines textarea:hover:enabled { border-color: var(--line); }
 .facts textarea:focus, .script-lines textarea:focus { border-color: var(--accent); background: var(--raised); }
@@ -799,3 +800,18 @@ html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='
 .start-files li { display: flex; gap: 6px; align-items: center; }
 .start-box .toolbar { align-items: center; }
 .start-box .btn { margin-top: 0; }
+
+/* Styles page: two doors */
+.doors { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 20px; margin-top: 12px; }
+.door { display: flex; flex-direction: column; gap: 8px; text-align: left; padding: 18px; border-radius: 18px; background: var(--card); border: 1px solid transparent; color: var(--text); cursor: pointer; transition: border-color 0.2s ease-out, transform 0.2s ease-out; }
+.door:hover { border-color: var(--accent); transform: translateY(-2px); }
+.door:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.door b { font-size: 17px; font-weight: 600; }
+.door-art { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: var(--raised); color: var(--accent); }
+.door-art .look-view { width: 100%; height: 100%; }
+
+/* Animations page */
+.element-none { display: grid; place-items: center; width: 100%; height: 100%; color: var(--muted, #8a847c); background: var(--raised); }
+.detail-hero > .element-hero, .detail-hero > video { order: 1; flex: none; width: 42%; max-width: 520px; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px var(--hair); object-fit: contain; background: var(--raised); }
+.detail-hero > video.tall { aspect-ratio: 9 / 16; width: auto; height: 360px; }
+.made-about { padding: 10px 16px; margin: 0; } .made-about b { color: var(--text); font-weight: 500; margin-right: 6px; }

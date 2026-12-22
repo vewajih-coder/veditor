@@ -6,7 +6,7 @@ import {ago, call, fileUrl, kindOf, lookAbout, lookGroups, lookImage, lookName, 
 import {useApp} from './App';
 import {EngineOffer, UrduRule} from './Engines';
 import {LookEditor, LookView, tagsOf, useFilter} from './Looks';
-import {Bar, Button, Confirm, DetailHero, Field, MasterDetail, Note, Panel, Pill, Row, Segments} from './ui';
+import {Bar, Button, Confirm, DetailHero, Field, Icon, MasterDetail, Note, Panel, Pill, Row, Segments} from './ui';
 import {WayPick} from './Ways';
 import {CloneCard, CloneDialog, usePlayer, type How} from './Voice';
 
@@ -20,6 +20,8 @@ export const Looks: React.FC = () => {
   const [on, setOn] = useState(pick ?? standard.look);
   const [editing, setEditing] = useState<'edit' | 'fresh'>();
   const [removing, setRemoving] = useState(false);
+  // Two doors first: make his own style, or look through the ones that come with the app. Coming here for one style skips them.
+  const [browsing, setBrowsing] = useState(!!pick);
   const styleFilter = useFilter('style');
   const setFilter = useFilter('set');
   const {fits, bar} = kind === 'style' ? styleFilter : setFilter;
@@ -40,10 +42,30 @@ export const Looks: React.FC = () => {
     await reloadLibrary();
     say('Moved to the Recycle Bin.');
   };
+  if (!browsing) {
+    const mine = namesOf('style').filter((n) => !originalLook(n)).length;
+    return (
+      <div className="page">
+        <header className="page-head"><div><h1>Styles</h1><p className="soft">How the animations are drawn and move. One style for each video.</p></div></header>
+        <div className="doors">
+          <button type="button" className="door" onClick={() => (setKind('style'), setBrowsing(true), setEditing('fresh'))}>
+            <span className="door-art"><Icon name="spark" size={30} /></span>
+            <b>Make your own style</b>
+            <span className="soft">From pictures, videos or links you like, or in your own words. Only the look is learnt, never their footage.</span>
+          </button>
+          <button type="button" className="door" onClick={() => setBrowsing(true)}>
+            <span className="door-art"><LookView name={standard.look || namesOf('style')[0]} play={false} /></span>
+            <b>Use built-in styles</b>
+            <span className="soft">{namesOf('style').length - mine} styles that come with VEditor{mine ? `, and ${mine} of your own` : ''}. Each plays when you choose it.</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="page full">
       <header className="page-head">
-        <div><h1>Styles</h1><p className="soft">{kind === 'style' ? 'How the animations are drawn and move. Any colours and fonts go on any style.' : 'Put one of these on any style.'}</p></div>
+        <div><button type="button" className="link" onClick={() => setBrowsing(false)}>Styles</button><h1>{kind === 'style' ? 'All styles' : 'Colours and fonts'}</h1><p className="soft">{kind === 'style' ? 'How the animations are drawn and move. Any colours and fonts go on any style.' : 'Put one of these on any style.'}</p></div>
         <div className="toolbar">
           <Segments label="Show" options={Object.keys(KINDS)} on={kind === 'style' ? 'Styles' : 'Colours and fonts'} set={(k) => setKind(KINDS[k])} />
           <Button icon="plus" onClick={() => setEditing('fresh')}>{kind === 'style' ? 'Make your own style' : 'Add your own set'}</Button>
