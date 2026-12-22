@@ -75,6 +75,8 @@ pub struct Settings {
     /// The app's own motion: "system" (follow Windows), "full", "reduced" (fades only) or "off".
     /// It never changes the animations in his videos.
     pub app_motion: String,
+    /// Keeps the computer from sleeping while a task runs (never the screen). It can sleep again when the last one ends.
+    pub keep_awake: bool,
     pub window: WindowBox,
     /// Confirmation dialogs he ticked "Do not show this again" on. Settings can bring them back.
     pub skip_confirm: Vec<String>,
@@ -115,6 +117,7 @@ impl Default for Settings {
             checked_once: false,
             sidebar_collapsed: false,
             app_motion: "system".into(),
+            keep_awake: true,
             window: WindowBox::default(),
             skip_confirm: vec![],
             library_dirs: vec![],
@@ -143,6 +146,12 @@ pub fn write_atomic(path: &Path, text: &str) -> Result<(), String> {
 }
 
 pub fn load(dir: &Path) -> Settings {
+    let s = read(dir);
+    crate::jobs::KEEP_AWAKE.store(s.keep_awake, std::sync::atomic::Ordering::Relaxed);
+    s
+}
+
+fn read(dir: &Path) -> Settings {
     let path = dir.join("settings.json");
     let Ok(text) = fs::read_to_string(&path) else { return Settings::default() };
     serde_json::from_str(&text).unwrap_or_else(|e| {
@@ -154,6 +163,7 @@ pub fn load(dir: &Path) -> Settings {
 }
 
 pub fn save(dir: &Path, s: &Settings) -> Result<(), String> {
+    crate::jobs::KEEP_AWAKE.store(s.keep_awake, std::sync::atomic::Ordering::Relaxed);
     write_atomic(&dir.join("settings.json"), &serde_json::to_string_pretty(s).map_err(|e| e.to_string())?)
 }
 

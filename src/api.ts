@@ -46,6 +46,8 @@ export type Settings = {
   skipConfirm?: string[];
   /** The app's own screens only, never the videos. */
   appMotion: AppMotion;
+  /** The computer does not sleep while a task runs. */
+  keepAwake: boolean;
   /** More folders of his media library, beside the media folder. Only read. */
   libraryDirs?: string[];
   /** Pictures and clips picked from the library are copied into the project. Off: used where they are. */

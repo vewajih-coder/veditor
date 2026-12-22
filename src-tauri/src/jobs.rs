@@ -91,6 +91,34 @@ struct Tree(#[allow(dead_code)] win32job::Job);
 // A kernel handle is not tied to the thread that opened it.
 unsafe impl Send for Tree {}
 
+/// Settings, Rendering: keep the computer awake while a task runs. Read by every new task.
+pub static KEEP_AWAKE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+/// Asks Windows not to sleep while this task's thread lives (the screen may still turn off). The request ends with the thread,
+/// so the computer sleeps as usual once nothing runs. It cannot stop a closed lid set to sleep, an empty battery or a restart.
+struct Awake(bool);
+
+impl Awake {
+    fn hold() -> Self {
+        use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_SYSTEM_REQUIRED};
+        let on = KEEP_AWAKE.load(std::sync::atomic::Ordering::Relaxed);
+        // Only this thread's own request; nothing in his power plan changes.
+        if on {
+            unsafe { SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED) };
+        }
+        Awake(on)
+    }
+}
+
+impl Drop for Awake {
+    fn drop(&mut self) {
+        if self.0 {
+            use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS};
+            unsafe { SetThreadExecutionState(ES_CONTINUOUS) };
+        }
+    }
+}
+
 fn tree(child: &std::process::Child) -> Result<Tree, String> {
     use std::os::windows::io::AsRawHandle;
     let mut limits = win32job::ExtendedLimitInfo::new();
@@ -219,6 +247,7 @@ impl Queue {
             let Some((id, spec)) = next else { return };
             let me = self.clone();
             std::thread::spawn(move || {
+                let _awake = Awake::hold();
                 let outcome = me.run(id, spec);
                 me.inner.lock().unwrap().active.remove(&id);
                 me.update(id, |j| {
