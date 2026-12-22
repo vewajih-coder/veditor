@@ -48,6 +48,7 @@ export const Frame: React.FC<{p?: Slot; b: Box; at?: number; push?: number; dur?
 // ---------- Line drawings, 100 by 100. `d` is the outline; `fill` is the one part in the main colour.
 type Drawing = {d: string; fill?: string};
 const DRAWINGS: Record<string, Drawing> = {
+  ship: {d: 'M8 62h84l-12 18H22ZM26 62V46h48v16M50 46V30M38 36h24', fill: 'M30 50h12v8H30ZM46 50h12v8H46ZM62 50h8v8h-8Z'},
   drop: {d: 'M50 8C50 8 22 44 22 62a28 28 0 0 0 56 0C78 44 50 8 50 8Z', fill: 'M34 66a16 16 0 0 0 16 14'},
   coin: {d: 'M50 14a36 36 0 1 0 0.1 0ZM50 26a24 24 0 1 0 0.1 0Z', fill: 'M44 40h12v20H44Z'},
   money: {d: 'M10 30h80v44H10ZM10 42h80M10 62h80', fill: 'M50 44a8 8 0 1 0 0.1 0Z'},
@@ -81,6 +82,7 @@ const DRAWINGS: Record<string, Drawing> = {
   idea: {d: 'M50 10a28 28 0 0 0-16 50v12h32V60a28 28 0 0 0-16-50Z', fill: 'M50 0v6M20 18l6 6M80 18l-6 6'},
 };
 const WORDS: [RegExp, string][] = [
+  [/\b(ships?|boats?|vessels?|cargo|tankers?|canal|ports?|freight)\b/i, 'ship'], [/\b(africa|europe|asia|america|continent|cape|ocean)\b/i, 'globe'],
   [/\boil|petrol|fuel|drop|water/i, 'drop'], [/coin|cent|price|cost|cheap|pay|paid|dollar|rupee|\$|profit/i, 'coin'], [/money|cash|income|salary|revenue|budget/i, 'money'],
   [/attention|look|see|watch|view|eye|notice/i, 'eye'], [/day|week|month|year|calendar|daily|schedule/i, 'calendar'], [/time|hour|minute|second|clock|late|wait/i, 'clock'],
   [/team|people|customers|audience|crowd|friends|everyone/i, 'people'], [/\b(he|she|man|woman|person|owner|boss|founder|i am|i'm|me)\b/i, 'person'],
