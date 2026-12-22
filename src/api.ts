@@ -44,7 +44,11 @@ export type Settings = {
   sidebarCollapsed: boolean;
   /** Confirmation dialogs he asked not to see again. */
   skipConfirm?: string[];
+  /** The app's own screens only, never the videos. */
+  appMotion: AppMotion;
 };
+
+export type AppMotion = 'system' | 'full' | 'reduced' | 'off';
 
 export type ProviderId = 'claude' | 'codex';
 export type Provider = {id: ProviderId; name: string; installed: boolean; signedIn: boolean; detail: string};

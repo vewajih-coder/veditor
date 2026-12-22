@@ -292,4 +292,10 @@ def credits(project: Path, p: dict, cut: str, film: dict) -> str:
     return "\n\n".join(f"{head}\n" + "\n".join(rows) for head, rows in parts if rows) + ("\n" if must or others or facts else "")
 
 
-STEPS = {"export": make}
+def social(project: Path, cut: str, ask: dict) -> None:
+    from . import social as posts
+
+    posts.make(project, cut, ask)
+
+
+STEPS = {"export": make, "social": social}

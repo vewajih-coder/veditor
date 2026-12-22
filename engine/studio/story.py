@@ -277,14 +277,32 @@ def script(project: Path, name: str) -> None:
             facts, system, kw = [], STORY, {"folder": Path(tmp)}
         else:
             (user, facts), system, kw = story_so_far(project, cut), SCRIPT, {}
+        from . import writing
+
+        key = writing.material_key(user, {"sources": p.get("sources"), "facts": [{k: f.get(k) for k in ("claim", "number", "note", "source")} for f in facts]}, kw.get("folder"))  # the memory is rebuilt when this changes
         step(0.05, f"{llm.name()} is writing the script")
-        res = ask_in(p, system, user, on=working(0.05, 0.95), effort="high", **kw)
+        res = ask_in(p, writing.dress(system, cut), user, on=working(0.05, 0.6), effort="high", **kw)
+        hooks, notes, memory = writing.hooks_from(res.get("hooks")), [], writing.read_memory(path(project, "script", name), key)
+        if sections_from(res.get("sections"), facts):
+            # The critique, listener-reaction and continuity pass. If it fails, the first draft stays.
+            step(0.6, f"{llm.name()} is reading it over")
+            try:
+                again = ask_in(p, writing.review_prompt(), writing.review_user(user, res, memory), on=working(0.6, 0.95), effort="medium", **kw)
+                if sections_from(again.get("sections"), facts):
+                    res = {**res, "sections": again["sections"]}
+                notes, memory = writing.notes_from(again.get("notes")), writing.merge(memory, again.get("memory"))
+            except SystemExit as e:
+                notice(f"The script was written, but reading it over did not work: {e}")
     sections = sections_from(res.get("sections"), facts)
     if not sections:
         raise SystemExit(f"{llm.name()} sent back an empty script. Try again.")
     cast = [{"name": said(c.get("name")), "look": said(c.get("look")), "voice": said(c.get("voice"))} for c in listed(res.get("cast"), "name")]
+    write(writing.memory_path(path(project, "script", name)), writing.saved_memory(memory, key))
+    if kind_of(p) == "story":
+        cast = writing.cast_from(cast, memory)
     write(path(project, "script", name), {"made": now(), "title": str(res.get("title") or ""), "sections": sections, "locked": None,
-                                          "from": made_from(p, "direction", "scriptDirection"), **({"cast": cast} if cast else {})})
+                                          "from": made_from(p, "direction", "scriptDirection"), **({"cast": cast} if cast else {}),
+                                          **({"hooks": hooks} if hooks else {}), **({"notes": notes} if notes else {})})
     result(path(project, "script", name))
 
 

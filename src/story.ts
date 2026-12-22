@@ -16,7 +16,7 @@ export type ResearchData = {
 /** A line of a transcript with time codes also has its own times. */
 export type Line = {id: string; text: string; facts: string[]; start?: number; end?: number; words?: Word[]; /** Who says it, when it is not the narrator. */ speaker?: string};
 export type Section = {id: string; name: string; lines: Line[]; before?: Line[]};
-export type ScriptData = {made: number; title: string; sections: Section[]; locked: number | null; from?: MadeFrom; cast?: {name: string; look: string; voice: string}[]; timed?: {kind: 'words' | 'blocks'; words: number; end: number; frames: boolean; media: string}};
+export type ScriptData = {made: number; title: string; sections: Section[]; locked: number | null; from?: MadeFrom; cast?: {name: string; look: string; voice: string}[]; /** Other first lines to open with. */ hooks?: string[]; /** What the read-over changed. */ notes?: string[]; timed?: {kind: 'words' | 'blocks'; words: number; end: number; frames: boolean; media: string}};
 export type Checked = {id: string; text: string; verdict: 'ok' | 'wrong' | 'unsure'; why: string; better: string; source: string; publisher: string; url: string; date: string};
 export type Scene = {
   id: string; lines: string[]; text: string; start: number; end: number; type: string; track: string; props: Record<string, any>; idea: string;
@@ -59,7 +59,7 @@ export type FilmVersion = Pick<Film, 'version' | 'parent' | 'made' | 'why'> & {a
 /** One finished export in a folder of its own. Written by studio/export.py, newest first. */
 export type Exported = {at: number; cut: CutName; version: number; why: string; folder: string; files: {file: string; what: string; shape: string; bytes: number}[]; flashes: {shape: string; start: number; end: number}[]; credits: boolean};
 export type StoryFile = 'research' | 'script' | 'script-vertical' | 'board' | 'board-vertical' | 'plan' | 'plan-vertical' | 'film' | 'film-vertical';
-export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'change' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'sounds' | 'revise' | 'look' | 'flash' | 'export' | 'analyze' | 'approve' | 'make' | 'newanim';
+export type StoryStep = 'take' | 'research' | 'dig' | 'script' | 'section' | 'check' | 'board' | 'redo' | 'change' | 'pictures' | 'suggest' | 'page' | 'film' | 'voice' | 'sounds' | 'revise' | 'look' | 'flash' | 'export' | 'social' | 'analyze' | 'approve' | 'make' | 'newanim';
 export type StoryData = {
   research: ResearchData | null; script: ScriptData | null; 'script-vertical': ScriptData | null; board: Board | null; 'board-vertical': Board | null; plan: Plan | null; 'plan-vertical': Plan | null;
   check: {made: number; lines: Checked[]} | null; suggestions: Record<string, {search: string; kind: string; found: Suggestion[]}> | null;
