@@ -1,11 +1,11 @@
 // The cast of a story: each character is designed once for the video (studio/cast.py) and drawn the same way in every scene.
 // They stand, walk, point, sit, react and talk, and the mouth follows the voice: Rhubarb mouth shapes A to H and X, from the
 // recording when Rhubarb is on this PC, otherwise from the word times. A new animation draws them with <Person who="..." />.
-import React, {createContext, useContext} from 'react';
+import React, {createContext, useContext, useId} from 'react';
 import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
 
 export type Shape = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'X';
-export type Design = {name: string; skin: string; hair: string; hairStyle: 'short' | 'long' | 'bun' | 'bald' | 'curly'; top: string; bottom: string; height: number; build: number; glasses?: boolean; beard?: boolean; hat?: 'crown' | 'cap' | 'chef' | null; kid?: boolean};
+export type Design = {name: string; skin: string; hair: string; hairStyle: 'short' | 'long' | 'bun' | 'bald' | 'curly'; top: string; bottom: string; height: number; build: number; glasses?: boolean; beard?: boolean; hat?: 'crown' | 'cap' | 'chef' | null; kid?: boolean; group?: boolean};
 export type Cue = {t: number; shape: Shape};
 export type Pose = 'stand' | 'walk' | 'point' | 'sit' | 'react' | 'talk' | 'bow' | 'cheer';
 
@@ -33,11 +33,16 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 /** Mouth openings for each Rhubarb shape: width, height, teeth, round. */
 const MOUTH: Record<Shape, [number, number, boolean, boolean]> = {A: [10, 1.5, false, false], B: [13, 4, true, false], C: [14, 8, true, false], D: [16, 13, false, false], E: [11, 10, false, true], F: [8, 7, false, true], G: [13, 4, true, false], H: [14, 9, false, false], X: [11, 1.5, false, false]};
 
-/** One character, standing on (x, y) with its feet; `height` in pixels. `talking` forces the mouth to move without a voice. */
-export const Person: React.FC<{who: string; x: number; y: number; height: number; pose?: Pose; facing?: 'left' | 'right'; talking?: boolean; at?: number}> = ({who, x, y, height, pose = 'stand', facing = 'right', talking, at = 0}) => {
+/** One character, standing on (x, y) with its feet; `height` in pixels. `talking` forces the mouth to move without a voice.
+ * `n` picks one member of a group (a crowd): each number is a different person. */
+export const Person: React.FC<{who: string; x: number; y: number; height: number; pose?: Pose; facing?: 'left' | 'right'; talking?: boolean; at?: number; n?: number}> = ({who, x, y, height, pose = 'stand', facing = 'right', talking, at = 0, n}) => {
   const frame = useCurrentFrame(), {fps} = useVideoConfig(), {designs, mouths, from} = useContext(CastCtx);
-  const d = designs.find((c) => same(c.name, who)) ?? fallback(who);
-  const f = frame - at, t = (from + frame) / fps;
+  const base = designs.find((c) => same(c.name, who)) ?? fallback(who);
+  // A group member drawn without a number still differs from its neighbours: each drawing of it on the page picks one, the same in every frame.
+  const id = useId();
+  const nth = n ?? (base.group ? [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) : 0);
+  const d = base.group || n !== undefined ? member(base, nth, designs) : base;
+  const f = frame - at + (nth % 9) * 7, t = (from + frame) / fps;
   let shape = shapeAt(Object.entries(mouths).find(([k]) => same(k, who))?.[1], t);
   if (talking && shape === 'X') shape = (['B', 'C', 'D', 'C', 'E', 'B'] as Shape[])[Math.floor(f / 3) % 6];
   const k = height / (d.kid ? 150 : 200) * (d.height || 1), w = d.build || 1;
@@ -81,4 +86,23 @@ const fallback = (name: string): Design => {
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const pick = <T,>(a: T[], s: number) => a[(h >> s) % a.length];
   return {name, skin: pick(['#F2C9A0', '#D9A173', '#A8714A', '#6E4A2E'], 1), hair: pick(['#2B1D14', '#5A3A1E', '#C98B3C', '#1A1A1A'], 3), hairStyle: pick(['short', 'long', 'curly', 'bun'] as const, 5), top: pick(['#2B6FD6', '#E8472B', '#2E9E5B', '#7C4DD6'], 7), bottom: pick(['#1B1F3B', '#4E5B78', '#3A2E25'], 9), height: 1, build: 1};
+};
+
+/** Quiet clothes for the people of a group, so the named characters stand out from them. */
+const QUIET = ['#8A8F99', '#A08C6E', '#6F8A7A', '#8C7A99', '#9A7068', '#6E8299', '#B0A089', '#7D7466'];
+
+/** One member of a group: its own skin, hair, clothes, build, size and hat, never the colours of a named character. */
+export const member = (g: Design, n: number, named: Design[] = []): Design => {
+  let h = 2166136261;
+  for (const ch of `${g.name}#${n}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const pick = <T,>(a: T[], s: number) => a[(h >>> s) % a.length];
+  const taken = new Set(named.filter((c) => !c.group).map((c) => c.top));
+  const tops = QUIET.filter((c) => !taken.has(c));
+  return {
+    ...g, name: `${g.name} ${n}`,
+    skin: pick(['#F2C9A0', '#E0B088', '#C68E62', '#A8714A', '#7E5434'], 1), hair: pick(['#2B1D14', '#5A3A1E', '#1A1A1A', '#A9A9A9', '#7A5232'], 4),
+    hairStyle: pick(['short', 'long', 'curly', 'bun', 'bald', 'short'] as const, 7), top: pick(tops, 10), bottom: pick(['#1B1F3B', '#4E5B78', '#3A2E25', '#5C5248'], 13),
+    height: [0.9, 0.95, 1, 1.05, 1.1][(h >>> 16) % 5], build: [0.85, 0.95, 1, 1.1, 1.25][(h >>> 19) % 5],
+    glasses: (h >>> 22) % 5 === 0, beard: (h >>> 24) % 4 === 0, hat: (h >>> 26) % 6 === 0 ? 'cap' : null, kid: false, group: true,
+  };
 };

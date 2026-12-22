@@ -345,6 +345,33 @@ def stress(sound, sr: int, spoken: list[dict], strong: list[int]):
     return np.clip(sound * gain, -1, 1)
 
 
+def fit(project: Path, cut: str, film: dict, folder: Path, speed: float) -> float:
+    """How much of each pause between lines stays, so the voice fits the length he set (never under a third of a pause).
+    It says so when the words alone are already longer."""
+    if not (project / "project.json").is_file():
+        return 1.0
+    want = (story.cuts(story.load(project)).get(cut) or {}).get("minutes")
+    if not want:
+        return 1.0
+    v, talk, gaps = film["voice"], 0.0, 0.0
+    for i, x in enumerate(film["lines"]):
+        meta = read(folder / f"{x['take']}.json") or {}
+        a, b = x.get("trim") or (0.0, meta.get("seconds", 0.0))
+        talk += max(0.0, b - a)
+        if i:
+            gaps += ((x.get("say") or {}).get("way") or {}).get("gap", v["gap"]) + (NEW_PART if x.get("new") else 0)
+    room = want * 60 * speed - talk - AFTER
+    keep = 1.0 if gaps <= 0 or room >= gaps else max(1 / 3, room / gaps)
+    over = (talk + gaps * keep + AFTER) / speed - want * 60
+    if over > want * 60 * 0.05:
+        notice(f"The voice is {round(over)} s longer than the {fmt_len(want)} you set, even with shorter pauses. Shorten the script or speak faster.")
+    return keep
+
+
+def fmt_len(minutes: float) -> str:
+    return f"{round(minutes * 60)} s" if minutes < 2 else f"{minutes:g} minutes"
+
+
 def join(project: Path, cut: str, film: dict) -> list[dict]:
     """The chosen takes as one sound. Returns the lines with their new times and fills in the words."""
     import numpy as np
@@ -357,6 +384,7 @@ def join(project: Path, cut: str, film: dict) -> list[dict]:
     hows = [way_of(film, x) for x in film["lines"]]
     each = any(hows) or any((x.get("say") or {}).get(k) for x in film["lines"] for k in ("speed", "pitch"))
     stretch = 1.0 if each else speed
+    squeeze = fit(project, cut, film, folder, speed)
     parts, lines, said, at, sr, rest = [], [], [], 0.0, 0, 0.0
     for i, x in enumerate(film["lines"]):
         meta = read(folder / f"{x['take']}.json")
@@ -372,7 +400,7 @@ def join(project: Path, cut: str, film: dict) -> list[dict]:
         piece[:edge] *= ramp
         piece[len(piece) - edge:] *= ramp[::-1]
         if i:
-            rest += ((say.get("way") or {}).get("gap", v["gap"])) + (NEW_PART if x.get("new") else 0)
+            rest += (((say.get("way") or {}).get("gap", v["gap"])) + (NEW_PART if x.get("new") else 0)) * squeeze
         if rest:
             parts.append(np.zeros(int(rest * stretch * sr), np.float32))  # stretched with the rest below
             at += len(parts[-1]) / sr
@@ -391,7 +419,7 @@ def join(project: Path, cut: str, film: dict) -> list[dict]:
         lines.append({**x, "start": at, "end": at + len(piece) / sr, "seconds": meta["seconds"]})
         parts.append(piece)
         at += len(piece) / sr
-    what = json.dumps([[x["take"], x.get("trim"), x.get("new"), *([x["say"]] if x.get("say") else [])] for x in film["lines"]] + [speed, v["pitch"], v["gap"], *([v["way"]] if v.get("way") else [])])
+    what = json.dumps([[x["take"], x.get("trim"), x.get("new"), *([x["say"]] if x.get("say") else [])] for x in film["lines"]] + [speed, v["pitch"], v["gap"], round(squeeze, 4), *([v["way"]] if v.get("way") else [])])
     out = project / "audio" / f"voice{'-vertical' if cut == 'vertical' else ''}-{hashlib.sha256(what.encode()).hexdigest()[:10]}.flac"
     if not out.is_file():
         step(0.92, "Joining the voice")

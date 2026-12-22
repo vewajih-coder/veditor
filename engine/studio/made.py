@@ -70,7 +70,7 @@ CHECK = """You made this animation. Look at the three frames in this folder: sta
 
 It had to show: {about}
 
-Check: is the idea clear? Does text overlap or touch an edge, or is anything cut off? Is anything empty that should not be, or broken?
+Check: is the idea clear? Does text overlap or touch an edge, or is anything cut off? Is anything empty that should not be, or broken?{speakers}
 If it is right, reply only: OK
 If not, reply with the whole fixed file in one ```tsx block, under the same rules as before."""
 
@@ -212,7 +212,9 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
         looks_of = {str(c.get("name")): str(c.get("look") or "") for c in (spec.get("cast") or old.get("cast") or [])}
         cast_text = ("\nTHE CAST OF THIS VIDEO, the same people in every scene:\n" + "\n".join(f"- {c['name']}: {looks_of.get(c['name'], '')}" for c in people)
                      + "\nDraw these people ONLY with the Person prop, never your own drawing of them: <Person who=\"Name\" x={centre x} y={feet y} height={pixels} pose=\"stand\" facing=\"right\" at={frame it starts} />. "
-                     + "pose is one of stand, walk, point, sit, react, talk, bow, cheer; change it over time by showing another <Person> after a frame. Move x with interpolate to walk. Their mouths follow the voice by themselves. Destructure Person from the props. Other people and things you draw yourself.\n")
+                     + "pose is one of stand, walk, point, sit, react, talk, bow, cheer; change it over time by showing another <Person> after a frame. Move x with interpolate to walk. Their mouths follow the voice by themselves. Destructure Person from the props. Other people and things you draw yourself.\n"
+                     + "".join(f"{c['name']} is a group: draw each of its people with <Person who=\"{c['name']}\" n={{0}} />, <Person who=\"{c['name']}\" n={{1}} /> and so on, a different n for each, so no two look alike. Keep them smaller or further back than the named characters.\n" for c in people if c.get("group"))
+                     + (f"SPEAKING IN THIS MOMENT: {', '.join(spec['speakers'])}. Each of them is fully in the frame while they speak: the whole face visible and large enough to read, not hidden behind anyone, not cut by an edge.\n" if spec.get("speakers") else ""))
     style = "\n".join(x for x in (looks.in_words(look) or "a clean, calm explainer look", looks.drawing_rules(look)) if x)
     if spec.get("noText"):
         style += "\nNO TEXT ON SCREEN: draw no letters, words, numbers, labels, signs or speech bubbles with words anywhere. Tell it all with acting, objects and movement."
@@ -260,7 +262,7 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     with tempfile.TemporaryDirectory(prefix="studio-made-check-") as tmp:
         for k in ("start", "middle", "end"):
             shutil.copy2(folder / f"{k}.jpg", Path(tmp) / f"{k}.jpg")
-        answer = llm.ask(system, CHECK.format(about=about) + f"\n\nTHE FILE:\n```tsx\n{code}```", effort="high", max_tokens=48000, folder=Path(tmp))
+        answer = llm.ask(system, CHECK.format(about=about, speakers=speaking_check(spec, people)) + f"\n\nTHE FILE:\n```tsx\n{code}```", effort="high", max_tokens=48000, folder=Path(tmp))
     if "```" in answer:
         fixed = code_from(answer)
         if not safe(fixed):
@@ -278,6 +280,12 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     step(at(0.85), "Making the preview")
     preview(aid, look, tall, seconds, folder / "preview.mp4", cast=people)
     return aid
+
+
+def speaking_check(spec: dict, people: list[dict]) -> str:
+    """The frame check for the people who speak in this moment: each one in the frame, face visible."""
+    who = [w for w in spec.get("speakers") or [] if any(c["name"].lower() == str(w).lower() for c in people)]
+    return f" Is every one who speaks here ({', '.join(who)}) fully in the frame, the whole face visible and large enough to read, not hidden or cut by an edge?" if who else ""
 
 
 def run(ask: dict) -> None:

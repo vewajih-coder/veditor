@@ -49,13 +49,28 @@ def design(name: str, look: str = "") -> dict:
             "glasses": bool(re.search(r"glasses|spectacles", low)), "beard": bool(re.search(r"beard|moustache|mustache", low)), "hat": hat, "kid": kid}
 
 
+GROUP = re.compile(r"\b(crowd|people|audience|villagers|townsfolk|everyone|passers?-?by|fans|students|workers|soldiers|guests|extras)\b")
+TOPS = ["#2B6FD6", "#E8472B", "#2E9E5B", "#7C4DD6", "#F07B22", "#1F8A8A", "#E85A9B", "#D9A520", "#7A1F3D", "#1F2E5A"]
+
+
 def designs(cast: list[dict] | None) -> list[dict]:
-    """Every named character of the script, designed once. A design he changed by hand (`design` in the cast) is kept."""
+    """Every named character of the script, designed once. A design he changed by hand (`design` in the cast) is kept.
+    A group (a crowd, the people) is marked `group`: each of its members is drawn as a different person, in quieter colours.
+    Two named characters never wear the same colour: the later one gets other clothes."""
     out = []
     for c in cast or []:
         name = str(c.get("name") or "").strip()
-        if name and name.lower() != "narrator":
-            out.append({**design(name, str(c.get("look") or "")), **(c.get("design") or {}), "name": name})
+        if not name or name.lower() == "narrator":
+            continue
+        d = design(name, str(c.get("look") or ""))
+        if GROUP.search(f"{name} {c.get('look') or ''}".lower()):
+            d.update(group=True, hat=None)
+        if not d.get("group") and not c.get("design"):
+            used = {o["top"] for o in out if not o.get("group")}
+            free = [t for t in TOPS if t not in used]
+            if d["top"] in used and free:
+                d["top"] = free[_seed(name) % len(free)]
+        out.append({**d, **(c.get("design") or {}), "name": name})
     return out
 
 

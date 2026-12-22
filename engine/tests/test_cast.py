@@ -40,3 +40,13 @@ class Mouths(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Groups(unittest.TestCase):
+    def test_a_crowd_is_a_group_and_named_characters_never_share_clothes(self):
+        got = {c["name"]: c for c in cast.designs([{"name": "Kid", "look": "a boy in a blue cap"}, {"name": "Butler", "look": "a man in blue"},
+                                                   {"name": "Crowd", "look": "city people with hats"}])}
+        self.assertTrue(got["Crowd"]["group"])
+        self.assertIsNone(got["Crowd"]["hat"])
+        self.assertNotEqual(got["Kid"]["top"], got["Butler"]["top"])
+        self.assertFalse(got["Kid"].get("group"))

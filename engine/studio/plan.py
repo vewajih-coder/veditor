@@ -348,14 +348,17 @@ def make(project: Path, cut: str) -> None:
         raise SystemExit("Approve the plan first.")
     step(0.02, "Making the storyboard from the approved plan")
     story.board(project, cut)
-    cast = (read(story.path(project, "script", cut)) or {}).get("cast") or []
+    script = read(story.path(project, "script", cut)) or {}
+    cast = script.get("cast") or []
+    said = [(x.get("speaker") or "", str(x.get("text") or "").strip()) for sec in script.get("sections", []) for x in sec.get("lines", [])]
     todo = [(t, i) for t, v in plan["tracks"].items() if v.get("on", True) and t not in ("sfx", "captions") for i in v["items"] if i["kind"] in ("new", "act") and not i.get("animation")]
     for n, (t, i) in enumerate(todo):
         span = (0.5 + 0.5 * n / len(todo), 0.5 + 0.5 * (n + 1) / len(todo))
         try:
             got = made.design({"about": i["what"], "line": i["line"], "skills": i["skills"], "seconds": max(1.5, i["end"] - i["start"]),
                                "tall": "9:16" in story.load(project)["formats"] and "16:9" not in story.load(project)["formats"], "layer": plan["tracks"][t]["layer"],
-                               "project": str(project), "look": story.load(project).get("look"), "cast": cast, "noText": bool(story.load(project).get("noText"))}, span)
+                               "project": str(project), "look": story.load(project).get("look"), "cast": cast, "noText": bool(story.load(project).get("noText")),
+                               "speakers": sorted({who for who, text in said if who and text and (text in i["line"] or i["line"] in text)})}, span)
             i["animation"] = got
         except SystemExit as why:
             i["failed"] = str(why)

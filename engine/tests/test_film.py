@@ -65,6 +65,19 @@ class Voice(unittest.TestCase):
         self.assertAlmostEqual(lines[0]["start"], 0.5, 1)
         self.assertAlmostEqual(lines[1]["start"], 0.5 + 1 + 0.3 + 0.4 + 0.2, 1)
 
+    def test_pauses_shrink_to_fit_the_length_he_set_and_it_says_when_the_words_are_too_long(self):
+        from unittest import mock
+
+        (self.project / "project.json").write_text("{}", encoding="utf-8")
+        with mock.patch.object(film.story, "load", return_value={}), mock.patch.object(film.story, "cuts", return_value={"main": {"minutes": (2 + 0.8 + 0.2) / 60}}):
+            _, lines = self.joined()
+        self.assertLess(lines[1]["start"] - lines[0]["end"], 0.39)
+        self.assertGreater(lines[1]["start"] - lines[0]["end"], 0.1)
+        with mock.patch.object(film.story, "load", return_value={}), mock.patch.object(film.story, "cuts", return_value={"main": {"minutes": 1 / 60}}), \
+                mock.patch.object(film, "notice") as told:
+            self.joined()
+        self.assertIn("longer than the 1 s", told.call_args[0][0])
+
     def test_a_slower_line_moves_its_words_and_leaves_the_other_one(self):
         f, lines = self.joined(b={"speed": 0.8, "pitch": -2})
         self.assertAlmostEqual(lines[0]["end"] - lines[0]["start"], 1.0, 1)
