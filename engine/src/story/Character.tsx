@@ -3,6 +3,8 @@
 // recording when Rhubarb is on this PC, otherwise from the word times. A new animation draws them with <Person who="..." />.
 import React, {createContext, useContext, useId} from 'react';
 import {interpolate, useCurrentFrame, useVideoConfig} from 'remotion';
+import {useTheme} from '../lib/context';
+import type {Theme} from '../theme';
 
 export type Shape = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'X';
 export type Design = {name: string; skin: string; hair: string; hairStyle: 'short' | 'long' | 'bun' | 'bald' | 'curly'; top: string; bottom: string; height: number; build: number; glasses?: boolean; beard?: boolean; hat?: 'crown' | 'cap' | 'chef' | null; kid?: boolean; group?: boolean};
@@ -41,7 +43,9 @@ export const Person: React.FC<{who: string; x: number; y: number; height: number
   // A group member drawn without a number still differs from its neighbours: each drawing of it on the page picks one, the same in every frame.
   const id = useId();
   const nth = n ?? (base.group ? [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7) : 0);
-  const d = base.group || n !== undefined ? member(base, nth, designs) : base;
+  const theme = useTheme();
+  const way = theme?.people ?? 'flat';
+  const d = inStyle(base.group || n !== undefined ? member(base, nth, designs) : base, theme, way, Math.max(0, designs.findIndex((c) => same(c.name, who))));
   const f = frame - at + (nth % 9) * 7, t = (from + frame) / fps;
   let shape = shapeAt(Object.entries(mouths).find(([k]) => same(k, who))?.[1], t);
   if (talking && shape === 'X') shape = (['B', 'C', 'D', 'C', 'E', 'B'] as Shape[])[Math.floor(f / 3) % 6];
@@ -52,7 +56,7 @@ export const Person: React.FC<{who: string; x: number; y: number; height: number
   const arm = (side: 1 | -1) => pose === 'point' && side === 1 ? -80 : pose === 'cheer' ? -150 : pose === 'react' ? -40 * side : pose === 'talk' ? (side === 1 ? -20 + Math.sin(f / 6) * 12 : 8) : pose === 'walk' ? step * 22 * side : 6 * side;
   const leg = (side: 1 | -1) => pose === 'walk' ? step * 24 * side : pose === 'sit' ? -80 : 0;
   const [mw, mh, teeth, round] = MOUTH[shape];
-  const ink = '#1B1F3B', line = 4;
+  const ink = way === 'colour' ? '#1B1F3B' : d.ink ?? '#1B1F3B', line = way === 'line' ? 2.6 : 4;
   return (
     <svg style={{position: 'absolute', left: x - 70 * k * w, top: y - 210 * k, width: 140 * k * w, height: 220 * k, overflow: 'visible'}} viewBox={`${-70 * w} -210 ${140 * w} 220`}>
       <g transform={`scale(${facing === 'left' ? -1 : 1} 1) translate(0 ${bob + seat})`}>
@@ -78,6 +82,26 @@ export const Person: React.FC<{who: string; x: number; y: number; height: number
       </g>
     </svg>
   );
+};
+
+const hex = (c: string) => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888';
+const mixHex = (a: string, b: string, t: number) => {
+  const [x, y] = [hex(a), hex(b)].map((c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)));
+  return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+};
+const light = (c: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex(c).slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45; };
+
+/** A person drawn the way the style draws: in line, the style's ink with only the clothes of a named character in its accent;
+ * flat, the style's own colours and a skin tone softened towards its paper; colour, the cartoon as designed. */
+export const inStyle = (d: Design, t: Theme | undefined, way: NonNullable<Theme['people']>, nth: number): Design & {ink?: string} => {
+  if (!t?.colors || way === 'colour') return d;
+  const bg = t.colors.background, text = t.colors.text, accents = [t.colors.primary, t.colors.info, t.colors.alt].filter(Boolean);
+  const ink = light(bg) ? mixHex(text, '#000000', 0.2) : text;
+  if (way === 'line') {
+    const fill = mixHex(bg, text, 0.08);
+    return {...d, ink, skin: fill, hair: mixHex(bg, text, 0.3), top: d.group ? fill : mixHex(bg, accents[nth % accents.length] ?? text, 0.85), bottom: fill};
+  }
+  return {...d, ink, skin: mixHex(d.skin, bg, 0.25), hair: mixHex(d.hair, ink, 0.3), top: d.group ? mixHex(bg, text, 0.35) : accents[nth % accents.length] ?? d.top, bottom: mixHex(bg, text, light(bg) ? 0.55 : 0.25)};
 };
 
 /** A character nobody designed: still the same look every time, from its name. */

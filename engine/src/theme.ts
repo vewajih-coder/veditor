@@ -8,6 +8,8 @@ export type TitleStyle = 'tape' | 'bar' | 'underline' | 'plain' | 'frame';
 
 export type Theme = {
   name: string;
+  /** How its people are drawn: "line" outlines in the style's ink, "flat" in the style's own colours, "colour" a cartoon in full colour. */
+  people?: 'line' | 'flat' | 'colour';
   /** How it looks and moves, in plain words. Shown wherever a look is chosen. */
   about?: string;
   colors: {
@@ -169,8 +171,14 @@ for (const [name, about] of Object.entries(localAbout)) if (themes[name]) themes
 /** A style with the colours and fonts it comes with. */
 export const themeOfStyle = (id: string): Theme | undefined => {
   const s = styles[id];
-  return s && {name: s.id, about: s.about, ...s.look, parts: s.parts};
+  return s && {name: s.id, about: s.about, people: PEOPLE[s.id] ?? 'flat', ...s.look, parts: s.parts};
 };
+
+/** Styles whose world is drawn in lines get line people; cartoon and game worlds keep people in full colour. Every other one dresses them in its own colours. */
+const PEOPLE: Record<string, Theme['people']> = Object.fromEntries([
+  ...['scenes-1', 'hook-1', 'one-line', 'minimalistic', 'dan-koe', 'dark-story', 'blueprint', 'graph-paper', 'whiteboard', 'chalkboard', 'terminal', 'stick-figure', 'graph', 'editorial'].map((id) => [id, 'line' as const]),
+  ...['cartoon', 'comic', 'sims', 'roblox', 'clay', 'zack-d-films', 'pixel', 'ps2', 'minecraft', 'low-poly', 'pop-up-book', 'flat-vector'].map((id) => [id, 'colour' as const]),
+]);
 
 /** The colours and fonts of one theme on the animation style of another. */
 export const dressed = (style: Theme, set: Theme): Theme => ({
