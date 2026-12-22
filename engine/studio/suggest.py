@@ -7,6 +7,7 @@ a small picture when the site gives one, and its licence.
 from __future__ import annotations
 
 import json
+import os
 import re
 import urllib.parse
 import urllib.request
@@ -90,6 +91,13 @@ def run(project: Path, cut: str) -> None:
     looking = [x for x in all_ if x["id"] in asked.get("ids", [])] or all_
     if not looking:
         raise SystemExit("No scene asks for a picture or a clip.")
+    linked = from_library(project, cut, b, looking, old)
+    looking = [x for x in looking if x["id"] not in linked]
+    if not looking:
+        write(file, old)
+        story.pictures(project, cut, (0.5, 1.0))
+        result(file)
+        return
     step(0.05, f"{llm.name()} is looking for free pictures and clips")
     try:
         res = llm.ask_json(FIND, "\n".join(f"- id {x['id']}: a {x['kind']} of {x['search']}" for x in looking), web=True, on=story.working(0.05, 0.8), effort="low")
@@ -108,4 +116,53 @@ def run(project: Path, cut: str) -> None:
         items.sort(key=lambda f: list(SITES).index(site_of(f["url"])))
         old[x["id"]] = {"search": x["search"], "kind": x["kind"], "found": items + openverse(x["search"])}
     write(file, {k: v for k, v in old.items() if any(s["id"] == k.split("/")[0] for c in ("main", "vertical") for s in (read(story.path(project, "board", c)) or {}).get("scenes", []))})
+    if linked:
+        story.pictures(project, cut, (0.9, 1.0))
     result(file)
+
+
+def slot_at(props, key: str) -> dict | None:
+    """The picture of a scene at "", "pictures.1" or "before"."""
+    x = props
+    for k in [k for k in key.split(".") if k]:
+        x = x[int(k)] if isinstance(x, list) and k.isdigit() and int(k) < len(x) else x.get(k) if isinstance(x, dict) else None
+    return x if isinstance(x, dict) else None
+
+
+def from_library(project: Path, cut: str, b: dict, looking: list[dict], old: dict) -> set[str]:
+    """Pictures and clips from his own library first, each with a reason, only for places that have none yet.
+    Picked files are copied into the project, or used where they are when he chose that. The library is only read."""
+    from . import library, story
+
+    files = library.load()
+    if not files:
+        return set()
+    scenes = {s["id"]: s for s in b.get("scenes", [])}
+    empty = [x for x in looking if not (slot_at(scenes[x["id"].split("/")[0]]["props"], x["id"].partition("/")[2]) or {}).get("src")]
+    step(0.02, "Looking in your media library")
+    picks = library.pick(empty, files, on=story.working(0.02, 0.3))
+    copy = os.environ.get("STUDIO_COPY_PICKED", "1") != "0"
+    done = set()
+    for place, e in picks.items():
+        scene, _, key = place.partition("/")
+        slot = slot_at(scenes[scene]["props"], key)
+        if slot is None:
+            continue
+        try:
+            rel = library.bring(project, Path(e["path"]), e["kind"], copy, scene, e["reason"])
+        except OSError as why:
+            print(f"{Path(e['path']).name} could not be used: {why}")
+            continue
+        slot.update({"src": rel, "kind": e["kind"], **({"size": e["size"]} if e.get("size") else {})})
+        for k in ("focus", "mark", "found"):
+            slot.pop(k, None)
+        scenes[scene]["state"] = "open"
+        x = next(y for y in looking if y["id"] == place)
+        old[place] = {"search": x["search"], "kind": x["kind"], "found": (old.get(place) or {}).get("found", []),
+                      "library": {"path": e["path"], "name": e.get("name") or Path(e["path"]).stem, "about": e.get("about", ""), "reason": e["reason"]}}
+        done.add(place)
+    if done:
+        b["approved"] = None
+        write(story.path(project, "board", cut), b)
+        step(0.3, f"{len(done)} from your library")
+    return done

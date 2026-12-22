@@ -33,11 +33,45 @@ def file_stamp(path: str) -> str:
 
 
 def inside(root: Path, src) -> str:
-    """A linked file of this project, or nothing: a scene can not bring in any other file or an address."""
+    """A linked file of this project, or of his media library, or nothing: a scene can not bring in any other file or an address."""
     if str(src).startswith("art:"):  # a picture a style draws itself, not a file
         return str(src)
     f = (root / str(src)).resolve()
-    return str(f) if f.is_relative_to(root.resolve()) and f.is_file() else ""
+    if f.is_relative_to(root.resolve()) and f.is_file():
+        return str(f)
+    return in_library(str(src))
+
+
+LIBRARY_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".mov", ".webm", ".m4v", ".mkv"}
+
+
+def in_library(src: str) -> str:
+    """A file of his media library, used where it is. Accepted only when the app's own index (STUDIO_LIBRARY, written by
+    studio/library.py, never by a project or the AI) lists it or one of its folders holds it, and it is a picture or a clip.
+    UNC and device paths only under such a folder. Without the index nothing from outside the project is accepted."""
+    data = os.environ.get("STUDIO_LIBRARY")
+    p = Path(src)
+    if not data or not p.is_absolute() or p.suffix.lower() not in LIBRARY_TYPES:
+        return ""
+    try:
+        idx = json.loads((Path(data) / "index.json").read_text(encoding="utf-8"))
+        f = p.resolve(strict=True)
+    except (OSError, ValueError):
+        return ""
+    if not f.is_file() or f.suffix.lower() not in LIBRARY_TYPES:
+        return ""
+
+    def real(x) -> Path | None:
+        try:
+            return Path(str(x)).resolve(strict=True)
+        except (OSError, ValueError):
+            return None
+
+    roots = [r for r in map(real, idx.get("roots") or []) if r and r.is_dir()]
+    if any(f.is_relative_to(r) for r in roots):
+        return str(f)
+    special = str(f).startswith(("\\\\", "//")) or str(p).startswith(("\\\\", "//"))
+    return str(f) if not special and any(real(k) == f for k in (idx.get("files") or {})) else ""
 
 
 def draw(scenes: list[dict], theme, palette, subtitles, formats: list[str], out: Path, *, media_root: Path | None = None, span=(0.0, 1.0), footage: dict | None = None) -> dict[str, dict[str, str]]:

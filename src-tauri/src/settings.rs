@@ -78,6 +78,10 @@ pub struct Settings {
     pub window: WindowBox,
     /// Confirmation dialogs he ticked "Do not show this again" on. Settings can bring them back.
     pub skip_confirm: Vec<String>,
+    /// More folders of his media library, beside `media_dir`. Read, never changed.
+    pub library_dirs: Vec<String>,
+    /// Pictures and clips picked from the library are copied into the project. Off: used where they are.
+    pub copy_picked: bool,
 }
 
 impl Default for Settings {
@@ -113,6 +117,8 @@ impl Default for Settings {
             app_motion: "system".into(),
             window: WindowBox::default(),
             skip_confirm: vec![],
+            library_dirs: vec![],
+            copy_picked: true,
         }
     }
 }
@@ -206,6 +212,22 @@ impl Settings {
     /// The app's own corner of the projects folder: test video, voices, looks, temporary render files.
     pub fn own(&self) -> Result<PathBuf, String> {
         Ok(self.projects()?.join(OWN))
+    }
+
+    /// The index of his media library: small pictures and descriptions, kept here and never inside the library.
+    pub fn media_index(&self) -> Result<PathBuf, String> {
+        Ok(self.own()?.join("library"))
+    }
+
+    /// Every folder of his media library: the media folder first, then the others he added.
+    pub fn library_roots(&self) -> Vec<String> {
+        let mut out: Vec<String> = vec![];
+        for d in std::iter::once(&self.media_dir).chain(&self.library_dirs) {
+            if !d.trim().is_empty() && !out.iter().any(|o| o.eq_ignore_ascii_case(d)) {
+                out.push(d.clone());
+            }
+        }
+        out
     }
 
     pub fn looks(&self) -> Result<PathBuf, String> {

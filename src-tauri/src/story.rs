@@ -227,7 +227,7 @@ fn free_name(folder: &Path, from: &Path) -> PathBuf {
     (1..).map(|i| folder.join(if i == 1 { format!("{stem}.{}", ext(from)) } else { format!("{stem} {i}.{}", ext(from)) })).find(|p| !p.exists()).unwrap()
 }
 
-fn copy_same(from: &Path, to: &Path) -> Result<(), String> {
+pub(crate) fn copy_same(from: &Path, to: &Path) -> Result<(), String> {
     let part = to.with_extension("partial");
     let work = || -> std::io::Result<bool> {
         fs::copy(from, &part)?;
@@ -243,6 +243,30 @@ fn copy_same(from: &Path, to: &Path) -> Result<(), String> {
             })
         }
     }
+}
+
+/// Two files with the same bytes. False when either can not be read.
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
+    same(a, b).unwrap_or(false)
+}
+
+/// Use a file of his media library where it is, without a copy. Listed so the renderer accepts it; nothing is copied or changed.
+pub fn link_in_place(dir: &Path, file: &str, scene: &str, reason: &str) -> Result<Value, String> {
+    projects::read(dir)?;
+    if crate::collect::remote(file) {
+        return Err("Files on another computer can not be used in place. Copy them into the project instead.".into());
+    }
+    let from = Path::new(file);
+    let kind = kind(from).ok_or(format!("{} is not a picture or a video VEditor can use.", name(from)))?;
+    if !from.is_absolute() || !from.is_file() {
+        return Err(format!("{file} is not there any more."));
+    }
+    let mut list = media(dir).as_array().cloned().unwrap_or_default();
+    list.retain(|m| m["file"] != file);
+    list.push(json!({"file": file, "kind": kind, "from": file, "link": "", "licence": "Your own library", "scene": scene, "moved": false, "library": true, "where": "library", "reason": reason, "at": now()}));
+    fs::create_dir_all(dir.join("assets")).map_err(|e| e.to_string())?;
+    write_atomic(&dir.join("assets/media.json"), &serde_json::to_string_pretty(&list).map_err(|e| e.to_string())?)?;
+    Ok(list.into())
 }
 
 fn same(a: &Path, b: &Path) -> std::io::Result<bool> {
