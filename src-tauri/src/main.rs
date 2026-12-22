@@ -277,6 +277,7 @@ fn pipeline(s: &Settings, kind: &str, title: &str, lane: Lane, project: Option<S
     env.push(("STUDIO_OUTPUT".into(), s.output_dir.clone()));
     env.push(("STUDIO_REFERENCES".into(), s.reference_dirs.join("\n")));
     env.push(("STUDIO_MAKE_AT_ONCE".into(), s.make_at_once.clamp(1, 4).to_string()));
+    env.push(("STUDIO_CHECK".into(), if s.check_animations { "1" } else { "0" }.into()));
     env.push(("STUDIO_VOICES".into(), s.voices()?.to_string_lossy().into_owned()));
     if !s.models_dir.is_empty() {
         env.push(("HF_HOME".into(), s.models_dir.clone()));
@@ -368,7 +369,7 @@ fn make_animation(st: State<App>, ask: Value) -> Res<Job> {
     std::fs::create_dir_all(&temp).map_err(|e| e.to_string())?;
     let file = temp.join(format!("made-{}.json", projects::now()));
     settings::write_atomic(&file, &ask.to_string())?;
-    let title = if deleting { "Remove an animation" } else if ask["id"].is_string() { "Make an animation again" } else { "Make a new animation" };
+    let title = if deleting { "Remove an animation" } else if ask["check"].as_bool() == Some(true) { "Check an animation" } else if ask["id"].is_string() { "Make an animation again" } else { "Make a new animation" };
     Ok(st.queue.add(pipeline(&s, "made", title, if deleting { Lane::Light } else { Lane::Gpu }, None, &["made", &file.to_string_lossy()])?))
 }
 

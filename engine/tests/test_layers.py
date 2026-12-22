@@ -26,6 +26,7 @@ class Layers(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.p = Path(self.tmp.name)
         self.addCleanup(self.tmp.cleanup)
+        (self.p / "project.json").write_text(json.dumps({"busy": "busy"}), encoding="utf-8")
 
     def test_each_moment_becomes_a_layer_on_its_own_track_over_its_lines(self):
         planned(self.p)
@@ -105,6 +106,23 @@ class Unfilled(unittest.TestCase):
         self.assertTrue(film.empty_layer({"type": "image", "props": {"search": "ships waiting", "kind": "image"}}))
         self.assertFalse(film.empty_layer({"type": "image", "props": {"src": "assets/images/a.jpg"}}))
         self.assertFalse(film.empty_layer({"type": "title", "props": {"text": "Lesson one"}}))
+
+
+class Busy(unittest.TestCase):
+    def test_a_calm_video_leaves_the_scene_alone_between_layers(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d)
+            (p / "project.json").write_text("{}", encoding="utf-8")
+            planned(p)
+            got = plan.layers_from([{"moment": "mi", "type": "image", "props": {"search": "x"}}, {"moment": "mt", "type": "title", "props": {"text": "T"}}], p, "main", LINES, TYPES)
+            self.assertEqual([x["type"] for x in got], ["title"])
+
+    def test_calm_is_the_default_and_leaves_room_between_layers(self):
+        from studio import story
+        self.assertEqual(story.busy({}), "calm")
+        self.assertEqual(story.busy({"busy": "busy"}), "busy")
+        self.assertIn("two things", story.busy_rule({}))
+        self.assertGreater(story.BUSY_GAP["calm"], story.BUSY_GAP["normal"])
 
 
 if __name__ == "__main__":

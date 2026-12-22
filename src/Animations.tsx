@@ -4,7 +4,7 @@ import skillsFile from '../shared/skills.json';
 import {NEEDS_PICTURES} from '../engine/src/ElementSample';
 import {ago, call, fileUrl, lookName, splitLook, type MadeAnimation} from './api';
 import {useApp} from './App';
-import {NewAnimation} from './Plan';
+import {CheckVerdict, NewAnimation} from './Plan';
 import {Button, DetailHero, Icon, MasterDetail, Note, Panel, Pill, Row, Segments} from './ui';
 
 const ElementPlayer = lazy(() => import('../engine/src/ElementSample'));
@@ -63,7 +63,7 @@ const Mine: React.FC = () => {
       <div className="toolbar"><Button look="main" icon="spark" disabled={running} onClick={() => setMaking('new')}>Make a new animation</Button>{running && <span className="hint">One is being made. It shows up here when it is ready.</span>}</div>
       {!a ? <Note icon="info">None yet. The animations made for your videos are kept here, and the plan of a new video can use them again.</Note> : (
         <MasterDetail label="My animations" items={list.map((x) => ({id: x.id, title: x.name, sub: `${secs(x.seconds)} s, ${ago(x.made)}`, tip: x.about, art: x.still ? <img src={fileUrl(x.still, x.made)} alt="" /> : <span className="element-none" />}))} on={a.id} choose={setOn}>
-          <DetailHero art={a.preview ? <video key={a.id} className={a.tall ? 'tall' : ''} src={fileUrl(a.preview, a.made)} autoPlay loop muted playsInline /> : undefined} status={<Pill tone={a.ok ? 'on' : undefined}>{a.ok ? (a.checked === 'fixed' ? 'Checked and fixed' : 'Checked') : 'Did not draw'}</Pill>} title={a.name} about={a.about}>
+          <DetailHero art={a.preview ? <video key={a.id} className={a.tall ? 'tall' : ''} src={fileUrl(a.preview, a.made)} autoPlay loop muted playsInline /> : undefined} status={a.ok ? <CheckVerdict a={a} again={() => void attempt(() => call.makeAnimation({id: a.id, check: true}))} busy={running} /> : <Pill>Did not draw</Pill>} title={a.name} about={a.about}>
             <div className="toolbar">
               <Button icon="refresh" disabled={running} onClick={() => setMaking('again')}>Make it again</Button>
               <Button look="quiet" icon="folder" onClick={() => void attempt(() => call.reveal(a.folder))}>Show the files</Button>

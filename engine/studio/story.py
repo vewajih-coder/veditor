@@ -515,8 +515,11 @@ def board(project: Path, name: str) -> None:
         looked = read(project / "storyboard" / "seen.json")
         if looked and looked.get("faces"):
             face["face"] = seen.face_side(looked)
+        if broll(p) == "full":
+            for s in scenes:
+                s["show"] = "full"
         # A card beside him goes in the free space that was found, never over a face or text on screen.
-        if space := seen.room(looked):
+        elif space := seen.room(looked):
             for s in scenes:
                 if s.get("show") == "beside":
                     s["place"] = space
@@ -528,7 +531,7 @@ def board(project: Path, name: str) -> None:
 
 
 def prompt(p: dict, types: list[dict], full: bool) -> str:
-    return BOARD.format(gaps=" and every line belongs to one" if full else ". Lines that need no graphic are left out", types=listing(types), look=(FOOTAGE if p["mode"] == "footage" else "") + look_words(p), rules=looks.motion_rules())
+    return BOARD.format(gaps=" and every line belongs to one" if full else ". Lines that need no graphic are left out", types=listing(types), look=((FOOTAGE_FULL if broll(p) == "full" else FOOTAGE) if p["mode"] == "footage" else "") + look_words(p) + "\n" + busy_rule(p), rules=looks.motion_rules())
 
 
 FOOTAGE = '''
@@ -537,6 +540,42 @@ These graphics go over HIS RECORDING: he is talking to the camera.
 - Every scene also has "show": "beside" puts the graphic on a card next to him, for a number, a short list, a name of a thing, a small drawing. "full" covers him for that moment, for a title, a chart, a picture or a drawing that needs the room.
 - Also return "face" next to "scenes": "left", "centre" or "right", where he is in the frame.
 '''
+
+# The default way over a talking head: full-screen cutaways in the style's own world, one idea at a time, as an editor
+# cuts B-roll. "beside" (cards in the free space next to him) is the other way, chosen in the Brief.
+FOOTAGE_FULL = '''
+These graphics go over HIS RECORDING (he is talking to the camera) as FULL-SCREEN CUTAWAYS, the way an editor cuts B-roll:
+- Every scene fills the whole frame with the style's own background and covers him completely. "show" is always "full". Never a small card or cut-out beside him, never something placed in a corner or at one side.
+- ONE IDEA PER SCREEN, big and centred: the one thing the line is about (a person, an object, a number, a sign, a simple drawn scene), using most of the frame inside safe margins. Nothing else competes with it.
+- Many short beats, cut on his words: a new screen about every 2 to 5 seconds (never under 1.5 or over 10). When he lists or builds up something, the screen builds with him (cards appear one by one, a stack grows, a road leads to a goal).
+- Show what he SAYS, literally and concretely: a name becomes that person with a name tag, "screw content" becomes a sign that says it, "80 times a week" becomes a wall of posts with the number, "the four lessons" becomes four numbered cards. Text on screen is only his exact words, short, in the style's tag, never a sentence of your own.
+- Calm and simple motion: things come in and settle, then hold so it can be read. No random movement, no bouncing, no decoration for its own sake.
+- Leave him on screen only for a moment at the very start and where he speaks to the viewer about himself; otherwise the cutaways carry the video.
+- Also return "face" next to "scenes": "left", "centre" or "right", where he is in the frame.
+'''
+
+
+BUSY = {
+    "calm": "HOW BUSY: calm. At most two things on screen at once: the one main subject, and at most one small thing that supports it. Lots of empty space around them. No more than four words of text on screen at once. Each screen holds at least 2.5 seconds.",
+    "normal": "HOW BUSY: normal. At most three things on screen at once, with clear space between them. No more than six words of text on screen at once.",
+    "busy": "HOW BUSY: busy. Up to five things on screen at once, quicker changes. Still nothing overlaps and nothing touches the edges.",
+}
+# Seconds a title, list or picture layer leaves the scene alone before the next one.
+BUSY_GAP = {"calm": 8.0, "normal": 3.0, "busy": 0.0}
+
+
+def busy(p: dict) -> str:
+    return p.get("busy") if p.get("busy") in BUSY else "calm"
+
+
+def busy_rule(p: dict) -> str:
+    return BUSY[busy(p)]
+
+
+def broll(p: dict) -> str:
+    """How graphics sit with him over his own recording: "full" (default) or "beside"."""
+    return "beside" if p.get("broll") == "beside" else "full"
+
 
 def frame_of(project: Path, out: Path) -> bool:
     """A frame from the middle of his recording, to see where he is."""

@@ -16,8 +16,10 @@ class Tracks(unittest.TestCase):
         self.assertEqual(plan.tracks_on(p), ["story", "titles", "images", "captions", "sfx"])
         self.assertEqual(plan.tracks_on({"tracks": [], "hookLook": "hook-1", "sfx": "off"}), ["intro"])
 
-    def test_broll_over_footage_is_transparent(self):
-        self.assertEqual(plan.layer_of({"mode": "footage"}, "story"), "alpha")
+    def test_broll_over_footage_fills_the_screen_unless_it_sits_beside_him(self):
+        self.assertEqual(plan.layer_of({"mode": "footage"}, "story"), "full")
+        self.assertEqual(plan.layer_of({"mode": "footage", "broll": "beside"}, "story"), "alpha")
+        self.assertEqual(plan.layer_of({"mode": "footage"}, "titles"), "alpha")
         self.assertEqual(plan.layer_of({"mode": "topic"}, "story"), "full")
         self.assertEqual(plan.layer_of({"mode": "topic"}, "titles"), "alpha")
 

@@ -64,6 +64,9 @@ def tracks_on(p: dict) -> list[str]:
 
 
 def layer_of(p: dict, track: str) -> str:
+    # Full-screen cutaways over his recording bring the style's own background, like any full scene.
+    if p.get("mode") == "footage" and track == "story" and story.broll(p) == "full":
+        return "full"
     if p.get("mode") == "footage" or track not in FULL:
         return "alpha"
     return "full"
@@ -181,13 +184,14 @@ def what_is_there(project: Path, p: dict, cut: str) -> tuple[str, list[dict], li
         *([NO_TEXT] if p.get("noText") else []),
         f"STYLE: {p.get('look') or 'the default'}" + (f"\nHOOK STYLE (intro track only, the first 30 seconds or so): {looks.in_words(p['hookLook']) or p['hookLook']}\n{looks.drawing_rules(p['hookLook'])}" if p.get("hookLook") else ""),
         story.look_words(p),
+        story.busy_rule(p),
         "TRACKS OF THIS VIDEO (plan only these): " + ", ".join(TRACKS[t] for t in tracks_on(p)),
         "THE STYLE'S OWN ANIMATIONS (kind \"style\"; give the id as \"uses\"):\n" + (story.listing(types) if types else "none"),
         "HIS SAVED ANIMATIONS (kind \"borrowed\" when one says exactly this; give the id as \"uses\"):\n" + ("\n".join(f"- {a['id']}: {a['name']}. {a['about']}" for a in mine) or "none"),
         "PICTURES AND CLIPS ALREADY IN THE PROJECT (reuse before anything new):\n" + ("\n".join(f"- {m['file']} ({m['kind']})" for m in media) or "none"),
         "FACTS (only these numbers, names and dates may be on screen):\n" + ("\n".join(f"- {f.get('text', '')}" for f in facts[:80]) or "none"),
         "VOICE: " + (str(p.get("voice")) if p.get("voice") else "none chosen yet") + f". SOUND EFFECTS: {p.get('sfx') or 'off'}. CAPTIONS: {'on' if p.get('captions') else 'off'}.",
-        seen.in_words(read(project / "storyboard" / "seen.json")) if p.get("mode") == "footage" else "",
+        (story.FOOTAGE_FULL if story.broll(p) == "full" else seen.in_words(read(project / "storyboard" / "seen.json"))) if p.get("mode") == "footage" else "",
         learned_line(p, project),
         references.for_text(f"motion design animation plan b-roll {p.get('name', '')} {p.get('direction', '')} {p.get('animDirection', '')} " + " ".join(x["text"] for x in lines[:30])),
         story.script_text(lines),
@@ -486,6 +490,8 @@ def layers_from(raw, project: Path, cut: str, lines: list[dict], types: set[str]
         out.append({**s, "over": True, "moment": i["id"], "_t": t})
         done.add(x["moment"])
     # One layer at a time, and none for long: the scene under it is the main graphic and comes back. A title first, then what follows it.
+    # A calm video leaves long stretches with the scene alone.
+    gap = story.BUSY_GAP[story.busy(read(project / "project.json") or {})]
     kept, free = [], 0.0
     for s in sorted(out, key=lambda s: (s["start"], s["_t"] != "titles")):
         t = s.pop("_t")
@@ -493,7 +499,7 @@ def layers_from(raw, project: Path, cut: str, lines: list[dict], types: set[str]
         end = round(min(s["end"], start + LONGEST[t]), 2)
         if end - start >= 1.5:
             kept.append({**s, "start": start, "end": end})
-            free = end
+            free = end + gap
     return kept
 
 

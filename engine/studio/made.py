@@ -66,15 +66,28 @@ CONTRACT:
 {notes}
 Reply with one short name for it on the first line as `NAME: ...`, then the whole file in one ```tsx block."""
 
+CHECK_FIX = """If it is right, reply with the first line: PASS, then one short line saying why.
+If not, reply with the first line: FAIL, then each problem on its own short line (under 12 words, plain English), then the whole fixed file in one ```tsx block, under the same rules as before."""
+CHECK_LAST = """This is the last look, after a fix. Reply with the first line PASS or FAIL, then each problem still there on its own short line (under 12 words). Send no file."""
+
 ENTER = "\nTHE FIRST MOMENT: by frame 9 (0.3 seconds) the main subject of the moment is already on screen. Things may still move into place, but no frame is empty or only a ground line."
 
 CHECK = """You made this animation. Look at the four frames in this folder: early.jpg (0.3 seconds in), start.jpg, middle.jpg and end.jpg.
 
 It had to show: {about}
 
-Check: is the idea clear? Does text overlap or touch an edge, or is anything cut off? Is anything empty that should not be, or broken? Is early.jpg mostly empty (it must already show the main subject)? Do the people and things keep the sizes of the scale sheet, to each other and to things (a child smaller than an adult, a door taller than a person, a boat bigger than the one in it)?{speakers}{empty}
-If it is right, reply only: OK
-If not, reply with the whole fixed file in one ```tsx block, under the same rules as before."""
+Check it against each of these:
+- Meaning: does it clearly show what the line says, so a viewer gets it without the voice?
+- Style: does it look like the style it was drawn in (its colours, line weight, shading and level of detail)? People and things drawn in that same way, never a generic coloured figure that does not belong?
+- Calm: is it crowded? More than the style's "how busy" allows, or things that compete with the one main subject?
+- Purpose: does every element serve the idea, or does something look random, decorative or placed for no reason (cut-outs pushed to a side, floating shapes)?
+- Crude shapes: is anything a placeholder (a plain polygon or blob standing in for an iceberg, a person, a building) where a real, recognisable drawing is needed?
+- Subject early: is the main subject already on screen in early.jpg?
+- Edges and text: does text overlap anything or touch an edge, or is anything cut off?
+- Timing: do things come in, settle and hold long enough to be read?
+- Sizes: do people and things keep the sizes of the scale sheet, to each other and to things?{speakers}{empty}
+
+{then}"""
 
 BANNED = re.compile(r"\b(?:fetch|XMLHttpRequest|WebSocket|EventSource|localStorage|sessionStorage|indexedDB|eval|importScripts|navigator|postMessage)\b|document\.cookie|window\.open|\blocation\.|\bFunction\s*\(|\brequire\s*\(|\bimport\s*\(")
 IMPORT = re.compile(r"^\s*import\s+(?:[^'\"]+\s+from\s+)?['\"]([^'\"]+)['\"]", re.M)
@@ -220,6 +233,10 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
                      + (f"SPEAKING IN THIS MOMENT: {', '.join(spec['speakers'])}. Each of them is fully in the frame while they speak: the whole face visible and large enough to read, not hidden behind anyone, not cut by an edge.\n" if spec.get("speakers") else ""))
     style = "\n".join(x for x in (looks.in_words(look) or "a clean, calm explainer look", looks.drawing_rules(look)) if x)
     style += ENTER
+    try:
+        style += "\n" + story.busy_rule(story.load(Path(spec["project"]))) if spec.get("project") else ""
+    except Exception:  # noqa: BLE001  an animation made outside a project has no such rule
+        pass
     if spec.get("noText"):
         style += "\nNO TEXT ON SCREEN: draw no letters, words, numbers, labels, signs or speech bubbles with words anywhere. Tell it all with acting, objects and movement."
     step(at(0.02), f"{llm.name()} is designing the animation")
@@ -238,8 +255,11 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
         system = MAKE.format(about=about, line=line or "(none: it stands on its own)", seconds=round(seconds, 1), frames=round(seconds * 30), shape="9:16, vertical" if tall else "16:9",
                              layer="transparent over his footage: leave the background empty" if spec.get("layer") == "alpha" else "full frame: fill the background with colors.background",
                              skills=skill_texts(skills), files=told, style=style + cast_text, contract=CONTRACT, notes=notes_text)
-        text = llm.ask(system, "Make it now.", effort="high", max_tokens=48000, folder=here if files else None, on=None)
-    code, name = code_from(text), name_from(text) or old.get("name") or about[:40]
+        if checking := bool(spec.get("check") and redo and (folder / "Animation.tsx").is_file()):
+            text = f"```tsx\n{(folder / 'Animation.tsx').read_text(encoding='utf-8')}```"
+        else:
+            text = llm.ask(system, "Make it now.", effort="high", max_tokens=48000, folder=here if files else None, on=None)
+    code, name = code_from(text), (old.get("name") if checking else name_from(text)) or old.get("name") or about[:40]
     # The check refuses some code that is only written the wrong way: it is told why and writes it again, once.
     if why := safe(code):
         step(at(0.4), f"{llm.name()} is rewriting what the check refused")
@@ -247,9 +267,10 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
         if why := safe(code):
             raise SystemExit(f"The animation was not saved: {why}")
     meta = {**old, "id": aid, "name": name, "about": about, "line": line, "seconds": seconds, "tall": tall, "look": look, "cast": spec.get("cast") or old.get("cast") or [], "layer": spec.get("layer") or old.get("layer") or "full",
-            "skills": skills, "notes": notes, "made": story.now(), "ok": True, "by": llm.name(), "project": spec.get("project") or old.get("project")}
-    write_version(folder, meta, code)
-    sync()
+            "skills": skills, "notes": notes, "made": old.get("made") if checking else story.now(), "ok": True, "by": llm.name(), "project": spec.get("project") or old.get("project")}
+    if not checking:
+        write_version(folder, meta, code)
+        sync()
     step(at(0.45), "Looking at the frames")
     for attempt in range(3):
         broken = frames(aid, look, tall, seconds, folder, cast=people)
@@ -267,33 +288,70 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
             raise SystemExit(f"The animation was not saved: {why}")
         write_version(folder, meta, code)
         sync()
-    # The self-check: it looks at its own frames once and puts them right.
-    step(at(0.72), f"{llm.name()} is checking its own frames")
-    with tempfile.TemporaryDirectory(prefix="studio-made-check-") as tmp:
-        for k in ("early", "start", "middle", "end"):
-            shutil.copy2(folder / f"{k}.jpg", Path(tmp) / f"{k}.jpg")
-        bare = [k for k in ("early", "start", "middle", "end") if filled(folder / f"{k}.jpg") < EMPTY]
-        empty = f" Measured: {', '.join(f'{k}.jpg' for k in bare)} {'is' if len(bare) == 1 else 'are'} almost empty, so fix that." if bare else ""
-        answer = llm.ask(system, CHECK.format(about=about, speakers=speaking_check(spec, people), empty=empty) + f"\n\nTHE FILE:\n```tsx\n{code}```", effort="high", max_tokens=48000, folder=Path(tmp))
-    if "```" in answer:
-        fixed = code_from(answer)
-        if not safe(fixed):
-            write_version(folder, {**meta, "checked": "fixed"}, fixed)
-            sync()
-            if frames(aid, look, tall, seconds, folder, cast=people):
-                write_version(folder, meta, code)  # the fix did not draw: keep the one that did
-                sync()
-                frames(aid, look, tall, seconds, folder, cast=people)
-            else:
-                meta["checked"] = "fixed"
-    else:
-        meta["checked"] = "ok"
+    # Check and fix: it looks at its own frames, fixes what is wrong, and looks once more. Two checks at most, then it is his.
+    if checks_on() or checking:
+        meta = check_and_fix(aid, folder, meta, system, code, about, spec, people, look, tall, seconds, at)
     write(folder / "meta.json", meta)
     step(at(0.85), "Making the preview")
     preview(aid, look, tall, seconds, folder / "preview.mp4", cast=people)
     return aid
 
 
+def checks_on() -> bool:
+    """Settings, Animations: "Check and fix every animation". On unless he turned it off."""
+    return os.environ.get("STUDIO_CHECK", "1") != "0"
+
+
+def verdict(answer: str) -> tuple[bool, list[str]]:
+    """PASS or FAIL from the first line, and the reasons under it."""
+    head = answer.strip().split("```")[0]
+    ok = bool(re.match(r"\s*(VERDICT:\s*)?PASS\b|\s*OK\b", head, re.I))
+    why = [re.sub(r"^[-*•\d.)\s]+", "", x).strip() for x in head.splitlines()[1:]]
+    return ok, [w[:160] for w in why if w and not re.match(r"(VERDICT|WHY|THE FILE)\b", w, re.I)][:6]
+
+
+def look_at(aid: str, folder: Path, spec: dict, people: list, about: str, system: str, code: str, final: bool) -> str:
+    """One look at the four frames. `final`: only judge, send no file."""
+    with tempfile.TemporaryDirectory(prefix="studio-made-check-") as tmp:
+        for k in ("early", "start", "middle", "end"):
+            if (folder / f"{k}.jpg").is_file():
+                shutil.copy2(folder / f"{k}.jpg", Path(tmp) / f"{k}.jpg")
+        bare = [k for k in ("early", "start", "middle", "end") if (folder / f"{k}.jpg").is_file() and filled(folder / f"{k}.jpg") < EMPTY]
+        crowded = [k for k in ("start", "middle", "end") if (folder / f"{k}.jpg").is_file() and filled(folder / f"{k}.jpg") > CROWDED]
+        measured = (f" Measured: {', '.join(f'{k}.jpg' for k in bare)} {'is' if len(bare) == 1 else 'are'} almost empty." if bare else "") + \
+                   (f" Measured: {', '.join(f'{k}.jpg' for k in crowded)} {'is' if len(crowded) == 1 else 'are'} very full, so look hard at crowding." if crowded else "")
+        ask = CHECK.format(about=about, speakers=speaking_check(spec, people), empty=measured, then=CHECK_LAST if final else CHECK_FIX)
+        return llm.ask(system, ask + f"\n\nTHE FILE:\n```tsx\n{code}```", effort="high", max_tokens=48000, folder=Path(tmp))
+
+
+def check_and_fix(aid: str, folder: Path, meta: dict, system: str, code: str, about: str, spec: dict, people: list, look, tall: bool, seconds: float, at) -> dict:
+    """Check, fix what it found, check once more, then hand it over. What is still off is written on the card."""
+    step(at(0.72), f"{llm.name()} is checking the animation")
+    answer = look_at(aid, folder, spec, people, about, system, code, final=False)
+    ok, why = verdict(answer)
+    if ok or "```" not in answer:
+        meta["check"] = {"verdict": "pass" if ok else "left", "why": why, "rounds": 1, "at": story.now()}
+        return meta
+    fixed = code_from(answer)
+    if safe(fixed):
+        meta["check"] = {"verdict": "left", "why": why, "rounds": 1, "at": story.now()}
+        return meta
+    step(at(0.78), f"{llm.name()} is fixing what it found")
+    write_version(folder, meta, fixed)
+    sync()
+    if frames(aid, look, tall, seconds, folder, cast=people):
+        write_version(folder, meta, code)  # the fix did not draw: keep the one that did
+        sync()
+        frames(aid, look, tall, seconds, folder, cast=people)
+        meta["check"] = {"verdict": "left", "why": why, "rounds": 1, "at": story.now()}
+        return meta
+    step(at(0.82), f"{llm.name()} is checking it once more")
+    ok2, still = verdict(look_at(aid, folder, spec, people, about, system, fixed, final=True))
+    meta["check"] = {"verdict": "fixed" if ok2 else "left", "why": why if ok2 else still, "rounds": 2, "at": story.now()}
+    return meta
+
+
+CROWDED = 0.45  # more of the frame than this away from the background is a crowded frame
 EMPTY = 0.014  # the share of the frame that must differ from the background
 
 

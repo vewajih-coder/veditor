@@ -79,6 +79,8 @@ pub struct Settings {
     pub keep_awake: bool,
     /// How many new animations are made at the same time, 1 to 4.
     pub make_at_once: u8,
+    /// Check and fix: every new animation is looked at, fixed and looked at once more.
+    pub check_animations: bool,
     pub window: WindowBox,
     /// Confirmation dialogs he ticked "Do not show this again" on. Settings can bring them back.
     pub skip_confirm: Vec<String>,
@@ -123,6 +125,7 @@ impl Default for Settings {
             app_motion: "system".into(),
             keep_awake: true,
             make_at_once: 3,
+            check_animations: true,
             window: WindowBox::default(),
             skip_confirm: vec![],
             library_dirs: vec![],

@@ -49,6 +49,12 @@ const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next
             <span className="hint">{kinds.find((k) => k.id === videoKind(p))?.about}.</span>
           </div>
         )}
+        {p.mode === 'footage' && (
+          <div className="field"><span className="field-label">How the graphics sit with you</span><div><Segments label="How the graphics sit with you" options={['Full screen', 'Beside you']} on={p.broll === 'beside' ? 'Beside you' : 'Full screen'} set={(s) => set({broll: s === 'Beside you' ? 'beside' : 'full'})} /></div>
+            <span className="hint">{p.broll === 'beside' ? 'Small cards in the free space next to you, over your recording.' : 'Like B-roll: each graphic fills the screen for a moment, one idea at a time, big and centred, cut on your words.'}</span></div>
+        )}
+        <div className="field"><span className="field-label">How busy</span><div><Segments label="How busy" options={['Calm', 'Normal', 'Busy']} on={p.busy === 'busy' ? 'Busy' : p.busy === 'normal' ? 'Normal' : 'Calm'} set={(s) => set({busy: s.toLowerCase() as Project['busy']})} /></div>
+          <span className="hint">{p.busy === 'busy' ? 'Up to five things on screen at once, quicker changes.' : p.busy === 'normal' ? 'Up to three things on screen at once.' : 'One or two things on screen at once, with room around them.'}</span></div>
         <Panel><Row label="No text on screen" help="A purely animated video: no captions, titles, labels or words anywhere. The story is told by acting and voices."><Switch label="No text on screen" on={!!p.noText} set={(noText) => set({noText})} /></Row></Panel>
         {p.mode === 'topic' && videoKind(p) === 'story' && (
           <Panel><Row label="Research this story" help="Off: the story is made from your idea and what you add as sources, never from facts found on the web."><Switch label="Research this story" on={!!p.researchStory} set={(researchStory) => set({researchStory})} /></Row></Panel>

@@ -49,6 +49,7 @@ export type Settings = {
   /** The computer does not sleep while a task runs. */
   keepAwake: boolean;
   makeAtOnce?: number;
+  checkAnimations?: boolean;
   /** More folders of his media library, beside the media folder. Only read. */
   libraryDirs?: string[];
   /** His reference folders (notes, rules, SOPs, pictures). Only read. */
@@ -105,6 +106,10 @@ export type Project = {
   captions: boolean;
   /** Left out: as the style has them. */
   subtitles?: SubtitleStyle | null;
+  /** Over his recording: graphics fill the screen like B-roll (default), or sit on cards beside him. */
+  broll?: 'full' | 'beside';
+  /** How much is on screen at once. Left out: calm. */
+  busy?: 'calm' | 'normal' | 'busy';
   /** False: subtitles without punctuation. */
   punctuation?: boolean;
   /** What to read before the research. */
@@ -344,9 +349,11 @@ export const voiceOf = (id: string) => voices().find((v) => v.id === id);
 const atStage = (e: Entry): Entry => (stagesFor(e.project).includes(e.project.stage) ? e : {...e, project: {...e.project, stage: stagesFor(e.project)[1]}});
 
 /** "Make a new animation": what it shows, and optionally a script line, a reference picture, a note to make it again (`id`). */
-export type AnimationAsk = {about?: string; line?: string; seconds?: number; tall?: boolean; look?: string; reference?: string; note?: string; id?: string; delete?: string};
+export type AnimationAsk = { check?: boolean;about?: string; line?: string; seconds?: number; tall?: boolean; look?: string; reference?: string; note?: string; id?: string; delete?: string};
 /** One of My animations, written by studio/made.py. */
-export type MadeAnimation = {id: string; name: string; about: string; line: string; seconds: number; tall: boolean; look?: string; skills: string[]; notes: string[]; made: number; ok: boolean; by?: string; checked?: 'ok' | 'fixed'; preview: string | null; still: string | null; folder: string};
+/** Check and fix: passed at once, passed after one fix, or handed over with what is still off. */
+export type AnimationCheck = {verdict: 'pass' | 'fixed' | 'left'; why: string[]; rounds: number; at: number};
+export type MadeAnimation = {id: string; name: string; about: string; line: string; seconds: number; tall: boolean; look?: string; skills: string[]; notes: string[]; made: number; ok: boolean; by?: string; checked?: 'ok' | 'fixed'; check?: AnimationCheck; preview: string | null; still: string | null; folder: string};
 
 export const call = {
   settings: () => invoke<Found>('get_settings'),
