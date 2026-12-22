@@ -141,8 +141,10 @@ export const Story: React.FC<StoryProject> = (p) => {
   // Where the graphics leave room for the subtitles stays the same when only one track is shown.
   const subtitles = useMemo(() => {
     const s = p.subtitles === 'default' ? theme.subtitles ?? defaultSubtitles(theme) : p.subtitles === undefined ? theme.subtitles ?? null : p.subtitles;
-    return s && p.punctuation === false ? {...s, punctuation: false} : s;
-  }, [p.subtitles, p.punctuation, theme]);
+    // Middle captions belong over a face. Over full graphics they would sit on the subject, so they go to the bottom.
+    const placed = s && !p.footage && s.position?.place === 'middle' ? {...s, position: {place: 'bottom' as const}} : s;
+    return placed && p.punctuation === false ? {...placed, punctuation: false} : placed;
+  }, [p.subtitles, p.punctuation, p.footage, theme]);
   const list = useMemo(() => applyTitles(p.scenes, p.titles), [p.scenes, p.titles]);
   const starts = list.map((s) => Math.round(s.start * fps));
   // The opening, about the first 30 seconds, may be drawn in a style of its own (the Intro track).
