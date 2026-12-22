@@ -24,6 +24,7 @@ const BANNED = new Set([
   'constructor', '__proto__', 'prototype', '__defineGetter__', '__lookupGetter__', 'defineProperty',
   'dangerouslySetInnerHTML', 'innerHTML', 'outerHTML', 'srcdoc', 'staticFile', 'delayRender', 'continueRender',
   // ways to build a name at run time, so a computed lookup can not be made to reach one of the names above
+  'RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'WebTransport', 'WebSocket', 'EventSource', 'XMLHttpRequest', 'navigator', 'Image', 'FontFace', 'Worker', 'SharedWorker', 'BroadcastChannel', 'import',
   'String', 'atob', 'btoa', 'unescape', 'escape', 'decodeURI', 'decodeURIComponent', 'encodeURIComponent', 'JSON', 'Object', 'createElement', 'cloneElement', 'createFactory', 'jsx', 'jsxs',
 ]);
 // Elements that load or run something from elsewhere.
