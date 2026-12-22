@@ -461,11 +461,22 @@ def layers_from(raw, project: Path, cut: str, lines: list[dict], types: set[str]
         s = story.scene({"_first": first, "_last": last, "type": x.get("type"), "props": x.get("props"), "idea": i.get("what", ""), "show": None}, lines, types)
         if s["track"] not in LAYERS[t]:
             continue  # this style cannot draw it on that track
-        if t == "titles":  # a title marks the moment and makes room again
-            s["end"] = round(min(s["end"], s["start"] + 3.0), 2)
-        out.append({**s, "over": True, "moment": i["id"]})
+        out.append({**s, "over": True, "moment": i["id"], "_t": t})
         done.add(x["moment"])
-    return out
+    # One layer at a time, and none for long: the scene under it is the main graphic and comes back. A title first, then what follows it.
+    kept, free = [], 0.0
+    for s in sorted(out, key=lambda s: (s["start"], s["_t"] != "titles")):
+        t = s.pop("_t")
+        start = round(max(s["start"], free), 2)
+        end = round(min(s["end"], start + LONGEST[t]), 2)
+        if end - start >= 1.5:
+            kept.append({**s, "start": start, "end": end})
+            free = end
+    return kept
+
+
+# How long a layer may cover the scene under it, in seconds.
+LONGEST = {"titles": 3.0, "lists": 8.0, "images": 4.5}
 
 
 def understood(project: Path, cut: str, ask: dict) -> None:
