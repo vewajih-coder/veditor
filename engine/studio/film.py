@@ -25,7 +25,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from . import llm, looks, optional, render, sounds, stills, story, urdu, ways, words
+from . import llm, looks, optional, render, sounds, stills, story, titles, urdu, ways, words
 from .head import ffmpeg, read, write
 from .progress import notice, result, step
 
@@ -584,7 +584,7 @@ def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = Fal
     p = story.load(project)
     w, h = stills.SIZES[fmt]
     look = p.get("look") or "clean"
-    scenes = json.loads(json.dumps(film["scenes"]))
+    scenes = titles.timed(json.loads(json.dumps(film["scenes"])), p.get("titles"))
     for s in scenes:
         for x in render.pictures(s["props"]):
             if x.get("src"):

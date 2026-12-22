@@ -18,7 +18,7 @@ from urllib.parse import quote
 from xml.sax.saxutils import escape
 
 from . import film as films
-from . import models, render, sounds, stills, story, words
+from . import models, render, sounds, stills, story, titles, words
 from .head import RATE, read, write
 from .progress import notice, result, step
 
@@ -73,6 +73,8 @@ def frames_of(film: dict) -> int:
 
 def make(project: Path, cut: str, ask: dict) -> None:
     p, film = story.load(project), version(project, cut, ask.get("version"))
+    # Titles retimed in the Titles tab are cut where they are drawn.
+    film = {**film, "scenes": titles.timed(film["scenes"], p.get("titles"))}
     if missing := unapproved(p, film):
         raise SystemExit(f"Approve every track of version {film['version']} first. Not approved: {', '.join({**LABELS, 'sounds': 'Music and sounds'}.get(t, 'Voice') for t in missing)}.")
     can = story.cuts(p)[cut]["formats"]
