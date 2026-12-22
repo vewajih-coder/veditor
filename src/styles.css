@@ -643,3 +643,5 @@ span.voice-pick:hover { background: none; }
 .change-box textarea { min-height: 56px; }
 .changed { font-size: 13px; color: var(--soft); }
 .changed b { color: var(--text); font-weight: 500; }
+details.step-direction > summary { cursor: pointer; color: var(--soft); font-size: 13px; width: fit-content; }
+details.step-direction[open] > summary { margin-bottom: 6px; }

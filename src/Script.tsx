@@ -60,9 +60,11 @@ export const TakeScript: React.FC<{story: Story; done?: () => void}> = ({story, 
 };
 
 /** The direction for one step, under the one of the whole video. */
-export const StepDirection: React.FC<{label: string; hint: string; value?: string; set: (v: string) => void; disabled?: boolean}> = ({label, hint, value, set, disabled}) => (
-  <div className="step-direction"><Field label={label} hint={hint}><textarea rows={2} dir="auto" disabled={disabled} value={value ?? ''} onChange={(e) => set(e.target.value)} /></Field></div>
-);
+export const StepDirection: React.FC<{label: string; hint: string; value?: string; set: (v: string) => void; disabled?: boolean; folded?: boolean}> = ({label, hint, value, set, disabled, folded}) => {
+  const box = <Field label={label} hint={hint}><textarea rows={2} dir="auto" disabled={disabled} value={value ?? ''} onChange={(e) => set(e.target.value)} /></Field>;
+  // Once the page has its work on it, the direction folds away so the work comes first.
+  return folded ? <details className="step-direction" open={!!value?.trim()}><summary>{label}{value?.trim() ? '' : ': none'}</summary>{box}</details> : <div className="step-direction">{box}</div>;
+};
 
 /** Says that a step was made from older choices, and offers to make it again from here. */
 export const OutOfDate: React.FC<{what: string[]; step: string; again: () => void; busy: boolean}> = ({what, step, again, busy}) =>
@@ -86,7 +88,7 @@ export const ChangeBox: React.FC<{tab: string; hint: string; story: Story; cut?:
       </label>
       <div className="toolbar spread">
         {last ? <p className="changed"><b>What changed:</b> {last.changed}</p> : <span />}
-        <Button look="main" disabled={busy || disabled || !note.trim()} onClick={() => void story.run('change', cut, {tab, note}).then((ok) => ok && setNote(''))}>Make the change</Button>
+        <Button disabled={busy || disabled || !note.trim()} onClick={() => void story.run('change', cut, {tab, note}).then((ok) => ok && setNote(''))}>Make the change</Button>
       </div>
     </section>
   );
@@ -245,7 +247,7 @@ export const Script: React.FC<StageProps> = ({p, set, story, path, go}) => {
         </div>
       </div>
       {!s.locked && <ChangeBox tab="script" story={story} cut={on} disabled={!ready} hint="Rewrites the script with your change and keeps the rest. The storyboard is then out of date and offers to update." />}
-      {topic && <StepDirection label="Script direction" hint="Only for the words: tone, who speaks, how it opens and ends. Change it, then write it again." value={p.scriptDirection} set={(scriptDirection) => set({scriptDirection})} disabled={locked} />}
+      {topic && <StepDirection folded label="Script direction" hint="Only for the words: tone, who speaks, how it opens and ends. Change it, then write it again." value={p.scriptDirection} set={(scriptDirection) => set({scriptDirection})} disabled={locked} />}
       {topic && !s.locked && <OutOfDate what={changedSince(s.from, p, ['direction', 'scriptDirection'])} step="script" busy={busy || !ready} again={() => setWriting(true)} />}
       <div className="notes">
         {hindi > 0 && <Note icon="warn">{hindi === 1 ? 'One line is' : `${hindi} lines are`} in Hindi letters. The voice reads Urdu letters only. Write {hindi === 1 ? 'it' : 'them'} in Urdu, and English words in English letters.</Note>}

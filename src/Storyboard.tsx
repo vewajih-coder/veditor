@@ -271,7 +271,7 @@ export const Storyboard: React.FC<StageProps> = ({p, set, story, path, go}) => {
         </div>
       </div>
       {!board.approved && <ChangeBox tab="storyboard" story={story} cut={on} disabled={!ready || !canStart} hint="Plans the storyboard again with your change. Scenes you did not mention stay as they are; changed ones get new pictures. For one scene, use the note on its card." />}
-      <StepDirection label="Animation direction" hint="What is seen and how it moves. Change it, then make the storyboard again." value={p.animDirection} set={(animDirection) => set({animDirection})} disabled={locked} />
+      <StepDirection folded label="Animation direction" hint="What is seen and how it moves. Change it, then make the storyboard again." value={p.animDirection} set={(animDirection) => set({animDirection})} disabled={locked} />
       {!board.approved && <OutOfDate what={changedSince(board.from, p, ['direction', 'animDirection'])} step="storyboard" busy={busy || !ready || !canStart} again={() => setAgain(true)} />}
       <div className="notes">
         {moved && <Note icon="warn">The script changed after this was made. Make the storyboard again so it fits.</Note>}
