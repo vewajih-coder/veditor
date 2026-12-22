@@ -249,6 +249,12 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
         if ref and ref.is_file() and ref.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp"):
             shutil.copy2(ref, here / f"reference{ref.suffix.lower()}")
             files.append(f"reference{ref.suffix.lower()} (a picture he gave as a reference: take its feel and idea, never copy it)")
+        if re.fullmatch(r"a[0-9a-f]{6}", str(spec.get("borrow") or "")) and (root / spec["borrow"] / "Animation.tsx").is_file():
+            shutil.copy2(root / spec["borrow"] / "Animation.tsx", here / "borrowed.tsx")
+            files.append("borrowed.tsx (his saved animation this moment borrows: keep its idea and composition, draw it again in this style, for this line)")
+            if (root / spec["borrow"] / "middle.jpg").is_file():
+                shutil.copy2(root / spec["borrow"] / "middle.jpg", here / "borrowed.jpg")
+                files.append("borrowed.jpg (a frame of it)")
         told = ("\nFILES IN THIS FOLDER, read them first with Read:\n" + "\n".join(f"- {f}" for f in files) + "\n") if files else ""
         before = (folder / "Animation.tsx").read_text(encoding="utf-8") if redo and (folder / "Animation.tsx").is_file() else ""
         notes_text = ("\nTHE ANIMATION AS IT IS NOW:\n```tsx\n" + before + "```\n" if before else "") + ("HIS NOTES (change it as they ask, keep the rest):\n" + "\n".join(f"- {n}" for n in notes) + "\n" if notes else "")

@@ -390,7 +390,7 @@ def make(project: Path, cut: str) -> None:
     script = read(story.path(project, "script", cut)) or {}
     cast = script.get("cast") or []
     said = [(x.get("speaker") or "", str(x.get("text") or "").strip()) for sec in script.get("sections", []) for x in sec.get("lines", [])]
-    todo = [(t, i) for t, v in plan["tracks"].items() if v.get("on", True) and t not in ("sfx", "captions") for i in v["items"] if i["kind"] in ("new", "act") and not i.get("animation")]
+    todo = [(t, i) for t, v in plan["tracks"].items() if v.get("on", True) and t not in ("sfx", "captions") for i in v["items"] if i["kind"] in ("new", "act", "borrowed") and not i.get("animation")]
     p = story.load(project)
     tall = "9:16" in p["formats"] and "16:9" not in p["formats"]
     lock, done = threading.Lock(), [0]
@@ -400,7 +400,7 @@ def make(project: Path, cut: str) -> None:
         at = 0.5 + 0.5 * done[0] / len(todo)
         try:
             got = made.design({"about": i["what"], "line": i["line"], "skills": i["skills"], "seconds": max(1.5, i["end"] - i["start"]), "tall": tall, "layer": plan["tracks"][t]["layer"],
-                               "project": str(project), "look": p.get("look"), "cast": cast, "noText": bool(p.get("noText")),
+                               "project": str(project), "look": p.get("look"), "cast": cast, "noText": bool(p.get("noText")), "borrow": i.get("uses") if i["kind"] == "borrowed" else None,
                                "speakers": sorted({who for who, text in said if who and text and (text in i["line"] or i["line"] in text)})}, (at, at))
             i["animation"] = got
             i.pop("failed", None)
@@ -491,7 +491,9 @@ def layers_from(raw, project: Path, cut: str, lines: list[dict], types: set[str]
         done.add(x["moment"])
     # One layer at a time, and none for long: the scene under it is the main graphic and comes back. A title first, then what follows it.
     # A calm video leaves long stretches with the scene alone.
-    gap = story.BUSY_GAP[story.busy(read(project / "project.json") or {})]
+    # Full-screen cutaways over a talking head are the beats themselves: one after another, never two at once, with no wait between.
+    meta = read(project / "project.json") or {}
+    gap = 0.0 if meta.get("mode") == "footage" and story.broll(meta) == "full" else story.BUSY_GAP[story.busy(meta)]
     kept, free = [], 0.0
     for s in sorted(out, key=lambda s: (s["start"], s["_t"] != "titles")):
         t = s.pop("_t")
