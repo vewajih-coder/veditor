@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod checks;
+mod collect;
 mod engines;
 mod jobs;
 mod library;
@@ -269,6 +270,10 @@ fn pipeline(s: &Settings, kind: &str, title: &str, lane: Lane, project: Option<S
     env.push(("STUDIO_CACHE".into(), s.own()?.join("cache").to_string_lossy().into_owned()));
     env.push(("STUDIO_ENGINES".into(), engines::root(s).to_string_lossy().into_owned()));
     env.push(("STUDIO_LOOKS".into(), s.looks()?.to_string_lossy().into_owned()));
+    // His media library is asked first for pictures and clips. Picked files are copied into the project unless he chose otherwise.
+    // The renderer also only accepts a file from outside the project when this app-owned index knows it.
+    env.push(("STUDIO_LIBRARY".into(), s.media_index()?.to_string_lossy().into_owned()));
+    env.push(("STUDIO_COPY_PICKED".into(), if s.copy_picked { "1" } else { "0" }.into()));
     env.push(("STUDIO_OUTPUT".into(), s.output_dir.clone()));
     env.push(("STUDIO_VOICES".into(), s.voices()?.to_string_lossy().into_owned()));
     if !s.models_dir.is_empty() {
@@ -681,6 +686,50 @@ fn media_folder(app: AppHandle, st: State<App>) -> Vec<story::Found> {
     story::in_folder(&dir, story::kind, 200)
 }
 
+/// Index his media library: new and changed files only. A quiet task; the library itself is only read.
+#[tauri::command(async)]
+fn index_library(st: State<App>) -> Res<Job> {
+    let s = st.settings();
+    let roots = s.library_roots();
+    if roots.is_empty() {
+        return Err("Choose a media folder first.".into());
+    }
+    let data = s.media_index()?;
+    std::fs::create_dir_all(&data).map_err(|e| e.to_string())?;
+    let data = data.to_string_lossy().into_owned();
+    let args: Vec<&str> = ["library", data.as_str()].into_iter().chain(roots.iter().map(String::as_str)).collect();
+    Ok(st.queue.add(pipeline(&s, "library-index", "Get to know your media library", Lane::Light, None, &args)?))
+}
+
+/// What the index knows of his media library, for the search box in a scene.
+#[tauri::command(async)]
+fn read_library(app: AppHandle, st: State<App>) -> Res<Value> {
+    let s = st.settings();
+    let data = s.media_index()?;
+    allow(&app, &data.join("thumbs"));
+    for r in s.library_roots() {
+        allow(&app, Path::new(&r));
+    }
+    Ok(collect::library(&data))
+}
+
+/// Use a library file where it is, without a copy. Only a file the library index knows.
+#[tauri::command(async)]
+fn use_in_place(st: State<App>, path: String, file: String, scene: String, reason: String) -> Res<Value> {
+    let index = st.settings().media_index()?;
+    if !collect::indexed(&index, Path::new(&file)) {
+        return Err("Only files of your media library can be used where they are.".into());
+    }
+    story::link_in_place(Path::new(&path), &file, &scene, &reason)
+}
+
+/// Copy every picture and clip of the project into its images folder, named by what each shows. Nothing is moved.
+#[tauri::command(async)]
+fn collect_media(st: State<App>, path: String) -> Res<collect::Collected> {
+    let index = st.settings().media_index().ok().map(|d| d.join("index.json"));
+    collect::collect(Path::new(&path), index.as_deref())
+}
+
 /// The music or the sound effects in the folder he chose for them.
 #[tauri::command(async)]
 fn sound_folder(app: AppHandle, st: State<App>, what: String) -> Vec<story::Found> {
@@ -1076,7 +1125,7 @@ fn main() {
             save_transcript,
             recycle_transcript,
             get_settings, save_settings, set_projects_dir, run_check, list_projects, create_project, open_project, save_project, recycle_project,
-            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, make_animation, list_animations, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, hear_way, record_way, forget_way, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, sound_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
+            make_test_video, make_sample_project, list_looks, save_look, recycle_look, look_versions, ask_look, look_answer, make_animation, list_animations, urdu_font, set_urdu_font, add_font, installed_fonts, list_voices, update_voice, copy_voice, say_line, export_voice, import_voice, recycle_voice, hear_way, record_way, forget_way, keep_recording, clone_voice, list_engines, install_engine, remove_engine, list_junk, clean_junk, read_head, save_head, run_head, read_story, save_story, run_story, restore_film, add_media, media_folder, index_library, read_library, use_in_place, collect_media, sound_folder, open_link, set_up, newest, list_jobs, cancel_job, clear_jobs, job_log, reveal, diagnostics, quit
         ])
         .run(tauri::generate_context!())
         .expect("VEditor could not start");

@@ -1,4 +1,5 @@
 """The media library index: only new or changed files are looked at again, and library files are never changed."""
+import json
 import os
 import tempfile
 import unittest
@@ -86,9 +87,35 @@ class Library(unittest.TestCase):
         self.assertEqual(stamp(self.lib), before)
         here = library.bring(project, src, "image", False, "c3", "Used where it is.")
         self.assertEqual(here, str(src))
+
+    def index_at(self, data: Path, files=(), roots=()):
+        data.mkdir(parents=True, exist_ok=True)
+        (data / "index.json").write_text(json.dumps({"roots": list(roots), "files": {str(f): {"path": str(f)} for f in files}}), encoding="utf-8")
+        return mock.patch.dict(os.environ, {"STUDIO_LIBRARY": str(data)})
+
+    def test_the_renderer_takes_outside_files_only_from_the_app_index(self):
         from studio import stills
-        self.assertEqual(stills.inside(project, here), str(src.resolve()))
-        self.assertEqual(stills.inside(project, str(self.lib / "deep" / "bench.mp4")), "")
+        project, data = self.root / "project", self.root / "data"
+        project.mkdir()
+        pump, bench = self.lib / "Pump.JPG", self.lib / "deep" / "bench.mp4"
+        # The project's own list is not enough: it can be written by anyone.
+        library.bring(project, pump, "image", False, "c1", "")
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("STUDIO_LIBRARY", None)
+            self.assertEqual(stills.inside(project, str(pump)), "", "no index: fail closed")
+        with self.index_at(data, files=[pump]):
+            self.assertEqual(stills.inside(project, str(pump)), str(pump.resolve()), "a file the index lists")
+            self.assertEqual(stills.inside(project, str(bench)), "", "a file the index does not know")
+        with self.index_at(data, roots=[str(self.lib)]):
+            self.assertEqual(stills.inside(project, str(bench)), str(bench.resolve()), "a file under an indexed folder")
+            self.assertEqual(stills.inside(project, str(self.lib / "notes.txt")), "", "not a picture or a clip")
+            self.assertEqual(stills.inside(project, str(self.lib / ".." / "elsewhere.jpg")), "")
+        outside = self.root / "other.png"
+        outside.write_bytes(b"x")
+        with self.index_at(data, files=[outside], roots=[str(self.lib)]):
+            self.assertEqual(stills.inside(project, str(outside)), str(outside.resolve()))
+            for special in ("\\\\server\\share\\a.jpg", "\\\\?\\" + str(outside), "\\\\.\\" + str(outside), "//server/share/a.jpg"):
+                self.assertEqual(stills.inside(project, special), "", special)
 
     def test_library_picks_are_linked_before_the_web_is_asked(self):
         project = self.root / "project"
