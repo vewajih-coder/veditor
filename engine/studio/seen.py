@@ -78,7 +78,10 @@ def look(project: Path) -> dict | None:
         return old
     step(0.04, "Looking at your video")
     seconds = info["frames"] / (info["fps"][0] / info["fps"][1])
-    said = " ".join(w.get("word", "") for w in (read(project / "script" / "transcript.json") or {}).get("words", [])[:400])
+    t = read(project / "script" / "transcript.json") or {}
+    # The Talking head page keeps a list of sentences; an imported transcript keeps its words.
+    every = [w for s in t for w in s.get("words", [])] if isinstance(t, list) else t.get("words", [])
+    said = " ".join(str(w.get("word", "")) for w in every[:400]) or (" ".join(str(s.get("text", "")) for s in t) if isinstance(t, list) else "")
     with tempfile.TemporaryDirectory(prefix="studio-seen-") as tmp:
         if not frames(src, seconds, Path(tmp)):
             return None

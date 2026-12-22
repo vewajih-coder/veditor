@@ -1,4 +1,5 @@
 import unittest
+import studio.story  # noqa: F401  patched below
 
 from studio import seen
 
@@ -38,3 +39,24 @@ class Learning(unittest.TestCase):
                 self.assertIn("keep the code readable", plan.learned_line(p, project))
                 self.assertEqual(json.loads((Path(tmp) / "own" / "learned.json").read_text(encoding="utf-8")), {"video: tutorial": ["He asked: keep the code readable"]})
                 self.assertEqual(plan.learned_line({"mode": "topic"}, project), "")
+
+
+class Said(unittest.TestCase):
+    def test_the_talking_head_transcript_of_sentences_is_read(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            (project / "sources").mkdir()
+            (project / "script").mkdir()
+            (project / "sources" / "a.mp4").write_bytes(b"x")
+            (project / "sources" / "footage.json").write_text(json.dumps({"file": "a.mp4", "sha256": "s", "frames": 300, "fps": [30, 1]}), encoding="utf-8")
+            (project / "script" / "transcript.json").write_text(json.dumps([{"text": "Hello there", "words": [{"word": "Hello"}, {"word": "there"}]}]), encoding="utf-8")
+            asked = {}
+            with mock.patch.object(seen, "frames", return_value=True), mock.patch("studio.story.load", return_value={}), \
+                 mock.patch("studio.story.ask_in", side_effect=lambda p, s, u, **k: asked.update(u=u) or {}):
+                seen.look(project)
+            self.assertIn("Hello there", asked["u"])
