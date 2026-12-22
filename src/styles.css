@@ -1,4 +1,7 @@
+/* --rise and --pop are how far things move in; Reduced sets them to nothing so only the fade is left. */
 :root {
+  --rise: 6px;
+  --pop: 0.97;
   --bg: #050505;
   --raised: #12100e;
   --card: #171513;
@@ -91,8 +94,8 @@ aside h3.more { margin-top: auto; padding-top: 12px; }
 .small aside nav .nav:first-of-type { margin-top: 6px; }
 
 /* pages */
-main { min-width: 0; overflow-y: auto; animation: in 0.35s var(--ease); }
-@keyframes in { from { opacity: 0; transform: translateY(6px); } }
+main { min-width: 0; overflow-y: auto; animation: in 280ms var(--ease); }
+@keyframes in { from { opacity: 0; transform: translateY(var(--rise)); } }
 .page { padding: 30px 32px 40px; max-width: 1280px; }
 .page.full { max-width: none; height: 100%; display: flex; flex-direction: column; padding-bottom: 0; }
 .page-head { flex: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 26px; }
@@ -200,7 +203,7 @@ input[type='number'] { width: 120px; }
 textarea { resize: vertical; }
 option { background: var(--card); }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line); color: var(--soft); transition: all 0.2s var(--ease); }
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--line); color: var(--soft); transition: color 0.2s var(--ease), background-color 0.2s var(--ease), border-color 0.2s var(--ease), transform 150ms var(--ease); }
 .pill:hover { color: var(--text); }
 .pill.on { border-color: var(--accent); color: var(--text); background: rgb(255 122 0 / 0.14); }
 .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -295,7 +298,8 @@ body:has(.gate) .toasts { bottom: 112px; }
 .welcome img { width: 56px; height: 56px; }
 .welcome .actions { margin-top: 10px; }
 .starting { display: grid; place-items: center; flex: 1; padding: 40px; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+/* Before the settings load there is no data-motion yet: Windows decides. After, Settings > Appearance does (see the end). */
+@media (prefers-reduced-motion: reduce) { html:not([data-motion]) *, html:not([data-motion]) *::before, html:not([data-motion]) *::after { animation: none !important; transition: none !important; } }
 
 .subtitle-label { display: inline-flex; gap: 6px; align-items: center; }
 /* talking head */
@@ -627,7 +631,6 @@ mark { background: rgb(255 122 0 / 0.25); color: inherit; border-radius: 4px; pa
 span.voice-pick:hover { background: none; }
 .icon-btn[aria-busy='true'] .icon { animation: turning 1.1s linear infinite; }
 @keyframes turning { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .icon-btn[aria-busy='true'] .icon { animation: none; } }
 .ways-end { margin-top: 8px; gap: 12px; }
 .line-way summary { cursor: pointer; padding: 8px 0; font-weight: 500; }
 .line-way .voice-list { max-height: 300px; overflow: auto; }
@@ -646,10 +649,40 @@ span.voice-pick:hover { background: none; }
 details.step-direction > summary { cursor: pointer; color: var(--soft); font-size: 13px; width: fit-content; }
 details.step-direction[open] > summary { margin-bottom: 6px; }
 
-/* motion for the new parts: short, ease-out, transform and opacity only; the reduce-motion rule above turns it off */
+/* motion for the new parts: short, ease-out, transform and opacity only; Settings > Appearance > App animations decides, see the end */
 .purpose, .change-box, .out-of-date, .step-direction { animation: in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .change-box { animation-delay: 40ms; }
 .step-direction { animation-delay: 80ms; }
 .changed { animation: flash 1.2s ease-out both; border-radius: 8px; }
 @keyframes flash { from { background: rgb(255 122 0 / 0.18); } to { background: transparent; } }
 details.step-direction[open] > .field { animation: in 180ms ease-out both; }
+
+/* UI motion base: 150-300 ms, ease-out, transform and opacity only. Nothing here sets pointer-events, so a click always lands. */
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(var(--pop)); } }
+/* list rows ease in, one after another; capped so a long list never waits */
+.list > li, .panel > .row, .social-options > li { animation: in 220ms var(--ease) backwards; }
+:is(.list > li, .panel > .row, .social-options > li):nth-child(2) { animation-delay: 30ms; }
+:is(.list > li, .panel > .row, .social-options > li):nth-child(3) { animation-delay: 60ms; }
+:is(.list > li, .panel > .row, .social-options > li):nth-child(4) { animation-delay: 90ms; }
+:is(.list > li, .panel > .row, .social-options > li):nth-child(5) { animation-delay: 120ms; }
+:is(.list > li, .panel > .row, .social-options > li):nth-child(n+6) { animation-delay: 150ms; }
+/* pills and segments answer a press */
+.pill:active, .segments button:active, .choice:active { transform: scale(0.97); }
+.segments button { transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 150ms var(--ease); }
+/* folding sections open softly */
+details[open] > :not(summary) { animation: in 200ms var(--ease); }
+/* dialogs grow in from just under their size */
+dialog[open] { animation: pop 220ms var(--ease); }
+dialog[open]::backdrop { animation: fade 200ms ease-out; }
+/* previews cross-fade when the shown one changes */
+.player, .detail-hero > img, .look-card img, .item-thumb img, .social-panel { animation: fade 260ms ease-out; }
+.tab-panel { animation: in 200ms var(--ease); }
+
+/* Reduced: fades only. Nothing moves, grows or turns. */
+html[data-motion='reduced'] { --rise: 0px; --pop: 1; }
+html[data-motion='reduced'] *, html[data-motion='reduced'] *::before, html[data-motion='reduced'] *::after { transition-property: opacity, color, background-color, border-color, box-shadow !important; }
+html[data-motion='reduced'] :is(.btn, .pill, .segments button, .choice):active { transform: none !important; }
+html[data-motion='reduced'] .icon-btn[aria-busy='true'] .icon { animation: none; }
+/* Off: everything appears at once. */
+html[data-motion='off'] *, html[data-motion='off'] *::before, html[data-motion='off'] *::after, html[data-motion='off'] ::backdrop { animation: none !important; transition: none !important; }
