@@ -102,7 +102,7 @@ def make(project: Path, cut: str, ask: dict) -> None:
         for shape in shapes:
             w, h = stills.SIZES[shape]
             tag = shape.replace(":", "x")
-            props = render.stage_media({**films.props_of(project, cut, film, shape)}, public)
+            props = render.stage_media({**films.props_of(project, cut, film, shape, final=True)}, public)
             # A track of its own can have the subtitles even when the video has none.
             props["subtitles"] = props["subtitles"] or "default"
 

@@ -628,12 +628,18 @@ def move(scenes: list[dict], i: int, start, end) -> None:
 
 # ---- what the renderer gets
 
-def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = False) -> dict:
+def empty_layer(s: dict) -> bool:
+    """A picture on its own track that has no picture yet. The previews show its place; the finished video leaves it out."""
+    got = render.pictures(s.get("props") or {})
+    return bool(got) and not any(x.get("src") for x in got)
+
+
+def props_of(project: Path, cut: str, film: dict, fmt: str, *, small: bool = False, final: bool = False) -> dict:
     p = story.load(project)
     w, h = stills.SIZES[fmt]
     look = p.get("look") or "clean"
     scenes = titles.timed(json.loads(json.dumps(film["scenes"])), p.get("titles"))
-    layers = json.loads(json.dumps(film.get("layers", [])))
+    layers = [x for x in json.loads(json.dumps(film.get("layers", []))) if not (final and empty_layer(x))]
     for s in scenes + layers:
         for x in render.pictures(s["props"]):
             if x.get("src"):

@@ -99,5 +99,13 @@ class Staged(unittest.TestCase):
             self.assertTrue((Path(d) / "public" / "media" / "ship.jpg").is_file())
 
 
+class Unfilled(unittest.TestCase):
+    def test_a_picture_layer_without_a_picture_is_left_out_of_the_finished_video_only(self):
+        from studio import film
+        self.assertTrue(film.empty_layer({"type": "image", "props": {"search": "ships waiting", "kind": "image"}}))
+        self.assertFalse(film.empty_layer({"type": "image", "props": {"src": "assets/images/a.jpg"}}))
+        self.assertFalse(film.empty_layer({"type": "title", "props": {"text": "Lesson one"}}))
+
+
 if __name__ == "__main__":
     unittest.main()
