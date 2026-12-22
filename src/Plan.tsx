@@ -2,7 +2,7 @@
 // Nothing is made until he approves it, the whole plan or one track at a time.
 import {open as choose} from '@tauri-apps/plugin-dialog';
 import React, {useMemo, useState} from 'react';
-import {call, fileUrl, type MadeAnimation} from './api';
+import {call, designedVoices, fileUrl, suggestVoices, voices, type MadeAnimation} from './api';
 import {useApp} from './App';
 import {useAi} from './Providers';
 import {StepAi, StoryTask, type StageProps} from './Research';
@@ -143,6 +143,7 @@ export const PlanPage: React.FC<StageProps> = ({p, set, story, go}) => {
   const end = useMemo(() => Math.max(1, ...Object.values(plan?.tracks ?? {}).flatMap((t) => t?.items.map((m) => m.end) ?? [])), [plan]);
   if (!story.data) return null;
   const s = p.mode === 'footage' ? undefined : story.data[fileOf('script', on)];
+  const shared = Object.entries(Object.entries(p.castVoices ?? {}).filter(([, v]) => v).reduce<Record<string, string[]>>((m, [who, v]) => ({...m, [v]: [...(m[v] ?? []), who]}), {})).filter(([, who]) => who.length > 1).map(([, who]) => who.join(', '));
   const canStart = p.mode === 'footage' || !!s?.locked;
   const shapes = cuts.length > 1 && <Segments label="Version" options={['16:9', '9:16']} on={on === 'main' ? '16:9' : '9:16'} set={(x) => setCut(x === '16:9' ? 'main' : 'vertical')} />;
   const analyze = () => void story.run('analyze', on);
@@ -208,8 +209,18 @@ export const PlanPage: React.FC<StageProps> = ({p, set, story, go}) => {
       {s?.cast && s.cast.filter((c) => c.name.toLowerCase() !== 'narrator').length > 0 && (
         <section className="cast">
           <h2>Cast</h2>
-          <p className="hint">Each one is drawn the same way in every scene, and their mouths follow their lines. Change how they look in the script's cast list.</p>
-          <ul>{s.cast.filter((c) => c.name.toLowerCase() !== 'narrator').map((c) => <li key={c.name}><b>{c.name}</b>{c.look && <span className="hint" dir={dirOf(c.look)}>{c.look}</span>}</li>)}</ul>
+          <p className="hint">Each one is drawn the same way in every scene, and their mouths follow their lines. Give each one a voice of their own. Change how they look in the script's cast list.</p>
+          <ul>{[{name: 'Narrator', look: ''}, ...s.cast.filter((c) => c.name.toLowerCase() !== 'narrator')].map((c) => (
+            <li key={c.name}><b>{c.name}</b>{c.look && <span className="hint" dir={dirOf(c.look)}>{c.look}</span>}
+              <select className="ai-pick" aria-label={`Voice of ${c.name}`} disabled={busy} value={p.castVoices?.[c.name] ?? ''} onChange={(e) => set({castVoices: {...p.castVoices, [c.name]: e.target.value}})}>
+                <option value="">The video's voice</option>
+                <optgroup label="Your voices">{voices().filter((v) => v.own).map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</optgroup>
+                <optgroup label="Made voices (Urdu and English, non-commercial)">{designedVoices.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</optgroup>
+                <optgroup label="Built-in (English only)">{voices().filter((v) => !v.own).map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</optgroup>
+              </select>
+            </li>))}</ul>
+          {shared.length > 0 && <p className="note warn">{shared.join(' and ')} share a voice, so the listener cannot tell them apart.</p>}
+          <Button look="quiet" disabled={busy} onClick={() => set({castVoices: suggestVoices(s.cast!.filter((c) => c.name.toLowerCase() !== 'narrator'), p.castVoices)})}>Suggest a voice for each</Button>
         </section>
       )}
 

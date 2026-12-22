@@ -120,6 +120,10 @@ export type Project = {
   animDirection?: string;
   /** A story is researched only when he asks. */
   researchStory?: boolean;
+  /** The voice of each character by name ("Narrator" for the telling). Missing: the video's voice. */
+  castVoices?: Record<string, string>;
+  /** A purely animated video: no captions, titles, labels or any words on screen. */
+  noText?: boolean;
   /** When the last change from the brief's change box was put in. */
   changedAt?: number;
   /** The vertical version has its own length, chosen for one platform. */
@@ -283,6 +287,43 @@ const kokoro: Voice[] = [
   ['af_bella', 'Bella', 'American'], ['bm_george', 'George', 'British'], ['bf_emma', 'Emma', 'British'],
 ].map(([id, label, accent]) => ({id, label, about: `Kokoro, ${accent} English`, sample: samples[`./assets/voices/${id}.mp3`]}));
 /** His clones first, then the built-in voices, then the same ones on the processor when that engine is installed. */
+/** Voices made from a few words by OmniVoice, for characters who are not his clones. They speak Urdu and English. Non-commercial (CC BY-NC). */
+export const designedVoices: Voice[] = [
+  {id: 'design:male, middle-aged, low pitch#11', label: 'Man, deep', about: 'Made by OmniVoice'},
+  {id: 'design:male, elderly, moderate pitch#23', label: 'Old man', about: 'Made by OmniVoice'},
+  {id: 'design:male, middle-aged, high pitch#31', label: 'Man, high', about: 'Made by OmniVoice'},
+  {id: 'design:male, young adult, low pitch#5', label: 'Young man', about: 'Made by OmniVoice'},
+  {id: 'design:male, child, moderate pitch#7', label: 'Boy', about: 'Made by OmniVoice'},
+  {id: 'design:female, child, moderate pitch#3', label: 'Little girl', about: 'Made by OmniVoice'},
+  {id: 'design:female, young adult, high pitch#53', label: 'Young woman', about: 'Made by OmniVoice'},
+  {id: 'design:female, middle-aged, low pitch#11', label: 'Woman, warm', about: 'Made by OmniVoice'},
+];
+
+/** A different voice for every character, from how they look: his clones stay as they are, the rest get the closest designed voice not used yet. */
+export const suggestVoices = (cast: {name: string; look?: string}[], given: Record<string, string> = {}): Record<string, string> => {
+  const out = {...given};
+  const used = new Set(Object.values(out));
+  const want = (who: string) => {
+    const t = who.toLowerCase();
+    if (/\b(kid|boy|child|son)\b/.test(t)) return ['Boy', 'Little girl'];
+    if (/\b(girl|daughter)\b/.test(t) && /\b(little|small|kid|child)\b/.test(t)) return ['Little girl', 'Boy'];
+    if (/\b(woman|girl|she|her|lady|mother|mom|aunt|wife|dupatta)\b/.test(t)) return ['Young woman', 'Woman, warm'];
+    if (/\b(old|elderly|grand|butler|aged)\b/.test(t)) return ['Old man', 'Man, deep'];
+    if (/\b(crowd|people|everyone)\b/.test(t)) return ['Young man', 'Woman, warm'];
+    if (/\b(round|chef|nervous|shak)/.test(t)) return ['Man, high', 'Young man'];
+    return ['Man, deep', 'Young man', 'Man, high', 'Woman, warm'];
+  };
+  for (const c of [{name: 'Narrator', look: 'calm storyteller woman'}, ...cast]) {
+    if (out[c.name]) continue;
+    const pick = [...want(`${c.name} ${c.look ?? ''}`), ...designedVoices.map((v) => v.label)].map((l) => designedVoices.find((v) => v.label === l)!).find((v) => !used.has(v.id));
+    if (pick) {
+      out[c.name] = pick.id;
+      used.add(pick.id);
+    }
+  }
+  return out;
+};
+
 export const voices = (): Voice[] => [
   ...library.voices,
   ...kokoro,

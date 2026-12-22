@@ -49,6 +49,7 @@ const Brief: React.FC<{p: Project; set: (change: Partial<Project>) => void; next
             <span className="hint">{kinds.find((k) => k.id === videoKind(p))?.about}.</span>
           </div>
         )}
+        <Panel><Row label="No text on screen" help="A purely animated video: no captions, titles, labels or words anywhere. The story is told by acting and voices."><Switch label="No text on screen" on={!!p.noText} set={(noText) => set({noText})} /></Row></Panel>
         {p.mode === 'topic' && videoKind(p) === 'story' && (
           <Panel><Row label="Research this story" help="Off: the story is made from your idea and what you add as sources, never from facts found on the web."><Switch label="Research this story" on={!!p.researchStory} set={(researchStory) => set({researchStory})} /></Row></Panel>
         )}
