@@ -99,6 +99,15 @@ def ask_in(p: dict, system: str, user: str, **kw):
     return res
 
 
+# A note that says the sources do not agree, or that it could not be confirmed.
+DOUBT = re.compile(r"disagree|contradict|says instead|conflict|not confirmed|could not confirm|unconfirmed|unsure|disputed", re.I)
+
+
+def weak(f: dict) -> bool:
+    """A fact to check before it is used: no link to where it was found, or the sources do not agree. His own facts are his call."""
+    return not f.get("his") and (not f.get("url") or bool(DOUBT.search(f.get("note") or "")))
+
+
 def facts_from(raw, known: set[str]) -> list[dict]:
     out = []
     for f in listed(raw, "claim"):
@@ -110,8 +119,9 @@ def facts_from(raw, known: set[str]) -> list[dict]:
         out.append({"id": new_id("f"), "claim": claim, "number": str(f.get("number") or ""), "kind": "claimed" if f.get("kind") == "claimed" else "measured",
                     "source": str(f.get("source") or ""), "publisher": str(f.get("publisher") or ""), "url": url if re.match(r"https?://", url) else "",
                     "date": str(f.get("date") or ""), "note": str(f.get("note") or ""), "his": bool(f.get("his")),
-                    # A fact without a source is shown, but he has to tick it himself.
-                    "use": bool(url or f.get("his"))})
+                    "use": False})
+        # A weak fact is shown, but he has to tick it himself.
+        out[-1]["use"] = bool(f.get("his")) or not weak(out[-1])
     return out
 
 

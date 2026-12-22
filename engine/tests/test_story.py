@@ -95,3 +95,12 @@ class KindsAndDirections(unittest.TestCase):
             got = story.read(root / ".cache" / "changed.json")
             self.assertEqual(got["set"], {"direction": "shorter"})
             self.assertEqual(got["changed"], "Made it shorter.")
+
+
+class WeakFacts(unittest.TestCase):
+    def test_facts_without_a_link_or_with_disagreeing_sources_are_not_ticked(self):
+        from studio import story
+
+        got = story.facts_from([{"claim": "A", "url": "https://a.org"}, {"claim": "B", "url": ""}, {"claim": "C", "url": "https://c.org", "note": "Another source says instead it is loudest at first."},
+                                {"claim": "D", "his": True}], set())
+        self.assertEqual([f["use"] for f in got], [True, False, False, True])

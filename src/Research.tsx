@@ -1,5 +1,5 @@
 import {open as choose} from '@tauri-apps/plugin-dialog';
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import type {Source} from '../engine/src/project-file';
 import {call, type Project} from './api';
 import {useApp} from './App';
@@ -90,6 +90,10 @@ export const Sources: React.FC<{list: Source[]; set: (l: Source[]) => void; read
   );
 };
 
+/** A fact to check before it is used: no link to where it was found, or the sources do not agree (as studio/story.py weak). His own facts are his call. */
+const DOUBT = /disagree|contradict|says instead|conflict|not confirmed|could not confirm|unconfirmed|unsure|disputed/i;
+export const isWeak = (f: Fact) => !f.his && (!f.url || DOUBT.test(f.note));
+
 const FactRow: React.FC<{n: number; f: Fact; set: (f: Fact) => void; remove: () => void; locked: boolean}> = ({n, f, set, remove, locked}) => {
   const {attempt} = useApp();
   const from = [f.source, f.publisher, f.date].filter((x, i, l) => x && l.indexOf(x) === i).join(', ');
@@ -100,6 +104,7 @@ const FactRow: React.FC<{n: number; f: Fact; set: (f: Fact) => void; remove: () 
         <textarea rows={1} aria-label={`Fact ${n}`} disabled={locked} value={f.claim} onChange={(e) => set({...f, claim: e.target.value})} />
         <span className="hint">
           <b className={f.kind}>{f.kind === 'measured' ? 'Measured' : 'Claimed'}</b>
+          {isWeak(f) && <b className="weak" title="No link to where it was found, or the sources do not agree">Check</b>}
           {f.url ? <button type="button" className="link" title={f.url} onClick={() => void attempt(() => call.openLink(f.url))}>{from || f.url.replace(/^https?:\/\//, '')}</button> : f.his ? `From your sources${from ? `: ${from}` : ''}` : from || 'No source. Tick it only if you know it is true.'}
           {f.note && <span>{f.note}</span>}
         </span>
@@ -114,10 +119,18 @@ export const Research: React.FC<StageProps> = ({p, set, story, path, go}) => {
   const {attempt} = useApp();
   const [more, setMore] = useState('');
   const [again, setAgain] = useState(false);
-  if (!story.data) return null;
-  const r = story.data.research;
+  const r = story.data?.research;
   const busy = !!story.live;
   const start = () => void story.run('research', 'main').then((ok) => ok && p.stage === 'brief' && set({stage: 'research'}));
+  // Started from the start box with an idea: the research begins by itself, once.
+  const auto = !!p.start?.research && !!story.data && !r && !busy && ready;
+  useEffect(() => {
+    if (!auto) return;
+    set({start: undefined});
+    start();
+  }, [auto]);
+  if (!story.data) return null;
+  const weak = r?.facts.filter(isWeak).length ?? 0;
   // Anything he changes after approving needs his approval again before a script is written from it.
   const change = (c: Partial<ResearchData>) => r && story.edit('research', {...r, ...c, approved: null});
   const dig = (text: string) => void story.run('dig', 'main', {text}).then((ok) => ok && setMore(''));
@@ -147,7 +160,7 @@ export const Research: React.FC<StageProps> = ({p, set, story, path, go}) => {
             <textarea rows={2} aria-label="Summary" disabled={busy} value={r.summary} onChange={(e) => change({summary: e.target.value})} />
           </section>
           <section className="block">
-            <header><h2>Facts</h2><span className="soft">{used} of {r.facts.length} used in the script</span></header>
+            <header><h2>Facts</h2><span className="soft">{used} of {r.facts.length} used in the script{weak ? ` · ${weak} to check before ticking` : ''}</span></header>
             <ul className="facts">
               {r.facts.map((f, i) => <FactRow key={f.id} n={i + 1} f={f} locked={busy} set={(x) => change({facts: r.facts.map((y) => (y.id === f.id ? x : y))})} remove={() => change({facts: r.facts.filter((y) => y.id !== f.id)})} />)}
             </ul>

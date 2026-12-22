@@ -33,6 +33,8 @@ export const StartBox: React.FC = () => {
       const more: Partial<Project> = {
         ...(sources.length ? {sources} : {}),
         ...(g.kind === 'idea' && g.story ? {kind: 'story'} : {}),
+        // An idea that is not a story is researched first, at once; a story needs no research.
+        ...(g.kind === 'idea' && !g.story ? {stage: 'research', start: {research: true}} : {}),
         ...(g.kind === 'script' ? {start: g.main ? {file: g.main} : {text: g.text}} : {}),
       };
       if (Object.keys(more).length) await attempt(() => call.save(e.path, {...e.project, ...more}));
