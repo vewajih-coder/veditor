@@ -154,3 +154,25 @@ class StoryTrack(unittest.TestCase):
         got = plan.graphics_on_story(tracks, {})
         self.assertEqual([i["id"] for i in got["story"]["items"]], ["a", "n"])
         self.assertEqual([i["id"] for i in got["lists"]["items"]], ["l"])
+
+
+class Reuse(unittest.TestCase):
+    def test_a_saved_animation_is_used_as_it_is_for_the_same_style_shape_and_words(self):
+        from studio import made
+        saved = {"ok": True, "look": "hook-1", "tall": False, "line": "it's like you built a Ferrari and you're only using half"}
+        self.assertTrue(made.reusable(saved, "hook-1", False, "It's like you built a Ferrari and you're only using half."))
+        self.assertFalse(made.reusable(saved, "studio3d", False, saved["line"]))
+        self.assertFalse(made.reusable(saved, "hook-1", True, saved["line"]))
+        self.assertFalse(made.reusable(saved, "hook-1", False, "every month that you wait it gets more expensive"))
+
+
+class WordsOnly(unittest.TestCase):
+    def test_a_statement_becomes_a_drawing_of_the_line(self):
+        tracks = {"story": {"items": [{"id": "s", "first": 1, "last": 1, "start": 0, "kind": "style", "uses": "statement", "what": "tubes called palomas", "line": "food came down tubes called palomas"}]}}
+        got = plan.words_get_a_drawing(tracks, {"look": "explainer-1"})["story"]["items"][0]
+        self.assertEqual(got["kind"], "new")
+        self.assertIn("palomas", got["what"])
+
+    def test_a_style_of_moving_words_keeps_its_statement(self):
+        tracks = {"story": {"items": [{"id": "s", "first": 1, "last": 1, "start": 0, "kind": "style", "uses": "statement", "what": "x", "line": "y"}]}}
+        self.assertEqual(plan.words_get_a_drawing(tracks, {"look": "explainer-1", "noText": True})["story"]["items"][0]["kind"], "style")

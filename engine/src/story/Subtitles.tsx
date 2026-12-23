@@ -7,7 +7,8 @@ import {SUBTITLE_HEIGHT, captionOf, readableOn, subtitleY, unpunctuated, type Su
 import type {Word} from './types';
 import {group, isUrdu, showing} from './words';
 
-export const Subtitles: React.FC<{words: Word[]; look: SubtitleStyle}> = ({words, look}) => {
+/** `backing`: the colour of the page under the graphics. Unboxed subtitles get a soft plate of it, so a drawing's lines never run through the words. */
+export const Subtitles: React.FC<{words: Word[]; look: SubtitleStyle; backing?: string}> = ({words, look, backing}) => {
   const {width: W, height: H, fps} = useVideoConfig();
   const frame = useCurrentFrame();
   const t = frame / fps;
@@ -35,6 +36,7 @@ export const Subtitles: React.FC<{words: Word[]; look: SubtitleStyle}> = ({words
         ...(boxed ? {background: edge.kind === 'none' ? 'rgba(0,0,0,0.72)' : edge.color, padding: '0.2em 0.5em 0.25em', borderRadius: '0.28em'} : {}),
         ...(edge.kind === 'outline' && !boxed ? {WebkitTextStroke: `${Math.round(font * 0.14)}px ${edge.color}`, paintOrder: 'stroke fill'} : {}),
         ...(edge.kind === 'none' && !boxed ? {textShadow: '0 0.04em 0.22em rgba(0,0,0,0.55)'} : {}),
+        ...(backing && !boxed ? {background: `color-mix(in srgb, ${backing} 72%, transparent)`, boxShadow: `0 0 0.45em 0.4em color-mix(in srgb, ${backing} 72%, transparent)`, borderRadius: '0.4em', padding: '0 0.2em'} : {}),
       }}>
         {now.map((w, i) => {
           const said = started(w), on = said && (i === now.length - 1 || !started(now[i + 1]));

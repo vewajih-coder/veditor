@@ -296,6 +296,23 @@ def items_from(raw, track: str, lines: list[dict], p: dict, has_refs: bool) -> l
     return sorted(out, key=lambda i: i["start"])
 
 
+def words_get_a_drawing(tracks: dict, p: dict) -> dict:
+    """A screen of words only (a statement) is drawn instead: the app makes a drawing of the line with the words as a small tag.
+    A style of only moving words and a video with no text keep them as they are."""
+    own = looks.record(p.get("look")) or {}
+    parts = own.get("parts") or (looks.catalog()["styles"].get(own.get("base") or p.get("look")) or {}).get("parts") or {}
+    if parts.get("kit") == "type" or p.get("noText"):
+        return tracks
+    for i in (tracks.get("story") or {}).get("items", []):
+        if i.get("kind") == "style" and i.get("uses") == "statement":
+            i["kind"] = "new"
+            i["what"] = (f"A drawing, big and centred, that shows what this line means: {i.get('line', '')}. "
+                         f"{i.get('what', '')} Only a few words on screen, as a small tag, never a screen of words alone.")
+            i.pop("uses", None)
+            i["skills"] = route(i, "story")
+    return tracks
+
+
 def graphics_on_story(tracks: dict, p: dict) -> dict:
     """A full graphic (a number, a chart, a quote) planned on the lists or titles track is drawn by the story track, which can
     draw it: those tracks only hold lists and titles, so it would be lost. Over a talking head it is a beat of its own."""
@@ -381,6 +398,7 @@ def analyze(project: Path, cut: str, ask: dict | None = None) -> None:
                 if beats_in(again) >= have:
                     tracks, res = again, {**res, **{k: v for k, v in more.items() if k != "tracks"}}
     tracks = graphics_on_story(tracks, p)
+    tracks = words_get_a_drawing(tracks, p)
     if not any(v["items"] for v in tracks.values()):
         raise SystemExit(f"{llm.name()} sent back an empty plan. Nothing was changed.")
     ai_missing = [{"what": story.said(m.get("what"))[:200], "why": story.said(m.get("why"))[:300], "fix": story.said(m.get("fix"))[:300]}
@@ -449,6 +467,14 @@ def make(project: Path, cut: str) -> None:
         t, i = job
         at = 0.5 + 0.5 * done[0] / len(todo)
         try:
+            saved = read(animations_dir() / str(i.get("uses")) / "meta.json") if i["kind"] == "borrowed" and re.fullmatch(r"a[0-9a-f]{6}", str(i.get("uses") or "")) else None
+            if saved and made.reusable(saved, p.get("look"), tall, i["line"]):
+                i["animation"] = i["uses"]  # his saved animation, as it is: same style, same shape, same words
+                i.pop("failed", None)
+                with lock:
+                    done[0] += 1
+                    write(plan_path(project, cut), plan)
+                return
             got = made.design({"about": i["what"], "line": i["line"], "skills": i["skills"], "seconds": max(1.5, i["end"] - i["start"]), "tall": tall, "layer": plan["tracks"][t]["layer"],
                                "project": str(project), "look": p.get("look"), "cast": cast, "noText": bool(p.get("noText")), "borrow": i.get("uses") if i["kind"] == "borrowed" else None,
                                "speakers": sorted({who for who, text in said if who and text and (text in i["line"] or i["line"] in text)})}, (at, at))

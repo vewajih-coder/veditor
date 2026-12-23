@@ -181,7 +181,7 @@ export const Story: React.FC<StoryProject> = (p) => {
         );
       })}
       {p.names?.length && on('names') ? <NameTitles list={p.names} subtitles={subtitles} /> : null}
-      {subtitles && p.words && on('captions') && <Subtitles words={p.words} look={subtitles} />}
+      {subtitles && p.words && on('captions') && <Subtitles words={p.words} look={subtitles} backing={theme.colors.background} />}
       {p.voice && <Audio src={asset(p.voice)} />}
       <Sounds project={p} />
     </CastProvider></ClearCtx.Provider></BusyCtx.Provider></Stage>

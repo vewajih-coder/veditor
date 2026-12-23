@@ -97,6 +97,7 @@ Check it against each of these:
 - Calm: is it crowded? More than the style's "how busy" allows, or things that compete with the one main subject?
 - Purpose: does every element serve the idea, or does something look random, decorative or placed for no reason (cut-outs pushed to a side, floating shapes)?
 - Crude shapes: is anything a placeholder (a plain polygon or blob standing in for an iceberg, a person, a building) where a real, recognisable drawing is needed?
+- Filled: is the main subject big, about half the frame or more, so no screen looks nearly empty (one small figure alone in a big space is a problem)?
 - Subject early: is the main subject already on screen in early.jpg?
 - Edges and text: does text overlap anything or touch an edge, or is anything cut off?
 - Timing: do things come in, settle and hold long enough to be read?
@@ -334,9 +335,38 @@ def design(spec: dict, span=(0.0, 1.0)) -> str:
     if checks_on() or checking:
         meta = check_and_fix(aid, folder, meta, system, code, about, spec, people, look, tall, seconds, at)
     write(folder / "meta.json", meta)
+    # A redraw that came out plainer than the saved animation it redraws: the saved one is kept, when it is in the same style.
+    saved = borrowed_from(spec)
+    if saved and not redo and plainer(folder / "middle.jpg", saved / "middle.jpg") and (read(saved / "meta.json") or {}).get("look") == look:
+        meta["kept"] = saved.name
+        write(folder / "meta.json", meta)
+        step(at(0.9), "The saved animation is richer, so it is kept")
+        return saved.name
     step(at(0.85), "Making the preview")
     preview(aid, look, tall, seconds, folder / "preview.mp4", cast=people)
     return aid
+
+
+def borrowed_from(spec: dict) -> Path | None:
+    """The folder of the saved animation a moment redraws, or None."""
+    b = str(spec.get("borrow") or "")
+    f = animations_dir() / b
+    return f if re.fullmatch(r"a[0-9a-f]{6}", b) and (f / "Animation.tsx").is_file() else None
+
+
+def plainer(new: Path, old: Path) -> bool:
+    """The new frame shows much less than the old one (under 60% as much drawn)."""
+    if not new.is_file() or not old.is_file():
+        return False
+    return filled(new) < 0.6 * filled(old)
+
+
+def reusable(saved: dict, look, tall: bool, line: str) -> bool:
+    """A saved animation is used as it is when it is in this style and shape and was made for these words."""
+    if not saved.get("ok") or saved.get("look") != look or bool(saved.get("tall")) != bool(tall):
+        return False
+    a, b = (set(re.findall(r"[a-z0-9']+", str(x).lower())) for x in (saved.get("line"), line))
+    return bool(a and b) and len(a & b) / len(a | b) >= 0.6
 
 
 def is_3d(look) -> bool:
@@ -370,8 +400,13 @@ def look_at(aid: str, folder: Path, spec: dict, people: list, about: str, system
         crowded = [k for k in ("start", "middle", "end") if (folder / f"{k}.jpg").is_file() and filled(folder / f"{k}.jpg") > CROWDED]
         if (lr := look_reference(spec.get("look"))):
             shutil.copy2(lr, Path(tmp) / "look-reference.jpg")
+        saved = borrowed_from(spec)
+        if saved and (saved / "middle.jpg").is_file():
+            shutil.copy2(saved / "middle.jpg", Path(tmp) / "saved.jpg")
         measured = (" Also compare with look-reference.jpg, finished screens in the look he wants: is this as filled, finished and clear as those? Thin, empty-looking line art or a meaningless icon is a problem." if lr else "") + (f" Measured: {', '.join(f'{k}.jpg' for k in bare)} {'is' if len(bare) == 1 else 'are'} almost empty." if bare else "") + \
                    (f" Measured: {', '.join(f'{k}.jpg' for k in crowded)} {'is' if len(crowded) == 1 else 'are'} very full, so look hard at crowding." if crowded else "")
+        if saved and (saved / "middle.jpg").is_file():
+            measured += " Also compare middle.jpg with saved.jpg, his saved animation this one redraws: it must be at least as rich (as many real, filled drawings, as much depth and detail). Plainer than saved.jpg is a problem."
         ask = CHECK.format(about=about, speakers=speaking_check(spec, people), empty=measured, then=CHECK_LAST if final else CHECK_FIX)
         return llm.ask(system, ask + f"\n\nTHE FILE:\n```tsx\n{code}```", effort="high", max_tokens=48000, folder=Path(tmp))
 

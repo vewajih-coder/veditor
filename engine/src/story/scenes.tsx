@@ -1,5 +1,5 @@
 // Every graphic of shared/scenes.json. Each one lays itself out for 16:9 and for 9:16 instead of being cropped.
-import React, {useMemo} from 'react';
+import React, {useContext, useMemo} from 'react';
 import {useCurrentFrame, useVideoConfig} from 'remotion';
 import {countUp, easeOut, enter, fmt} from '../lib/anim';
 import {useTheme} from '../lib/context';
@@ -12,6 +12,7 @@ import type {TitleAnim} from './titleset';
 import {noStop, num, places, withUnit} from './values';
 import {made} from '../../local/made';
 import {Person} from './Character';
+import {ClearCtx} from './anim/studio3d';
 
 export type SceneProps<P> = {p: P; dur: number};
 type S<P> = React.FC<SceneProps<P>>;
@@ -509,7 +510,10 @@ const Made: S<{id: string}> = ({p, dur}) => {
   const t = useTheme();
   const {tall} = useShape();
   const Own = made[p.id];
-  return Own ? <Own dur={dur} tall={tall} colors={t.colors} font={t.fonts.body} titleFont={t.fonts.title || t.fonts.display} Person={Person} /> : null;
+  // In the 3D style the studio is a layer of its own: on a transparent track a made animation leaves its page out.
+  const clear = useContext(ClearCtx) && t.parts?.kit === 'studio3d';
+  const colors = useMemo(() => (clear ? {...t.colors, background: 'transparent'} : t.colors), [clear, t.colors]);
+  return Own ? <Own dur={dur} tall={tall} colors={colors} font={t.fonts.body} titleFont={t.fonts.title || t.fonts.display} Person={Person} /> : null;
 };
 
 export const scenes: Record<string, S<any>> = {

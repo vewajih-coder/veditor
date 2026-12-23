@@ -127,7 +127,7 @@ const Card: Pieces['Card'] = ({b, at = 0, i = 0, hot, big, text, note, say, alig
     <Slab b={b} at={at} i={i} colour={on ? col(i) : mixed(c.info, 30, c.background)} kind={on ? 'satin' : 'glass'} />
     {say && p > 0 && <Svg><path d={`M${clamp(say[0], b.x + 60 * u, b.x + b.w - 60 * u) - 24 * u} ${b.y + b.h}L${clamp(say[0], b.x + 60 * u, b.x + b.w - 60 * u)} ${b.y + b.h + 30 * u}L${clamp(say[0], b.x + 60 * u, b.x + b.w - 60 * u) + 24 * u} ${b.y + b.h}Z`} fill={on ? col(i) : faint(c.info, 50)} /></Svg>}
     {p > 0 && <Layer style={lift(p, u)}>
-      {big && <Txt text={big} box={part(n, 0, 0, 1, 0.48)} max={120 * u} kind="display" color={on ? ink : col(i)} still />}
+      {big && <Txt text={big} box={part(n, 0, 0, 1, 0.48)} max={120 * u} kind="display" color={on ? ink : mixed(col(i), 55, '#FFFFFF')} still />}
       {text && <Txt text={text} box={big ? part(n, 0, 0.52, 1, note ? 0.26 : 0.48) : note ? part(n, 0, 0, 1, 0.6) : n} max={70 * u} align={align} weight={700} color={ink} still />}
       {note && <Txt text={note} box={part(n, 0, big ? 0.8 : 0.63, 1, big ? 0.2 : 0.37)} max={44 * u} align={align} color={on ? ink : c.muted} still />}
     </Layer>}
@@ -141,7 +141,7 @@ const Tag: Pieces['Tag'] = ({text, b, at = 0, i = 0, max = 54}) => {
 const Frame: Pieces['Frame'] = ({b, kind, at = 0, i = 0}) => {
   const {c, col} = useC();
   if (kind === 'phone') return <><Slab b={b} at={at} i={i} colour="#2A2F3E" kind="metal" r={0.2} /><Slab b={part(b, 0.06, 0.035, 0.88, 0.93)} at={at + 2} i={i} colour={mixed(c.background, 70, '#000000')} r={0.12} tilt={0} /></>;
-  return <Slab b={b} at={at} i={i} colour={kind === 'board' ? col(0) : kind === 'half' ? col(i ? 0 : 1) : mixed(c.info, 26, c.background)} kind={kind === 'board' || kind === 'half' ? 'satin' : 'glass'} r={kind === 'window' ? 0.06 : 0.12} />;
+  return <Slab b={b} at={at} i={i} colour={kind === 'board' ? mixed(c.background, 60, '#000000') : kind === 'half' ? col(i ? 0 : 1) : mixed(c.info, 26, c.background)} kind={kind === 'board' || kind === 'half' ? 'satin' : 'glass'} r={kind === 'window' ? 0.06 : 0.12} />;
 };
 const Ink: Pieces['Ink'] = ({text, b, max, at = 0, align, kind, tone = 'text'}) => { const {f, u, c, m} = useC(), p = arrive(f, at, m.arrive, 0); return p > 0 ? <Layer style={lift(p, u)}><Txt text={text} box={b} max={max} align={align} kind={kind} weight={kind === 'title' ? undefined : 700} color={tone === 'main' ? c.primary : tone === 'soft' ? c.muted : '#FFFFFF'} still /></Layer> : null; };
 
