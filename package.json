@@ -6,7 +6,8 @@
   "scripts": {
     "postinstall": "node scripts/local-files.mjs",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit --noUnusedLocals false && vite build",
+    "lint": "tsc --noEmit",
     "tauri": "tauri",
     "app": "tauri dev",
     "app:build": "tauri build --no-bundle",
