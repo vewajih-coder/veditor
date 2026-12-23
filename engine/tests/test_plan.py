@@ -144,3 +144,13 @@ class Numbers(unittest.TestCase):
         self.assertEqual(story.number_reads({"value": 4, "label": "top four"})["label"], "top")
         self.assertEqual(story.number_reads({"value": 80, "label": "times a week"})["label"], "times a week")
         self.assertEqual(story.number_reads({"value": "80", "label": "80 posts"})["label"], "posts")
+
+
+class StoryTrack(unittest.TestCase):
+    def test_a_number_planned_on_the_lists_track_becomes_a_beat_of_the_story(self):
+        tracks = {"story": {"items": [{"id": "a", "first": 1, "last": 2, "start": 0, "kind": "new"}]},
+                  "lists": {"items": [{"id": "n", "first": 3, "last": 3, "start": 6, "kind": "style", "uses": "number", "what": "50x"},
+                                      {"id": "l", "first": 1, "last": 1, "start": 0, "kind": "style", "uses": "list", "what": "two points"}]}}
+        got = plan.graphics_on_story(tracks, {})
+        self.assertEqual([i["id"] for i in got["story"]["items"]], ["a", "n"])
+        self.assertEqual([i["id"] for i in got["lists"]["items"]], ["l"])

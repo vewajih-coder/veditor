@@ -296,6 +296,30 @@ def items_from(raw, track: str, lines: list[dict], p: dict, has_refs: bool) -> l
     return sorted(out, key=lambda i: i["start"])
 
 
+def graphics_on_story(tracks: dict, p: dict) -> dict:
+    """A full graphic (a number, a chart, a quote) planned on the lists or titles track is drawn by the story track, which can
+    draw it: those tracks only hold lists and titles, so it would be lost. Over a talking head it is a beat of its own."""
+    full = {t["id"] for t in [*story.CATALOG, *story.OWN.values()] if t.get("track") == "t1"}
+    story_ = tracks.get("story")
+    if not story_:
+        return tracks
+    taken = [(i["first"], i["last"]) for i in story_["items"]]
+    for t in ("lists", "titles"):
+        if t not in tracks:
+            continue
+        keep = []
+        for i in tracks[t]["items"]:
+            free = not any(a <= i["last"] and i["first"] <= b for a, b in taken)
+            if i.get("kind") == "style" and i.get("uses") in full and free:
+                story_["items"].append({**i, "skills": route(i, "story")})
+                taken.append((i["first"], i["last"]))
+            else:
+                keep.append(i)
+        tracks[t]["items"] = keep
+    story_["items"].sort(key=lambda i: i["start"])
+    return tracks
+
+
 def beats_wanted(project: Path, cut: str) -> int:
     """About one full-screen beat every 3 seconds of his recording."""
     timed = story.timed(project, cut)
@@ -356,6 +380,7 @@ def analyze(project: Path, cut: str, ask: dict | None = None) -> None:
                 again = {t: {**tracks[t], "items": items_from(more["tracks"].get(t), t, lines, p, has_refs)} for t in on}
                 if beats_in(again) >= have:
                     tracks, res = again, {**res, **{k: v for k, v in more.items() if k != "tracks"}}
+    tracks = graphics_on_story(tracks, p)
     if not any(v["items"] for v in tracks.values()):
         raise SystemExit(f"{llm.name()} sent back an empty plan. Nothing was changed.")
     ai_missing = [{"what": story.said(m.get("what"))[:200], "why": story.said(m.get("why"))[:300], "fix": story.said(m.get("fix"))[:300]}

@@ -23,6 +23,7 @@ export const T = {
 
 let shared: {gl: THREE.WebGLRenderer; env: THREE.Texture} | null = null;
 const renderer = () => {
+  if (shared && shared.gl.getContext().isContextLost()) shared = null; // a lost context is made again
   if (!shared) {
     const gl = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
     gl.setPixelRatio(1); gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 1.0; gl.outputColorSpace = THREE.SRGBColorSpace;
@@ -59,13 +60,13 @@ export type Built = {scene: THREE.Scene; camera: THREE.Camera; tick: (frame: num
  *  `tick(frame)` moves everything from the frame alone. The box is the whole frame unless `box` gives [x, y, w, h] in pixels. */
 export const Studio3D: React.FC<{what: string; build: (wide: number) => Built; box?: [number, number, number, number]; style?: React.CSSProperties}> = ({what, build, box, style}) => {
   const frame = useCurrentFrame(), {width, height} = useVideoConfig(), [x, y, w0, h0] = box ?? [0, 0, width, height];
-  const w = Math.max(8, Math.round(w0)), h = Math.max(8, Math.round(h0)), ref = useRef<HTMLCanvasElement>(null);
+  const w = Math.max(8, Math.round(w0) || 8), h = Math.max(8, Math.round(h0) || 8), ref = useRef<HTMLCanvasElement>(null);
   const made = useMemo(() => build(w / h), [what, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => made.scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); (Array.isArray(m.material) ? m.material : m.material ? [m.material] : []).forEach((k) => k.dispose()); }), [made]);
   useLayoutEffect(() => {
     const {gl} = renderer(), g = ref.current!.getContext('2d')!;
     gl.setSize(w, h, false); gl.setClearColor(0, 0); made.tick(frame); gl.render(made.scene, made.camera);
-    g.clearRect(0, 0, w, h); g.drawImage(gl.domElement, 0, 0, w, h, 0, 0, w, h);
+    g.clearRect(0, 0, w, h); if (gl.domElement.width && gl.domElement.height) g.drawImage(gl.domElement, 0, 0, w, h, 0, 0, w, h);
   });
   return <canvas ref={ref} width={w} height={h} style={{position: 'absolute', left: x, top: y, width: w0, height: h0, ...style}} />;
 };

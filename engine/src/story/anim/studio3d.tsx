@@ -47,6 +47,7 @@ const hex = (c: string): THREE.Color => {
 // ---------- one renderer for every object in a frame; each is copied to its own canvas
 let shared: {gl: THREE.WebGLRenderer; env: THREE.Texture} | null = null;
 const renderer = () => {
+  if (shared && shared.gl.getContext().isContextLost()) shared = null; // a lost context is made again
   if (!shared) {
     const gl = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
     gl.setPixelRatio(1); gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 1.0; // Neutral keeps the palette colours; ACES turned them pastel gl.outputColorSpace = THREE.SRGBColorSpace;
@@ -76,12 +77,12 @@ const cast = <T extends THREE.Mesh>(m: T) => { m.castShadow = true; m.receiveSha
 const lens = (half: number, wide: number, tall = false) => { const fov = tall ? 30 : 22, far = half / Math.tan((fov * Math.PI) / 360), c = new THREE.PerspectiveCamera(fov, wide, far * 0.05, far * 4); c.position.set(0, half * 0.18, far); c.lookAt(0, 0, 0); return c; };
 
 const Model: React.FC<{b: Box; what: string; build: () => Built; now: any; style?: React.CSSProperties}> = ({b, what, build, now, style}) => {
-  const ref = useRef<HTMLCanvasElement>(null), w = Math.max(8, Math.round(b.w)), h = Math.max(8, Math.round(b.h)), made = useMemo(build, [what]);
+  const ref = useRef<HTMLCanvasElement>(null), w = Math.max(8, Math.round(b.w) || 8), h = Math.max(8, Math.round(b.h) || 8), made = useMemo(build, [what]);
   useEffect(() => () => made.scene.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); (Array.isArray(m.material) ? m.material : m.material ? [m.material] : []).forEach((x) => { (x as THREE.MeshStandardMaterial).map?.dispose(); x.dispose(); }); }), [made]);
   useLayoutEffect(() => {
     const {gl} = renderer(), g = ref.current!.getContext('2d')!;
     gl.setSize(w, h, false); gl.setClearColor(0, 0); made.tick(now); gl.render(made.scene, made.camera);
-    g.clearRect(0, 0, w, h); g.drawImage(gl.domElement, 0, 0, w, h, 0, 0, w, h);
+    g.clearRect(0, 0, w, h); if (gl.domElement.width && gl.domElement.height) g.drawImage(gl.domElement, 0, 0, w, h, 0, 0, w, h);
   });
   return <canvas ref={ref} width={w} height={h} style={{position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, ...style}} />;
 };

@@ -77,7 +77,8 @@ try {
   say(0, 'Preparing the graphics');
   // A render reaches nothing but the page it draws and the free fonts: every other address resolves to nothing. Animations the
   // AI wrote (engine/local/made) are checked before they are saved; this keeps them, and anything else, from going online.
-  const opening = openBrowser('chrome', {chromiumOptions: {flags: {'host-resolver-rules': 'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE fonts.googleapis.com, EXCLUDE fonts.gstatic.com', 'force-webrtc-ip-handling-policy': 'disable_non_proxied_udp', 'webrtc-ip-handling-policy': 'disable_non_proxied_udp'}}});
+  // gl 'angle': WebGL on the graphics card, which the 3D styles need (the software fallback can lose its context).
+  const opening = openBrowser('chrome', {chromiumOptions: {gl: 'angle', flags: {'host-resolver-rules': 'MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE fonts.googleapis.com, EXCLUDE fonts.gstatic.com', 'force-webrtc-ip-handling-policy': 'disable_non_proxied_udp', 'webrtc-ip-handling-policy': 'disable_non_proxied_udp'}}});
   opening.catch(() => {}); // reported below, where it is awaited
   let serveUrl = outDir;
   if (process.env.STUDIO_CACHE) {
