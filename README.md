@@ -38,10 +38,12 @@ fast, and voice cloning needs one. You do not have to know anything about progra
 ### Step 1. Download and install VEditor
 
 1. On the page of this repository, click **Releases** on the right. While the repository is private, sign in to GitHub first.
-2. Under the newest version, click `VEditor-0.2.0-setup.exe`. It is 4.4 MB.
+2. Under the newest version, click `VEditor-0.3.0-setup.exe`. It is about 5 MB. The `.sha256` file next to it lets you check the download.
 3. Open the downloaded file. If Windows shows a blue box, **Windows protected your PC**, click **More info**, then **Run anyway**. It says this
    because the file has no paid certificate.
 4. Click through the setup. It installs for your Windows account only and does not ask for an administrator.
+
+Already on 0.2.0? Run the new setup over it. Your settings, voices, own styles and projects stay where they are.
 
 Check: **VEditor** is in your Start menu.
 
@@ -119,8 +121,11 @@ The [guide](docs/guide/README.md) explains the rest: [updating and removing](doc
 <!-- auto:features -->
 | | Today | Planned |
 |---|---|---|
-| **The flow** | Topic, script, timed transcript or footage. Research with sources, a script from approved facts, a storyboard you approve scene by scene, then a moving preview with notes at a moment and a spot, and every version kept |  |
-| **Styles** | 48 animation styles with their own movement, and colours and fonts that fit any of them. Six have graphics only they have, such as cut-outs and yarn or missions and a garage, and the storyboard is planned with those. Make your own by hand or by asking, with versions | Every style draws every kind of animation, and new animations made for a project can be kept |
+| **The flow** | One start box for an idea, a script, a transcript, a video, links or files. Research with sources, a script from approved facts, an animation plan you approve track by track, a storyboard you approve scene by scene, then a moving preview with notes at a moment and a spot, and every version kept |  |
+| **Styles** | 52 animation styles with their own movement, 3D motion among them, and colours and fonts that fit any of them. The Styles page opens on two doors: make your own from pictures, videos, links or words, or use a built-in one. Six have graphics only they have, and the opening of a video may use a style of its own | Every style understands the video and its direction and makes new animations for it |
+| **Animations** | Every element a video can be made of, drawn in the video's own style, with your saved animations and what the AI reads. Check and fix looks at every new animation, fixes what it finds and checks again (1 to 5 rounds), and a note box remakes one with what you want changed |  |
+| **Reference folders** | Your own notes, rules, SOPs and pictures go with the plan, each new animation, the script and the social posts. They are only read, never changed |  |
+| **B-roll** | Full-screen B-roll over a talking head by default: one idea per screen, cut on the words, your own photos first. Calm, Normal or Busy |  |
 | **Voices** | 6 built-in voices, and your own voice cloned from 6 seconds or more of reading, quiet or mixed recordings included. It speaks English, and Urdu with the optional OmniVoice model (non-commercial use only). Speed, pitch, pauses and stressed words for the whole voice or one line, takes and trim, and the graphics follow. Six ways of speaking, such as calm, trailer or news, plus your own, for a video or one line |  |
 | **Talking head** | Silences out, retakes and mistakes marked by the AI, cuts by line or by hand, seamless audio. Gives a video, subtitles and a Premiere file. Graphics go on top, timed to the words and away from your face |  |
 | **Transcribe** | Any video or audio file to a transcript with a time for every word, made on this PC |  |
@@ -141,10 +146,12 @@ The [guide](docs/guide/README.md) explains the rest: [updating and removing](doc
 
 <table>
 <tr><td width="50%"><b><img src="docs/images/panels/new-video.svg" width="22" alt="" /> New video</b><br /><img src="docs/screenshots/new-video.png" alt="The New video window" /><br />A topic, a script, a timed transcript or your own footage.</td><td width="50%"><b><img src="docs/images/panels/general-panel.svg" width="22" alt="" /> Brief</b><br /><img src="docs/screenshots/brief.png" alt="The Brief of a project" /><br />Style, colours, voice, subtitles and tracks of one video.</td></tr>
-<tr><td width="50%"><b><img src="docs/images/panels/styles-panel.svg" width="22" alt="" /> Styles</b><br /><img src="docs/screenshots/styles.png" alt="The Styles page with its cards" /><br />Point at a card and it plays, so you see how the style does things.</td><td width="50%"><b><img src="docs/images/panels/clone-voice.svg" width="22" alt="" /> Voices</b><br /><img src="docs/screenshots/voices.png" alt="The Voices page with the voice cloner" /><br />Record a few lines and your own voice reads the scripts.</td></tr>
+<tr><td width="50%"><b><img src="docs/images/panels/styles-panel.svg" width="22" alt="" /> Styles</b><br /><img src="docs/screenshots/styles-doors.png" alt="The Styles page with its two doors" /><br />Make your own style from pictures, videos or words, or use a built-in one.</td><td width="50%"><b><img src="docs/images/panels/styles-panel.svg" width="22" alt="" /> 3D motion</b><br /><img src="docs/screenshots/styles.png" alt="The 3D motion style chosen in the list of styles" /><br />Each style plays when you choose it. 3D motion builds every chart, list and title in real 3D.</td></tr>
+<tr><td width="50%"><b><img src="docs/images/panels/scene-review.svg" width="22" alt="" /> Animations</b><br /><img src="docs/screenshots/animations.png" alt="The Animations page with every element" /><br />Every element a video can be made of, drawn in the video's own style.</td><td width="50%"><b><img src="docs/images/panels/preferences.svg" width="22" alt="" /> What the AI reads</b><br /><img src="docs/screenshots/what-the-ai-reads.png" alt="Your reference folders and the rules a new animation follows" /><br />Your reference folders, and the rules each new animation is made with.</td></tr>
+<tr><td width="50%"><b><img src="docs/images/panels/clone-voice.svg" width="22" alt="" /> Voices</b><br /><img src="docs/screenshots/voices.png" alt="The Voices page with the voice cloner" /><br />Record a few lines and your own voice reads the scripts.</td><td width="50%"></td></tr>
 <tr><td width="50%"><b><img src="docs/images/panels/transcribe.svg" width="22" alt="" /> Transcribe</b><br /><img src="docs/screenshots/transcribe.png" alt="A transcript with a time for every word" /><br />Every word of a recording with its time, made on this PC.</td><td width="50%"><b><img src="docs/images/panels/scene-review.svg" width="22" alt="" /> Storyboard</b><br /><img src="docs/screenshots/storyboard.png" alt="A storyboard with one still per scene" /><br />One card per scene. Approve it, or write what to change.</td></tr>
 <tr><td width="50%"><b><img src="docs/images/panels/scene-notes.svg" width="22" alt="" /> Preview with notes</b><br /><img src="docs/screenshots/preview.png" alt="The moving preview with a note on a spot" /><br />Click a spot and write what should change there.</td><td width="50%"><b><img src="docs/images/panels/timeline.svg" width="22" alt="" /> Export</b><br /><img src="docs/screenshots/export.png" alt="The Export page with finished files" /><br />The whole video, single tracks, and a Premiere timeline.</td></tr>
-<tr><td width="50%"><b><img src="docs/images/panels/system-check.svg" width="22" alt="" /> System check</b><br /><img src="docs/screenshots/system-check.png" alt="System check with versions and updates" /><br />What is installed, its version, and buttons to install, update or repair.</td><td width="50%"><b><img src="docs/images/panels/preferences.svg" width="22" alt="" /> Settings</b><br /><img src="docs/screenshots/settings.png" alt="The Settings page" /><br />Folders, tools, models, AI and rendering.</td></tr>
+<tr><td width="50%"><b><img src="docs/images/panels/system-check.svg" width="22" alt="" /> System check</b><br /><img src="docs/screenshots/system-check.png" alt="System check with versions and updates" /><br />What is installed, its version, and buttons to install, update or repair.</td><td width="50%"><b><img src="docs/images/panels/preferences.svg" width="22" alt="" /> Settings</b><br /><img src="docs/screenshots/settings.png" alt="The Settings page" /><br />Folders, tools, models, AI, and Check and fix under Rendering.</td></tr>
 <tr><td width="50%"><b><img src="docs/images/panels/timeline.svg" width="22" alt="" /> Music and sounds</b><br /><img src="docs/screenshots/sounds.png" alt="The music panel with the beat under the tracks" /><br />Music that goes down under the voice, cuts on the beat, and sound effects.</td><td width="50%"><b><img src="docs/images/panels/clone-voice.svg" width="22" alt="" /> Urdu</b><br /><img src="docs/screenshots/urdu.png" alt="The rules shown before the Urdu model is downloaded" /><br />The rules of the Urdu model come first. Nothing downloads before you agree.</td></tr>
 </table>
 
@@ -153,16 +160,18 @@ The pictures come from the app's own test, with made-up projects.
 ## From a topic to a finished video
 
 1. **New video.** Give a topic, a script, a transcript with time codes, or your own footage. A transcript keeps its exact timing.
-2. **Research.** Add links, files and pictures first if you have them. The facts come back with their source, publisher and date, and say
+2. **Research.** An idea typed into the start box on Home is researched at once. Add links, files and pictures first if you have them. The facts come back with their source, publisher and date, and say
    whether something was measured or only claimed. Tick the ones to use, ask it to dig deeper, then approve.
 3. **Script.** Written only from the facts you approved, with a source mark on every factual line. Edit it, or rewrite one part with a note.
-4. **Storyboard.** One card per scene with a real still in your style. Approve a scene, or write what to change and only that scene is made again.
+4. **Animation plan.** Before anything is drawn, the plan for every track: story, lists, titles, pictures, captions and sounds.
+   Approve it, or write what to change.
+5. **Storyboard.** One card per scene with a real still in your style. Approve a scene, or write what to change and only that scene is made again.
    Suggestions for images and video are links. Nothing is downloaded: files you drop on a scene are copied into the project's folder.
    Choose how a picture moves and click the spot that matters. For a web page, give the address and the words to mark, and the app takes the picture.
-5. **Animate and preview.** The voice reads the script and the whole video plays in the app, in 16:9 and 9:16. Click a spot in the picture
+6. **Animate and preview.** The voice reads the script and the whole video plays in the app, in 16:9 and 9:16. Click a spot in the picture
    and write what should change there: only that scene is made again. Look at each track alone, change the voice's speed, pitch and pauses
    for all of it or one line, add music and sound effects, proofread the subtitles, add name titles, and go back to any version. Every video is measured for fast flashing before you approve it.
-6. **Export.** Choose the shapes and what to make: the whole video, tracks with a transparent background, a Premiere timeline with every track
+7. **Export.** Choose the shapes and what to make: the whole video, tracks with a transparent background, a Premiere timeline with every track
    on its own layer. Subtitle files, a transcript and the credits always come with it. Earlier exports are kept.
 
 ## Word by word transcripts
@@ -188,10 +197,18 @@ Choose **My footage**, add the recording and open **Talking head**. VEditor work
 
 ## Make it yours
 
-![The 48 animation styles](docs/screenshots/styles.jpg)
+![The animation styles](docs/screenshots/styles.jpg)
 
-- **Styles.** 48 ways to animate, such as paper cut-outs, a whiteboard, pixel games or small 3D worlds. Each has its own movement, backdrop,
-  titles and scene changes. Point at a card and it plays.
+- **Styles.** 52 ways to animate, such as paper cut-outs, a whiteboard, pixel games or small 3D worlds. Each has its own movement, backdrop,
+  titles and scene changes. Choose one and it plays.
+- **3D motion.** Clean 3D like a product film: rounded objects in glass and satin, soft studio light and a gliding camera. Words stay flat
+  and sharp on top, in your fonts. It renders 2 to 3 times slower and uses the graphics card. Nothing is downloaded for it.
+- **Check and fix.** Every new animation is looked at, fixed and looked at again before you see it, with the verdict on its card. Settings,
+  Rendering: on or off, and 1 to 5 rounds (2 by default). Write a note on a card and it is made again with your note.
+- **Reference folders.** Settings, Folders. Your notes, rules, SOPs and pictures go with the plan, new animations, the script and the social
+  posts. They are only read. Animations, **What the AI reads**, shows them.
+- **Full-screen B-roll.** Over a talking head, each idea gets its own screen, cut on the words, with your own photos first. Choose Calm,
+  Normal or Busy.
 - **Colours and fonts** are separate, so any set works with any style. Paste hex codes and choose 1 to 3 fonts.
 - **Your own style.** Mix the parts by hand or describe what you want to the AI. Every change is a version you can go back to, and **Restore**
   brings back the original.
@@ -287,6 +304,10 @@ The full plan is in [docs/APP_PLAN.md](docs/APP_PLAN.md).
   borrow from [motion-skills](https://github.com/iart-ai/motion-skills) (MIT).
 - Sound effects are planned and made with ideas and tools from [earshot](https://github.com/Leonxlnx/earshot) and
   [sfxwright](https://github.com/m4bwav/sfxwright) (both MIT). They are downloaded when you press **Install**, not kept here.
+- 3D motion is drawn with [Three.js](https://threejs.org) (MIT), and lip sync can use the optional
+  [Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync) (MIT), downloaded only when you install it.
+- Some writing rules are short adaptations of ideas in [creative-writing-skills](https://github.com/haowjy/creative-writing-skills) (Apache 2.0)
+  and [pm-claude-skills](https://github.com/mohitagw15856/pm-claude-skills) (MIT). No text is copied.
 - Urdu speech: [OmniVoice](https://github.com/k2-fsa/OmniVoice). Its model is CC BY-NC 4.0, for non-commercial use only.
 - Trailer music: Funk Finesse. Only the finished trailer is here, not the track.
 - Map shapes: [Natural Earth](https://www.naturalearthdata.com), public domain.

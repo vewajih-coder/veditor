@@ -16,6 +16,11 @@ full-screen B-roll over a talking head, and a new 3D style.
 - **Full-screen B-roll over a talking head** is now the default. Each idea gets its own screen, big and centred, cut
   on the words, about one every 3 seconds. Your own photos come first. A name said over a photo becomes the photo's
   tag. Cards beside the speaker are still a choice in the Brief.
+- **Research starts by itself.** An idea typed into the start box is researched at once. Facts with no link, or
+  where sources disagree, are marked and left unticked.
+- **Reference folders.** Point VEditor at your own notes, rules, SOPs and pictures (Settings, Folders). They go with
+  the plan, each new animation, the script and the social posts, and are only read. Animations, What the AI reads,
+  shows them.
 - **How busy.** Choose Calm, Normal or Busy. Calm is the default: fewer things on screen, more space, longer holds.
 
 ## Animations
@@ -55,6 +60,9 @@ full-screen B-roll over a talking head, and a new 3D style.
 ## Also new
 
 - Social posts for each platform on the Export page.
+- A voice for each character on the Animation plan, with a warning when two share one.
+- A No text on screen switch, which also leaves out the subtitle files.
+- Rhubarb Lip Sync as an optional engine for mouths that follow the voice (MIT, downloaded only when you install it).
 - The computer stays awake while a task runs (Settings, Rendering).
 - The App animations setting: Follow Windows, Full, Reduced or Off.
 
@@ -66,3 +74,8 @@ full-screen B-roll over a talking head, and a new 3D style.
 - Two renders making the same bundle at once no longer clash.
 - A number or chart planned on the lists track is now its own beat instead of being lost.
 - Renders use the graphics card for WebGL, so 3D storyboard pictures always draw.
+
+## Install
+
+Download `VEditor-0.3.0-setup.exe` below and run it. On 0.2.0, run it over the old one: your settings, voices, own
+styles and projects stay. If Windows shows **Windows protected your PC**, click **More info**, then **Run anyway**.
