@@ -72,7 +72,7 @@ class KindsAndDirections(unittest.TestCase):
         self.assertEqual(story.kind_of({"mode": "script"}), "own")
 
     def test_every_direction_reaches_the_brief_in_order(self):
-        p = {"name": "Babb", "mode": "topic", "kind": "story", "direction": "funny, for kids", "scriptDirection": "the cat speaks", "animDirection": "no charts", "formats": ["9:16"]}
+        p = {"name": "Bobo", "mode": "topic", "kind": "story", "direction": "funny, for kids", "scriptDirection": "the cat speaks", "animDirection": "no charts", "formats": ["9:16"]}
         b = story.brief(p, {"minutes": 0.5, "formats": ["9:16"]})
         self.assertIn("funny, for kids", b)
         self.assertIn("the cat speaks", b)
