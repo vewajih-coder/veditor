@@ -22,7 +22,10 @@ full-screen B-roll over a talking head, and a new 3D style.
 
 - **Check and fix.** VEditor looks at every animation it makes, in every style, and fixes what it finds. Then it
   checks again before handing it over. The verdict and its reasons are on each animation's card. You can turn it off,
-  and Settings lets you choose 1 to 5 checks (2 by default).
+  and Settings lets you choose 1 to 5 checks (2 by default). It also catches screens that look nearly empty.
+- **Saved animations stay as good.** A saved animation made for the same style, shape and words is used as it is.
+  When one is drawn again, the new one is checked against the saved one, and the richer of the two is kept.
+- **No screens of words alone.** A line that would have been words only gets a drawing of what it means.
 - **Tell it what to change.** Each animation's card has a note box. VEditor remakes the animation with your note,
   checks it again, and remembers the note for the next video of the same kind.
 - **Characters drawn in the video's style.** Line styles draw people in the style's ink, and other styles use their
@@ -35,7 +38,7 @@ full-screen B-roll over a talking head, and a new 3D style.
 - **3D motion (new).** Clean 3D like a product film: rounded objects in glass and satin, soft studio light, a
   camera that glides. Every chart, list and title is built in real 3D. Words stay flat and sharp on top, in your fonts.
   - It renders about 2 to 3 times slower and uses the graphics card.
-  - On a transparent track, the studio background is a layer of its own.
+  - On a transparent track, the studio background is a layer of its own, for animations VEditor designs too.
   - Every object is built by VEditor. Nothing is downloaded and nothing new is installed.
 - **Three more styles:** Explainer 1, Script scenes 1 and Hook 1. The opening of a video may use a style of its own.
 - **New animations in real 3D.** The Three.js motion skill now comes with VEditor. A new animation made for a 3D
@@ -47,6 +50,7 @@ full-screen B-roll over a talking head, and a new 3D style.
   applies to the SRT and VTT files.
 - Titles have a gallery of looks and calmer ways in and out, and you can save title styles of your own.
 - Middle subtitles move to the bottom over full-screen graphics, so they never sit on the subject.
+- Subtitles without a box sit on a soft plate in the page colour, so a drawing's lines never run through the words.
 
 ## Also new
 
