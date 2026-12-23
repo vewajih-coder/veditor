@@ -24,7 +24,7 @@ PC: the voice, the graphics and the rendering are all local. Research and writin
 </p>
 
 <!-- auto:status -->
-> **Version 0.2.0, updated 2026-12-23.** Phase 7 of 7, Styles that do their own thing, is in progress.
+> **Version 0.3.0, updated 2026-12-23.** Phase 7 of 7, Styles that do their own thing, is in progress.
 > Anything marked with a phase below is planned, not built.
 <!-- /auto:status -->
 
