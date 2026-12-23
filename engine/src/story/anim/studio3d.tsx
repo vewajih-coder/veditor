@@ -37,7 +37,7 @@ const arrive = (f: number, at: number, long: number, settle: number) => {
 };
 /** A colour for a material. The style's mixes (color-mix in CSS) are worked out here, so the 3D keeps the same colours. */
 /** Dark words on a light surface, white on a dark one. */
-const inkOn = (c: string) => { const k = hex(c).convertLinearToSRGB(); return 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b > 0.6 ? '#14182A' : '#FFFFFF'; };
+const inkOn = (c: string) => { const k = hex(c).convertLinearToSRGB(); return 0.2126 * k.r + 0.7152 * k.g + 0.0722 * k.b > 0.5 ? '#14182A' : '#FFFFFF'; };
 const hex = (c: string): THREE.Color => {
   const m = /^color-mix\(in srgb,\s*(.+?)\s+([\d.]+)%,\s*(.+)\)$/.exec(c.trim());
   if (m) return hex(m[3]).lerp(hex(m[1]), Number(m[2]) / 100);
@@ -49,7 +49,7 @@ let shared: {gl: THREE.WebGLRenderer; env: THREE.Texture} | null = null;
 const renderer = () => {
   if (!shared) {
     const gl = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
-    gl.setPixelRatio(1); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1; gl.outputColorSpace = THREE.SRGBColorSpace;
+    gl.setPixelRatio(1); gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 1.0; // Neutral keeps the palette colours; ACES turned them pastel gl.outputColorSpace = THREE.SRGBColorSpace;
     gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
     const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
     shared = {gl, env};
@@ -60,7 +60,7 @@ type Built = {scene: THREE.Scene; camera: THREE.Camera; tick: (n: any) => void};
 /** Studio light: soft key from the upper left, a cooler fill, a rim from behind, the room reflected in every surface. */
 const studio = (s: THREE.Scene, rim: string, shadow = true) => {
   s.environment = renderer().env;
-  const key = new THREE.DirectionalLight('#FFF4E6', 2.2); key.position.set(-4, 6, 6);
+  const key = new THREE.DirectionalLight('#FFF4E6', 1.6); key.position.set(-4, 6, 6);
   if (shadow) { key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 6; Object.assign(key.shadow.camera, {left: -4, right: 4, top: 4, bottom: -4, near: 0.5, far: 30}); }
   const fill = new THREE.DirectionalLight('#BFD2FF', 0.7); fill.position.set(5, 2, 4);
   const back = new THREE.DirectionalLight(rim, 1.6); back.position.set(0, 3, -6);
@@ -68,7 +68,7 @@ const studio = (s: THREE.Scene, rim: string, shadow = true) => {
 };
 /** A soft contact shadow under the object, 25% dark. */
 const floor = (s: THREE.Scene, y: number) => { const g = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.ShadowMaterial({opacity: 0.25})); g.rotation.x = -Math.PI / 2; g.position.y = y; g.receiveShadow = true; s.add(g); };
-const satin = (c: string) => new THREE.MeshPhysicalMaterial({color: hex(c), roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3, envMapIntensity: 0.9});
+const satin = (c: string) => new THREE.MeshPhysicalMaterial({color: hex(c), roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3, envMapIntensity: 0.55}); // the palette stays itself under the studio light
 const glass = (c: string) => new THREE.MeshPhysicalMaterial({color: hex(c), transmission: 1, roughness: 0.15, thickness: 0.5, ior: 1.4, transparent: true, opacity: 0.92, envMapIntensity: 1.1});
 const metal = (c: string) => new THREE.MeshPhysicalMaterial({color: hex(c), metalness: 1, roughness: 0.3, envMapIntensity: 1});
 const cast = <T extends THREE.Mesh>(m: T) => { m.castShadow = true; m.receiveShadow = true; return m; };
@@ -147,7 +147,7 @@ const Ink: Pieces['Ink'] = ({text, b, max, at = 0, align, kind, tone = 'text'}) 
 // ---------- 3D pieces drawn in a whole-frame scene, so they line up with pixels of the frame
 /** A camera that sees exactly the frame: a point (x, y) of the frame is at (x, -y) on z = 0. */
 const frameCamera = (W: number, H: number) => { const fov = 18, c = new THREE.PerspectiveCamera(fov, W / H, 1, 1e5), far = H / 2 / Math.tan((fov * Math.PI) / 360); c.position.set(W / 2, -H / 2, far); c.lookAt(W / 2, -H / 2, 0); return c; };
-const frameLights = (s: THREE.Scene, rim: string) => { s.environment = renderer().env; const key = new THREE.DirectionalLight('#FFF4E6', 2.2); key.position.set(-1, 1.4, 1.6); const fill = new THREE.DirectionalLight('#BFD2FF', 0.6); fill.position.set(1, 0.3, 1); const back = new THREE.DirectionalLight(rim, 1.2); back.position.set(0, 0.6, -1); s.add(key, fill, back); };
+const frameLights = (s: THREE.Scene, rim: string) => { s.environment = renderer().env; const key = new THREE.DirectionalLight('#FFF4E6', 1.6); key.position.set(-1, 1.4, 1.6); const fill = new THREE.DirectionalLight('#BFD2FF', 0.6); fill.position.set(1, 0.3, 1); const back = new THREE.DirectionalLight(rim, 1.2); back.position.set(0, 0.6, -1); s.add(key, fill, back); };
 
 const bent = (a: Pt, b: Pt, k: number): Pt => [(a[0] + b[0]) / 2 - (b[1] - a[1]) * k, (a[1] + b[1]) / 2 + (b[0] - a[0]) * k];
 /** A tube that grows from a to b, with a glowing bead travelling on it. */
@@ -246,7 +246,7 @@ const Thing: Pieces['Thing'] = ({what, b, at = 0, i = 0, apart = 0, dim, turn = 
   const {f, m, c} = useC(), tone = useTone(), p = arrive(f, at, m.arrive, m.settle), s = Math.min(b.w, b.h), far = 1.25 + apart * 0.5, q = {x: b.x + b.w / 2 - (s * far) / 2, y: b.y + b.h / 2 - (s * far) / 2, w: s * far, h: s * far}, list = shapes(what);
   const build = (): Built => {
     const sc = new THREE.Scene(); studio(sc, c.info); const g = new THREE.Group(), off = moved(list, 1);
-    const parts = list.map((x, n) => { const sh = new THREE.Shape(x.pts.map(([px, py]) => new THREE.Vector2(px - 50, 50 - py))), deep = (x.deep ?? 10) * 0.7, geo = new THREE.ExtrudeGeometry(sh, {depth: deep, bevelEnabled: true, bevelSize: 1.2, bevelThickness: 1.4, bevelSegments: 4, curveSegments: 18}); geo.translate(0, 0, -deep / 2 + n * 0.4); const o = cast(new THREE.Mesh(geo, x.tone === 'metal' ? metal(tone(x)) : satin(tone(x)))); g.add(o); return {o, z: off(x)}; });
+    const parts = list.map((x, n) => { const sh = new THREE.Shape(x.pts.map(([px, py]) => new THREE.Vector2(px - 50, 50 - py))), deep = (x.deep ?? 10) * 1.2, geo = new THREE.ExtrudeGeometry(sh, {depth: deep, bevelEnabled: true, bevelSize: 1.2, bevelThickness: 1.4, bevelSegments: 4, curveSegments: 18}); geo.translate(0, 0, -deep / 2 + n * 0.4); const o = cast(new THREE.Mesh(geo, x.tone === 'metal' ? metal(tone(x)) : satin(tone(x)))); g.add(o); return {o, z: off(x)}; });
     sc.add(g); const cam = lens(50 * far, 1);
     return {scene: sc, camera: cam, tick: ({p, t, a}: {p: number; t: number; a: number}) => { g.scale.setScalar(mix(0.85, 1, Math.min(1, p))); g.position.y = (1 - Math.min(1, p)) * -12 + Math.sin(t / 40 + i) * 1.2 * m.float; g.rotation.set(-0.12, (turn ? Math.sin(t / 60 + i) * (0.2 + m.turn) : 0.35) + a * 0.5, 0); parts.forEach((x) => (x.o.position.z = x.z * a * 3)); }};
   };
@@ -258,12 +258,12 @@ const Pic: Pieces['Pic'] = ({p, b, at = 0, i = 0, dur}) => {
   return q > 0 ? <Layer style={{perspective: `${2400 * u}px`, opacity: clamp(q * 2)}}><div style={{position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, transform: `translateY(${(1 - Math.min(1, q)) * 30 * u}px) scale(${mix(0.88, 1, Math.min(1, q))}) rotateY(${tilt}deg) rotateX(${2 - tilt * 0.3}deg)`, borderRadius: 22 * u, overflow: 'hidden', boxShadow: `0 ${40 * u}px ${70 * u}px rgba(0,0,0,.45), 0 0 0 ${3 * u}px ${faint('#FFFFFF', 30)}`, background: mixed(c.info, 24, c.background)}}>
     {p.src ? <Media src={p.src} style={{width: '100%', height: '100%', objectFit: 'cover'}} /> : p.thing ? null : <Txt text={p.search ?? ''} box={{x: b.w * 0.1, y: b.h * 0.3, w: b.w * 0.8, h: b.h * 0.4}} max={52 * u} color="#FFFFFF" still />}
     <div style={{position: 'absolute', inset: 0, background: 'linear-gradient(135deg, rgba(255,255,255,.18), transparent 40%)'}} />
-  </div>{!p.src && p.thing && <Thing what={p.thing} b={part(b, 0.15, 0.1, 0.7, 0.8)} at={at} i={i} />}</Layer> : null;
+  </div>{!p.src && p.thing && <Thing what={p.thing} b={part(b, 0.15, 0.1, 0.7, 0.8)} at={at} i={i} turn={0} />}</Layer> : null;
 };
 /** The land raised off the floor of the studio. The map keeps its points: (x, y) of the map is at x * k + dx, y * k + dy. */
 const Earth: Pieces['Earth'] = ({k, dx, dy, at = 0}) => {
   const {f, u, c, m} = useC(), p = arrive(f, at, m.arrive * 1.5, 0);
-  return <Layer style={{opacity: clamp(p * 1.5)}}><Svg><defs><filter id="land3d" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx={0} dy={14 * u} stdDeviation={12 * u} floodColor="#000000" floodOpacity={0.4} /></filter><linearGradient id="landlit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={mixed(c.info, 70, '#FFFFFF')} /><stop offset="1" stopColor={mixed(c.info, 70, c.background)} /></linearGradient></defs><g transform={`translate(${dx} ${dy - (1 - Math.min(1, p)) * 20 * u}) scale(${k})`} filter="url(#land3d)">{[-2000, 0, 2000].map((x) => <g key={x} transform={`translate(${x})`}><path d={LAND} fillRule="evenodd" fill={mixed(c.info, 40, '#000000')} transform={`translate(0 ${(6 * u) / k})`} /><path d={LAND} fillRule="evenodd" fill="url(#landlit)" /></g>)}</g></Svg></Layer>;
+  return <Layer style={{opacity: clamp(p * 1.5)}}><Svg><defs><filter id="land3d" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx={0} dy={14 * u} stdDeviation={12 * u} floodColor="#000000" floodOpacity={0.4} /></filter><linearGradient id="landlit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={mixed(c.info, 45, mixed(c.text, 60, c.background))} /><stop offset="1" stopColor={mixed(c.info, 40, c.background)} /></linearGradient></defs><g transform={`translate(${dx} ${dy - (1 - Math.min(1, p)) * 20 * u}) scale(${k})`} filter="url(#land3d)">{[-2000, 0, 2000].map((x) => <g key={x} transform={`translate(${x})`}><path d={LAND} fillRule="evenodd" fill={mixed(c.info, 40, '#000000')} transform={`translate(0 ${(6 * u) / k})`} /><path d={LAND} fillRule="evenodd" fill="url(#landlit)" /></g>)}</g></Svg></Layer>;
 };
 /** A glowing torus that draws itself around what matters. */
 const Ring: Pieces['Ring'] = ({b, at}) => {

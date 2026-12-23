@@ -25,7 +25,7 @@ let shared: {gl: THREE.WebGLRenderer; env: THREE.Texture} | null = null;
 const renderer = () => {
   if (!shared) {
     const gl = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true});
-    gl.setPixelRatio(1); gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.1; gl.outputColorSpace = THREE.SRGBColorSpace;
+    gl.setPixelRatio(1); gl.toneMapping = THREE.NeutralToneMapping; gl.toneMappingExposure = 1.0; gl.outputColorSpace = THREE.SRGBColorSpace;
     gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFShadowMap;
     const pm = new THREE.PMREMGenerator(gl), env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
     shared = {gl, env};
